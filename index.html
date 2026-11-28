@@ -2970,7 +2970,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
   /* the build the device is actually running, shown on About and Credits so a stale
      copy is easy to spot */
-  MIH.VERSION = 'v94';
+  MIH.VERSION = 'v95';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -5395,6 +5395,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
 
   var CREDITS = [
+    { whatAr: 'روابط الموسوعة الفقهية الكويتية (روابط فقط، لا نص مضمَّن)', whatEn: 'Kuwaiti Fiqh Encyclopedia (links only, no text included)', who: 'وزارة الأوقاف والشؤون الإسلامية، الكويت. عبر IslamHouse', lic: 'IslamHouse states no licence on the book page. Its FAQ says it publishes open-rights works that may be shared unchanged with credit. The app only links to the PDFs on IslamHouse and does not store or reproduce any text.', url: 'https://islamhouse.com/ar/books/191979/' },
     { whatAr: 'نص منهاج الطالبين (بحث مِحراب AI الفقهي)', whatEn: 'Minhaj al-Talibin text (fiqh search)', who: 'يحيى بن شرف النووي (ت 676 هـ). نسخة رقمية من OpenITI، ملف JK001168 المنقّى من الحواشي', lic: 'OpenITI states that texts dated 1900 or earlier are in the public domain. The GitHub repository has no licence file. The text is unproofread and was not reviewed by a scholar. Only page, paragraph and quote markers were removed.', url: 'https://github.com/OpenITI/0700AH/tree/master/data/0676Nawawi/0676Nawawi.MinhajTalibin' },
     { whatAr: 'النص القرآني (الرسم العثماني)', whatEn: 'Quran text (Uthmani)', who: 'Tanzil Project', lic: 'Free use with attribution', url: 'https://tanzil.net' },
     { whatAr: 'الترجمة الإنجليزية ١', whatEn: 'English translation 1', who: 'M. M. Pickthall (1930)', lic: 'Public domain', url: 'https://api.alquran.cloud/edition/en.pickthall' },
@@ -10475,6 +10476,19 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       '<div class="rowflex" style="gap:8px;margin-top:8px"><button class="chip" data-action="fq-prev" data-i="' + i + '">' + esc('الفقرة السابقة') + '</button>' +
       '<button class="chip" data-action="fq-next" data-i="' + i + '">' + esc('الفقرة التالية') + '</button></div></div>';
   }
+  /* الموسوعة الفقهية الكويتية: روابط فقط إلى IslamHouse. لا يُخزَّن ولا يُضمَّن أي نص منها في التطبيق
+     (IslamHouse لم تذكر ترخيصًا لهذا الكتاب، وأذن أحمد بالتنزيل فقط). */
+  function kuwaitCard() {
+    var base = 'https://d1.islamhouse.com/data/ar/ih_books/chain/ar_encyclopedia_fiqhiyyah_kuwait/ar_';
+    var links = '';
+    for (var i = 1; i <= 45; i++) {
+      var n = (i < 10 ? '0' : '') + i;
+      links += '<a class="chip" dir="rtl" target="_blank" rel="noopener noreferrer" href="' + base + n + '_encyclopedia_fiqhiyyah_kuwait.pdf">' + esc('الجزء ') + MIH.arNum(i) + '</a> ';
+    }
+    return '<details class="card fq-kw"><summary><b>الموسوعة الفقهية الكويتية</b> · ٤٥ جزءًا (PDF على IslamHouse)</summary>' +
+      '<p class="sub">موسوعة تقارن أقوال المذاهب الأربعة. لا نخزّن نصها ولا نبحث فيها داخل التطبيق: الروابط تفتح ملفات PDF من موقع IslamHouse مباشرة وتحتاج اتصالًا بالإنترنت. وزارة الأوقاف والشؤون الإسلامية بالكويت، المصدر: <span dir="ltr">islamhouse.com/ar/books/191979</span></p>' +
+      '<div class="rowflex" style="flex-wrap:wrap;gap:6px">' + links + '</div></details>';
+  }
   MIH.views.fiqh = function () {
     var res = st.res;
     var body = '';
@@ -10488,6 +10502,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       '<form class="card" id="fq-form" autocomplete="off"><div class="rowflex" style="gap:8px"><input id="fq-q" type="search" inputmode="search" enterkeyhint="search" placeholder="اكتب كلمات المسألة، مثل: نواقض الوضوء" value="' + esc(st.q) + '" style="flex:1;min-width:0">' +
       '<button class="btn" type="submit" data-action="fq-go">بحث</button></div></form>' +
       '<div id="fq-out">' + body + '</div>' +
+      kuwaitCard() +
       '<div class="card sub fq-src">المصدر: منهاج الطالبين وعمدة المفتين للنووي (ت 676 هـ)، نسخة رقمية من مبادرة OpenITI، <span dir="ltr">github.com/OpenITI/0700AH</span>. تذكر OpenITI أن نصوصها المؤرخة بسنة 1900 أو قبلها في الملك العام، وليس للمستودع ملف ترخيص رسمي. النص غير مدقَّق، وأُزيلت منه علامات الصفحات والفقرات والاقتباس التقنية فقط.</div></div>';
   };
   function run() {
