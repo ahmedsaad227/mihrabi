@@ -2939,7 +2939,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
   /* the build the device is actually running, shown on About and Credits so a stale
      copy is easy to spot */
-  MIH.VERSION = 'v89';
+  MIH.VERSION = 'v90';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -9777,6 +9777,320 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   });
 })();
 
+/* faraid.js */
+/* MIHRABI faraid engine (Shafi'i textbook rules). Exact fractions (BigInt), no floats.
+   Status: UNREVIEWED by a scholar. Rule names only, no evidence text is written here.
+   Unsupported (returned in result.unsupported, never guessed): pregnancy, missing person, khuntha,
+   dhawu al-arham, simultaneous deaths, mawla, disputed cases. */
+(function (root) {
+  'use strict';
+  var g = function (a, b) { while (b) { var t = a % b; a = b; b = t; } return a < 0n ? -a : a; };
+  function F(n, d) { n = BigInt(n); d = BigInt(d === undefined ? 1 : d); if (d < 0n) { n = -n; d = -d; } var k = g(n, d) || 1n; return { n: n / k, d: d / k }; }
+  var add = function (a, b) { return F(a.n * b.d + b.n * a.d, a.d * b.d); };
+  var sub = function (a, b) { return F(a.n * b.d - b.n * a.d, a.d * b.d); };
+  var mul = function (a, b) { return F(a.n * b.n, a.d * b.d); };
+  var div = function (a, b) { return F(a.n * b.d, a.d * b.n); };
+  var cmp = function (a, b) { var x = a.n * b.d - b.n * a.d; return x < 0n ? -1 : x > 0n ? 1 : 0; };
+  var ZERO = F(0), ONE = F(1);
+  function str(f) { return f.d === 1n ? String(f.n) : f.n + '/' + f.d; }
+
+  /* heir keys: counts. */
+  var HEIRS = ['husband', 'wife', 'son', 'daughter', 'grandson', 'granddaughter', 'father', 'mother', 'grandfather',
+    'grandmotherM', 'grandmotherP', 'fullBrother', 'fullSister', 'paternalBrother', 'paternalSister',
+    'maternalBrother', 'maternalSister', 'fullNephew', 'paternalNephew', 'fullUncle', 'paternalUncle', 'fullCousin', 'paternalCousin'];
+  var AR = {
+    husband: 'الزوج', wife: 'الزوجة', son: 'الابن', daughter: 'البنت', grandson: 'ابن الابن', granddaughter: 'بنت الابن',
+    father: 'الأب', mother: 'الأم', grandfather: 'الجد (أبو الأب)', grandmotherM: 'الجدة لأم', grandmotherP: 'الجدة لأب',
+    fullBrother: 'الأخ الشقيق', fullSister: 'الأخت الشقيقة', paternalBrother: 'الأخ لأب', paternalSister: 'الأخت لأب',
+    maternalBrother: 'الأخ لأم', maternalSister: 'الأخت لأم', fullNephew: 'ابن الأخ الشقيق', paternalNephew: 'ابن الأخ لأب',
+    fullUncle: 'العم الشقيق', paternalUncle: 'العم لأب', fullCousin: 'ابن العم الشقيق', paternalCousin: 'ابن العم لأب'
+  };
+  var ASABA_ORDER = ['son', 'grandson', 'father', 'grandfather', 'fullBrother', 'paternalBrother', 'fullNephew', 'paternalNephew',
+    'fullUncle', 'paternalUncle', 'fullCousin', 'paternalCousin'];
+
+  function solve(input) {
+    input = input || {};
+    var c = {}; HEIRS.forEach(function (k) { c[k] = Math.max(0, Math.floor(+((input.heirs || {})[k]) || 0)); });
+    var opts = { radd: input.radd !== false };
+    var steps = [], unsupported = [], blocked = [], shares = {}, warnings = [];
+    var say = function (rule, text) { steps.push({ rule: rule, text: text }); };
+    var has = function (k) { return c[k] > 0; };
+    var sex = c.husband > 0 && c.wife > 0;
+    if (c.husband > 1) throw new Error('husband count must be 0 or 1');
+    if (c.wife > 4) throw new Error('wives count must be 4 or less');
+    if (c.father > 1 || c.mother > 1 || c.grandfather > 1) throw new Error('father, mother, grandfather count must be 0 or 1');
+    if (sex) throw new Error('husband and wife cannot both inherit');
+    if (input.pregnancy) unsupported.push({ id: 'pregnancy', ar: 'الحمل: حالة تحتاج إلى عالم أو قاضٍ ولا يحسبها التطبيق' });
+    if (input.missing) unsupported.push({ id: 'missing', ar: 'المفقود: خارج النطاق، راجع القاضي' });
+    if (input.khuntha) unsupported.push({ id: 'khuntha', ar: 'الخنثى: خارج النطاق' });
+    if (unsupported.length) return { ok: false, unsupported: unsupported, steps: steps, shares: {}, blocked: [] };
+    var total = HEIRS.reduce(function (s, k) { return s + c[k]; }, 0);
+    if (!total) return { ok: false, unsupported: [{ id: 'none', ar: 'لا يوجد وارث من الورثة المدعومين: الأرحام وبيت المال خارج النطاق' }], steps: steps, shares: {}, blocked: [] };
+
+    /* estate */
+    var estate = F(input.estate === undefined ? 1 : Math.round(+input.estate * 100), input.estate === undefined ? 1 : 100);
+    var debts = F(Math.round((+input.debts || 0) * 100), 100);
+    var net = sub(estate, debts);
+    if (cmp(net, ZERO) < 0) net = ZERO;
+    var will = F(Math.round((+input.will || 0) * 100), 100);
+    var willCap = div(net, F(3));
+    if (cmp(will, willCap) > 0) { warnings.push('الوصية أكثر من الثلث: تُنفَّذ في حدود الثلث فقط إلا بإجازة الورثة'); will = willCap; }
+    net = sub(net, will);
+    if (input.estate !== undefined) say('تجهيز التركة', 'التركة ' + str(estate.d === 1n ? estate : estate) + ' بعد الدين والوصية: ' + str(net));
+
+    /* hajb (blocking) */
+    var block = function (k, by, rule) { if (c[k] > 0 && !(shares[k] && shares[k].blockedBy)) { blocked.push({ heir: k, by: by, rule: rule }); shares[k] = { count: c[k], blockedBy: by, fixed: ZERO, asaba: ZERO, total: ZERO, rule: rule }; say(rule, AR[k] + ' محجوب بـ ' + by.map(function (b) { return AR[b]; }).join(' و')); } };
+    var desc = has('son') || has('daughter') || has('grandson') || has('granddaughter');
+    var maleDesc = has('son') || has('grandson');
+    var anyFather = has('father');
+    var anyGF = has('grandfather') && !anyFather;
+    if (has('grandfather') && anyFather) block('grandfather', ['father'], 'حجب الجد بالأب');
+    if (has('grandson') && has('son')) block('grandson', ['son'], 'حجب ابن الابن بالابن');
+    if (has('granddaughter') && has('son')) block('granddaughter', ['son'], 'حجب بنت الابن بالابن');
+    if (has('mother')) { block('grandmotherM', ['mother'], 'حجب الجدات بالأم'); block('grandmotherP', ['mother'], 'حجب الجدات بالأم'); }
+    if (has('father')) block('grandmotherP', ['father'], 'حجب الجدة لأب بالأب');
+    var gfOrFather = has('father') || (has('grandfather') && !(shares.grandfather && shares.grandfather.blockedBy));
+    var fatherLine = has('father') ? ['father'] : ['grandfather'];
+    ['maternalBrother', 'maternalSister'].forEach(function (k) {
+      if (desc) block(k, ['descendant'.length ? (has('son') ? 'son' : has('daughter') ? 'daughter' : has('grandson') ? 'grandson' : 'granddaughter') : ''], 'حجب الإخوة لأم بالفرع الوارث');
+      else if (gfOrFather) block(k, fatherLine, 'حجب الإخوة لأم بالأصل الوارث من الذكور');
+    });
+    var sibKeys = ['fullBrother', 'fullSister', 'paternalBrother', 'paternalSister'];
+    sibKeys.forEach(function (k) {
+      if (maleDesc) block(k, [has('son') ? 'son' : 'grandson'], 'حجب الإخوة بالفرع الوارث الذكر');
+      else if (has('father')) block(k, ['father'], 'حجب الإخوة بالأب');
+    });
+    ['fullNephew', 'paternalNephew', 'fullUncle', 'paternalUncle', 'fullCousin', 'paternalCousin'].forEach(function (k) {
+      if (maleDesc) block(k, [has('son') ? 'son' : 'grandson'], 'حجب العصبة الأبعد بالأقرب');
+      else if (has('father')) block(k, ['father'], 'حجب العصبة الأبعد بالأب');
+      else if (has('grandfather') && !(shares.grandfather && shares.grandfather.blockedBy)) block(k, ['grandfather'], 'حجب العصبة الأبعد بالجد');
+    });
+    var eff = function (k) { return shares[k] && shares[k].blockedBy ? 0 : c[k]; };
+    desc = eff('son') + eff('daughter') + eff('grandson') + eff('granddaughter') > 0;
+    var sibCount = c.fullBrother + c.fullSister + c.paternalBrother + c.paternalSister + c.maternalBrother + c.maternalSister; /* blocked siblings still reduce the mother (hajb nuqsan) */
+    var fixed = {}; var fixedRule = {};
+    var setFixed = function (k, f, rule, txt) { fixed[k] = f; fixedRule[k] = rule; say(rule, AR[k] + ': ' + str(f) + (txt ? ' (' + txt + ')' : '')); };
+    var asabaBy = {}; /* k -> {kind: 'self'|'ghayr'|'maghayr'} */
+
+    /* spouses */
+    if (eff('husband')) setFixed('husband', desc ? F(1, 4) : F(1, 2), 'فرض الزوج', desc ? 'مع الفرع الوارث' : 'بلا فرع وارث');
+    if (eff('wife')) setFixed('wife', desc ? F(1, 8) : F(1, 4), 'فرض الزوجة', (desc ? 'مع الفرع الوارث' : 'بلا فرع وارث') + (c.wife > 1 ? '، يُقسم بين الزوجات بالتساوي' : ''));
+
+    /* mother, umariyyatan */
+    var umar = false;
+    if (eff('mother')) {
+      if (desc || sibCount >= 2) setFixed('mother', F(1, 6), 'فرض الأم', desc ? 'مع الفرع الوارث' : 'مع اثنين من الإخوة فأكثر');
+      else if ((eff('husband') || eff('wife')) && eff('father') && !desc && sibCount < 2 && !has('grandfather')) {
+        umar = true; setFixed('mother', F(-1), 'العمريتان', 'ثلث الباقي بعد فرض الزوج أو الزوجة'); /* placeholder, resolved below */
+      } else setFixed('mother', F(1, 3), 'فرض الأم', 'بلا فرع وارث ولا جمع من الإخوة');
+    }
+    /* grandmothers */
+    var gms = (eff('grandmotherM') ? 1 : 0) + (eff('grandmotherP') ? 1 : 0);
+    if (gms) {
+      var each = div(F(1, 6), F(gms));
+      if (eff('grandmotherM')) setFixed('grandmotherM', each, 'فرض الجدة', 'السدس يُقسم بين الجدات الوارثات');
+      if (eff('grandmotherP')) setFixed('grandmotherP', each, 'فرض الجدة', 'السدس يُقسم بين الجدات الوارثات');
+    }
+    /* father / grandfather fixed part */
+    var fatherLike = eff('father') ? 'father' : eff('grandfather') ? 'grandfather' : null;
+    var femaleDescOnly = !maleDesc && (eff('daughter') + eff('granddaughter') > 0);
+    var gfWithSiblings = fatherLike === 'grandfather' && (eff('fullBrother') + eff('fullSister') + eff('paternalBrother') + eff('paternalSister') > 0);
+    if (fatherLike && (maleDesc || femaleDescOnly)) setFixed(fatherLike, F(1, 6), fatherLike === 'father' ? 'فرض الأب' : 'فرض الجد', maleDesc ? 'مع الفرع الوارث الذكر' : 'مع الفرع الوارث المؤنث، ثم يأخذ الباقي تعصيبا');
+    /* maternal siblings */
+    var mat = eff('maternalBrother') + eff('maternalSister');
+    if (mat === 1) { var mk = eff('maternalBrother') ? 'maternalBrother' : 'maternalSister'; setFixed(mk, F(1, 6), 'فرض الأخ أو الأخت لأم'); }
+    else if (mat >= 2) { var share = div(F(1, 3), F(mat)); if (eff('maternalBrother')) setFixed('maternalBrother', mul(share, F(c.maternalBrother)), 'فرض الإخوة لأم', 'الثلث يُقسم بالتساوي بين الذكور والإناث'); if (eff('maternalSister')) setFixed('maternalSister', mul(share, F(c.maternalSister)), 'فرض الإخوة لأم', 'الثلث يُقسم بالتساوي بين الذكور والإناث'); }
+    /* daughters etc. */
+    if (eff('son')) { asabaBy.son = { kind: 'self' }; if (eff('daughter')) asabaBy.daughter = { kind: 'ghayr', with: 'son' }; }
+    else if (eff('daughter')) {
+      if (c.daughter === 1) setFixed('daughter', F(1, 2), 'فرض البنت');
+      else setFixed('daughter', F(2, 3), 'فرض البنات', 'للاثنتين فأكثر الثلثان');
+    }
+    /* grandson line */
+    if (eff('grandson')) { asaba_ = true; asabaBy.grandson = { kind: 'self' }; if (eff('granddaughter')) asabaBy.granddaughter = { kind: 'ghayr', with: 'grandson' }; }
+    else if (eff('granddaughter') && !eff('son')) {
+      if (c.daughter >= 2) block('granddaughter', ['daughter'], 'حجب بنات الابن ببنتين فأكثر');
+      else if (c.daughter === 1) setFixed('granddaughter', F(1, 6), 'تكملة الثلثين', 'مع بنت واحدة');
+      else if (c.granddaughter === 1) setFixed('granddaughter', F(1, 2), 'فرض بنت الابن');
+      else setFixed('granddaughter', F(2, 3), 'فرض بنات الابن');
+    }
+    var asaba_;
+    /* father asaba */
+    if (fatherLike && !(maleDesc || femaleDescOnly)) asabaBy[fatherLike] = { kind: 'self' };
+    else if (fatherLike && femaleDescOnly) asabaBy[fatherLike] = { kind: 'self', plusFixed: true };
+
+    /* siblings when no father line asaba/son line */
+    var sonLine = eff('son') || eff('grandson');
+    var sibsOpen = !fatherLike || fatherLike === 'grandfather';
+    var daughtersEffective = (eff('daughter') + eff('granddaughter')) > 0;
+    var fs = eff('fullSister'), fb = eff('fullBrother'), ps = eff('paternalSister'), pb = eff('paternalBrother');
+    var mushtaraka = false, akdariyya = false;
+    if (!sonLine && sibsOpen) {
+      /* full siblings */
+      if (fb) {
+        asabaBy.fullBrother = { kind: 'self' };
+        if (fs) asabaBy.fullSister = { kind: 'ghayr', with: 'fullBrother' };
+        block('paternalBrother', ['fullBrother'], 'حجب الإخوة لأب بالأخ الشقيق');
+        block('paternalSister', ['fullBrother'], 'حجب الأخوات لأب بالأخ الشقيق');
+        block('fullNephew', ['fullBrother'], 'حجب بني الإخوة بالأخ'); block('paternalNephew', ['fullBrother'], 'حجب بني الإخوة بالأخ');
+      } else if (fs) {
+        if (daughtersEffective && fatherLike !== 'grandfather') { asabaBy.fullSister = { kind: 'maghayr' }; say('الأخوات مع البنات عصبة', AR.fullSister + ' عصبة مع الفرع المؤنث'); }
+        else if (daughtersEffective && fatherLike === 'grandfather') { asabaBy.fullSister = { kind: 'maghayr' }; }
+        else if (c.fullSister === 1) setFixed('fullSister', F(1, 2), 'فرض الأخت الشقيقة');
+        else setFixed('fullSister', F(2, 3), 'فرض الأخوات الشقيقات');
+        if (asabaBy.fullSister) { block('paternalBrother', ['fullSister'], 'حجب الإخوة لأب بالأخت الشقيقة عصبة مع الغير'); block('paternalSister', ['fullSister'], 'حجب الأخوات لأب بالأخت الشقيقة عصبة مع الغير'); }
+        else if (c.fullSister >= 2) block('paternalSister', ['fullSister'], 'حجب الأخوات لأب بشقيقتين فأكثر');
+        else if (ps && !pb) { }
+      }
+      if (!fb && !asabaBy.fullSister) {
+        if (pb) { asabaBy.paternalBrother = { kind: 'self' }; if (ps) asabaBy.paternalSister = { kind: 'ghayr', with: 'paternalBrother' }; }
+        else if (ps) {
+          if (daughtersEffective) asabaBy.paternalSister = { kind: 'maghayr' };
+          else if (fs === 1) setFixed('paternalSister', F(1, 6), 'تكملة الثلثين', 'مع أخت شقيقة واحدة');
+          else if (fs >= 2) { }
+          else if (c.paternalSister === 1) setFixed('paternalSister', F(1, 2), 'فرض الأخت لأب');
+          else setFixed('paternalSister', F(2, 3), 'فرض الأخوات لأب');
+        }
+      }
+    } else if (!sonLine && !sibsOpen) { /* father present: siblings already blocked */ }
+
+    /* collateral asaba (nephews, uncles, cousins) when no closer */
+    if (!sonLine && !fatherLike) {
+      var closer = fb || asabaBy.fullSister || pb;
+      var chain = ['fullNephew', 'paternalNephew', 'fullUncle', 'paternalUncle', 'fullCousin', 'paternalCousin'];
+      if (!closer) {
+        for (var i = 0; i < chain.length; i++) { if (eff(chain[i])) { asabaBy[chain[i]] = { kind: 'self' }; for (var j = i + 1; j < chain.length; j++) block(chain[j], [chain[i]], 'حجب العصبة الأبعد بالأقرب'); break; } }
+      }
+    }
+
+    /* resolve umariyyatan placeholder */
+    if (umar) {
+      var sp = eff('husband') ? fixed.husband : fixed.wife;
+      fixed.mother = div(sub(ONE, sp), F(3)); say('العمريتان', AR.mother + ': ثلث الباقي = ' + str(fixed.mother));
+      if (fixed.father === undefined) { /* father remains asaba */ }
+    }
+
+    /* grandfather with siblings (muqasama / best of) */
+    var gfShare = null;
+    if (fatherLike === 'grandfather' && gfWithSiblings && !sonLine) {
+      /* special: akdariyya */
+      var onlyAk = eff('husband') && eff('mother') && eff('grandfather') && (fs + ps === 1) && !fb && !pb && !desc && !eff('grandmotherM') && !eff('grandmotherP') && !mat && !eff('wife');
+      if (onlyAk) {
+        akdariyya = true;
+        var sisK = fs ? 'fullSister' : 'paternalSister';
+        var base = { husband: F(1, 2), mother: F(1, 3), grandfather: F(1, 6) }; base[sisK] = F(1, 2);
+        var sum = add(add(base.husband, base.mother), add(base.grandfather, base[sisK]));
+        steps.push({ rule: 'الأكدرية', text: 'تُفرض الفروض: الزوج 1/2 والأم 1/3 والجد 1/6 والأخت 1/2، فتعول المسألة إلى 9 ثم يجمع الجد والأخت نصيبيهما ويقتسمانه للذكر مثل حظ الأنثيين' });
+        var pool = div(add(base.grandfather, base[sisK]), sum);
+        fixed = { husband: div(base.husband, sum), mother: div(base.mother, sum) };
+        fixed.grandfather = mul(pool, F(2, 3)); fixed[sisK] = mul(pool, F(1, 3));
+        fixedRule = { husband: 'الأكدرية', mother: 'الأكدرية', grandfather: 'الأكدرية', [sisK]: 'الأكدرية' };
+        delete asabaBy.grandfather; delete asabaBy[sisK]; delete asabaBy.fullBrother;
+      } else {
+        var fixedSum = ZERO; Object.keys(fixed).forEach(function (k) { if (k !== 'grandfather') fixedSum = add(fixedSum, fixed[k]); });
+        var rem = sub(ONE, fixedSum); if (cmp(rem, ZERO) < 0) rem = ZERO;
+        var heads = F(2 * (fb + pb) + (fs + ps) + 2); /* brother = 2 units, sister = 1, grandfather = 2 */
+        var muq = div(mul(rem, F(2)), heads);
+        var third = div(rem, F(3)); var sixth = F(1, 6);
+        var best = muq; var how = 'المقاسمة';
+        if (cmp(third, best) > 0) { best = third; how = 'ثلث الباقي'; }
+        if (cmp(sixth, best) > 0 && cmp(rem, sixth) >= 0) { best = sixth; how = 'سدس التركة'; }
+        if (cmp(rem, sixth) < 0) { best = rem; how = 'الباقي'; }
+        gfShare = { amount: best, how: how, rem: rem };
+        say('الجد مع الإخوة', 'يأخذ الجد الأفضل له من المقاسمة وثلث الباقي وسدس التركة: ' + how + ' = ' + str(best));
+        delete asabaBy.grandfather;
+        fixed.grandfather = best; fixedRule.grandfather = 'الجد مع الإخوة (' + how + ')';
+        /* siblings share the rest as asaba */
+        if (how === 'سدس التركة' || how === 'ثلث الباقي') { /* siblings take remainder as asaba */ }
+        else { /* muqasama: siblings take remaining via asaba proportions below */ }
+        /* the sibling asaba group: if only sisters with fixed shares were assigned, convert to asaba share of rest */
+        if (!fb && !pb && (fs || ps) && !daughtersEffective) {
+          ['fullSister', 'paternalSister'].forEach(function (k) { if (fixed[k]) { delete fixed[k]; } });
+          if (fs) asabaBy.fullSister = { kind: 'maghayr' }; else if (ps) asabaBy.paternalSister = { kind: 'maghayr' };
+        }
+        /* with daughters the sisters are asaba ma' ghayr: they take remainder after GF share */
+      }
+    }
+
+    /* totals */
+    var fixedTotal = ZERO; Object.keys(fixed).forEach(function (k) { fixedTotal = add(fixedTotal, fixed[k]); });
+    var rest = sub(ONE, fixedTotal);
+    var awl = false, radd = false, bayt = ZERO;
+    var out = {};
+    var asabaKeys = Object.keys(asabaBy);
+    var hasAsabaHeir = asabaKeys.length > 0;
+    if (cmp(fixedTotal, ONE) > 0 && !akdariyya) {
+      awl = true;
+      say('العول', 'مجموع الفروض ' + str(fixedTotal) + ' أكبر من الواحد، فتُنسب الأنصبة إلى المجموع');
+      Object.keys(fixed).forEach(function (k) { fixed[k] = div(fixed[k], fixedTotal); });
+      fixedTotal = ONE; rest = ZERO;
+    }
+    /* mushtaraka check: husband+mother/grandmother+2+ maternal + full siblings with brother and nothing left */
+    if (!awl && !akdariyya && cmp(rest, ZERO) <= 0 && asabaBy.fullBrother && mat >= 2 && eff('husband') && (eff('mother') || eff('grandmotherM') || eff('grandmotherP')) && !desc && !fatherLike) {
+      mushtaraka = true;
+      var heads2 = mat + fb + fs; var share3 = F(1, 3);
+      say('المشتركة', 'لا يبقى للإخوة الأشقاء شيء، فيشاركون الإخوة لأم في الثلث ويقتسمونه بالتساوي بين الرؤوس (مسألة مذهبية: الشافعية والمالكية على التشريك)');
+      ['maternalBrother', 'maternalSister', 'fullBrother', 'fullSister'].forEach(function (k) { if (eff(k)) { fixed[k] = mul(div(share3, F(heads2)), F(c[k])); fixedRule[k] = 'المشتركة'; delete asabaBy[k]; } });
+      fixedTotal = ZERO; Object.keys(fixed).forEach(function (k) { fixedTotal = add(fixedTotal, fixed[k]); }); rest = sub(ONE, fixedTotal);
+      hasAsaba = false;
+    }
+    var hasAsaba = Object.keys(asabaBy).length > 0 && !mushtaraka;
+    /* asaba distribution of `rest` */
+    var asabaTotals = {};
+    if (hasAsaba && cmp(rest, ZERO) > 0) {
+      /* group by highest priority: self asaba key, then partners (ghayr), or maghayr group */
+      var heads3 = 0; var units = {};
+      asabaKeys = Object.keys(asabaBy);
+      asabaKeys.forEach(function (k) {
+        var u = (/Sister$|daughter$|granddaughter$/.test(k) && asabaBy[k].kind === 'ghayr') ? 1 : (asabaBy[k].kind === 'maghayr' ? 1 : 2);
+        units[k] = u * c[k]; heads3 += units[k];
+      });
+      /* only the highest-priority self-asaba class share; within `asabaBy` earlier blocking ensures one class */
+      var selfs = asabaKeys.filter(function (k) { return asabaBy[k].kind === 'self'; });
+      var top = null; ASABA_ORDER.forEach(function (k) { if (top === null && selfs.indexOf(k) >= 0) top = k; });
+      var group = asabaKeys.filter(function (k) { return asabaBy[k].kind === 'maghayr' || asabaBy[k].with === top || k === top; });
+      if (!group.length) group = asabaKeys;
+      var gh = group.reduce(function (s, k) { return s + units[k]; }, 0);
+      group.forEach(function (k) { asabaTotals[k] = mul(rest, div(F(units[k]), F(gh))); });
+      var nm = group.map(function (k) { return AR[k]; }).join(' و');
+      say('التعصيب', 'الباقي ' + str(rest) + ' يأخذه ' + nm + ' تعصيبا' + (group.some(function (k) { return asabaBy[k].kind === 'ghayr'; }) ? ' (للذكر مثل حظ الأنثيين)' : ''));
+      rest = ZERO;
+    } else if (!awl && !hasAsaba && cmp(rest, ZERO) > 0 && !mushtaraka) {
+      var radders = Object.keys(fixed).filter(function (k) { return k !== 'husband' && k !== 'wife'; });
+      if (opts.radd && radders.length) {
+        radd = true;
+        var rsum = radders.reduce(function (s, k) { return add(s, fixed[k]); }, ZERO);
+        var spouseSum = sub(fixedTotal, rsum);
+        var avail = sub(ONE, spouseSum);
+        say('الرد', 'يبقى ' + str(rest) + ' ولا عاصب، فيُرد على أصحاب الفروض غير الزوجين بنسبة فروضهم (حكم مختلف فيه: القول القديم عند الشافعية جعله لبيت المال)');
+        radders.forEach(function (k) { fixed[k] = mul(avail, div(fixed[k], rsum)); });
+        rest = ZERO;
+      } else if (radders.length === 0 && (fixed.husband || fixed.wife)) {
+        bayt = rest; say('الباقي', 'لا وارث غير الزوجين: الباقي ' + str(rest) + ' لبيت المال أو الأرحام، وهذا خارج نطاق التطبيق، راجع عالما أو قاضيا');
+        unsupported.push({ id: 'arham', ar: 'ذوو الأرحام وبيت المال: غير مدعومين' });
+      } else { bayt = rest; say('الباقي', 'يبقى ' + str(rest) + ' بلا راد: لبيت المال في القول القديم'); }
+    }
+    var ids = HEIRS.filter(function (k) { return c[k] > 0; });
+    ids.forEach(function (k) {
+      if (shares[k] && shares[k].blockedBy) return;
+      var f = fixed[k] || ZERO, a = asabaTotals[k] || ZERO;
+      /* father with only female descendants: fixed 1/6 + asaba rest */
+      shares[k] = { count: c[k], fixed: f, asaba: a, total: add(f, a), rule: fixedRule[k] || (a.n > 0n ? 'عصبة' : '') };
+    });
+    ids.forEach(function (k) { if (shares[k] && shares[k].count) { shares[k].each = shares[k].total.n === 0n ? ZERO : div(shares[k].total, F(c[k])); } });
+    var sum2 = ZERO; ids.forEach(function (k) { sum2 = add(sum2, shares[k].total); });
+    sum2 = add(sum2, bayt);
+    var ok = cmp(sum2, ONE) === 0;
+    var amounts = {};
+    if (input.estate !== undefined) { ids.forEach(function (k) { var v = mul(shares[k].total, net); amounts[k] = Number(v.n * 100n / v.d) / 100; }); }
+    return { ok: ok, shares: shares, blocked: blocked, steps: steps, unsupported: unsupported, awl: awl, radd: radd, umariyyatan: umar, mushtaraka: mushtaraka, akdariyya: akdariyya, baytAlMal: bayt, net: net, amounts: amounts, warnings: warnings, sum: sum2,
+      note: 'غير مراجَع من عالم. الحالات المركبة أو المختلف فيها تحتاج إلى عالم أو قاضٍ.', str: str, labels: AR };
+  }
+  var api = { solve: solve, HEIRS: HEIRS, labels: AR, str: str, F: F };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (root && root.MIH) root.MIH.faraid = api; else if (root) { root.MIH = root.MIH || {}; root.MIH.faraid = api; }
+})(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this));
+
 /* views-mawarith.js */
 /* MIHRABI - inheritance (fara'id) calculator.
    Deterministic arithmetic on the fixed shares named in the Quran (4:11, 4:12, 4:176) and
@@ -9950,8 +10264,17 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     ['sons', 'الأبناء', 'Sons', 20], ['daughters', 'البنات', 'Daughters', 20],
     ['grandsons', 'أبناء الابن', "Son's sons", 20], ['granddaughters', 'بنات الابن', "Son's daughters", 20],
     ['fullBrothers', 'الإخوة الأشقاء', 'Full brothers', 20], ['fullSisters', 'الأخوات الشقيقات', 'Full sisters', 20],
-    ['maternalBrothers', 'الإخوة لأم', 'Maternal brothers', 20], ['maternalSisters', 'الأخوات لأم', 'Maternal sisters', 20]
+    ['maternalBrothers', 'الإخوة لأم', 'Maternal brothers', 20], ['maternalSisters', 'الأخوات لأم', 'Maternal sisters', 20],
+    ['grandfather', 'الجد (أبو الأب)', 'Grandfather (father\'s father)', 1], ['grandmotherM', 'الجدة لأم', 'Grandmother (mother\'s side)', 1], ['grandmotherP', 'الجدة لأب', 'Grandmother (father\'s side)', 1],
+    ['paternalBrothers', 'الإخوة لأب', 'Paternal half-brothers', 20], ['paternalSisters', 'الأخوات لأب', 'Paternal half-sisters', 20],
+    ['fullNephew', 'أبناء الأخ الشقيق', 'Full brother\'s sons', 20], ['paternalNephew', 'أبناء الأخ لأب', 'Paternal brother\'s sons', 20],
+    ['fullUncle', 'الأعمام الأشقاء', 'Full paternal uncles', 20], ['paternalUncle', 'الأعمام لأب', 'Paternal uncles (half)', 20],
+    ['fullCousin', 'أبناء العم الشقيق', 'Full uncle\'s sons', 20], ['paternalCousin', 'أبناء العم لأب', 'Paternal uncle\'s sons', 20]
   ];
+  var MAP = { wives: 'wife', husband: 'husband', father: 'father', mother: 'mother', sons: 'son', daughters: 'daughter', grandsons: 'grandson', granddaughters: 'granddaughter',
+    fullBrothers: 'fullBrother', fullSisters: 'fullSister', maternalBrothers: 'maternalBrother', maternalSisters: 'maternalSister', paternalBrothers: 'paternalBrother', paternalSisters: 'paternalSister' };
+  function toEngine(h) { var o = {}; Object.keys(h).forEach(function (k) { o[MAP[k] || k] = h[k]; }); return o; }
+  function pct(f) { return Number(f.n * 10000n / f.d) / 100; }
   var st = { sex: 'm', h: {}, amount: '', debt: '', pre: '' };
   function gateOk() { return st.debt === 'n' && st.pre === 'n'; }
   function gateHtml() {
@@ -9975,18 +10298,34 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     var v = f.n / f.d * amt; return MIH.arNum(Math.round(v * 100) / 100);
   }
   function resultHtml() {
-    var ar = MIH.isAr(); var r = MIH.mawarith(st.h);
-    if (r.refuse) return '<div class="card md-refuse" id="md-result"><b>' + esc(ar ? 'غير مدعومة' : 'Not supported') + '</b><div class="sub">' + esc(ar ? r.refuse.ar : r.refuse.en) + '</div></div>';
-    var amt = parseFloat(st.amount) || 0;
-    var rows = r.shares.map(function (e) {
-      return '<div class="md-row"><span class="md-n">' + esc(ar ? e.ar : e.en) + (e.count > 1 ? ' <small class="num">×' + MIH.arNum(e.count) + '</small>' : '') + '</span>' +
-        '<span class="num md-f">' + esc(str(e.total)) + '</span><span class="num md-p">' + MIH.arNum(Math.round(e.total.n / e.total.d * 10000) / 100) + '%</span>' +
-        (amt ? '<span class="num md-a">' + fmtMoney(e.total, amt) + '</span>' : '') + '</div>' +
-        (e.count > 1 ? '<div class="sub md-each">' + esc(ar ? 'لكل واحد: ' : 'Each: ') + '<span class="num">' + esc(str(e.each)) + '</span>' + (amt ? ' = <span class="num">' + fmtMoney(e.each, amt) + '</span>' : '') + '</div>' : '');
+    var ar = MIH.isAr(), E = MIH.faraid;
+    var total = Object.keys(st.h).reduce(function (n, k) { return n + (st.h[k] || 0); }, 0);
+    if (!total) return '<div class="card" id="md-result"><div class="sub">' + esc(ar ? 'اختر الورثة لتظهر الأنصبة.' : 'Pick the heirs to see the shares.') + '</div></div>';
+    var amt = parseFloat(st.amount) || 0, r;
+    try { r = E.solve({ heirs: toEngine(st.h), radd: st.radd !== false }); }
+    catch (err) { return '<div class="card md-refuse" id="md-result"><b>' + esc(ar ? 'مدخلات غير صحيحة' : 'Invalid input') + '</b><div class="sub">' + esc(String(err.message)) + '</div></div>'; }
+    if (r.unsupported.length && !Object.keys(r.shares).length) return '<div class="card md-refuse" id="md-result"><b>' + esc(ar ? 'غير مدعومة' : 'Not supported') + '</b><div class="sub">' + esc(r.unsupported.map(function (u) { return u.ar; }).join(' ')) + '</div></div>';
+    var keys = Object.keys(r.shares);
+    var rows = keys.map(function (k) {
+      var e = r.shares[k], nm = E.labels[k];
+      if (e.blockedBy) return '<div class="md-row md-blocked"><span class="md-n">' + esc(nm) + (e.count > 1 ? ' <small class="num">×' + MIH.arNum(e.count) + '</small>' : '') + '</span><span class="md-f">' + esc(ar ? 'محجوب' : 'blocked') + '</span></div>';
+      var money = amt ? '<span class="num md-a">' + MIH.arNum(Math.round(Number(e.total.n) / Number(e.total.d) * amt * 100) / 100) + '</span>' : '';
+      return '<div class="md-row"><span class="md-n">' + esc(nm) + (e.count > 1 ? ' <small class="num">×' + MIH.arNum(e.count) + '</small>' : '') + '</span>' +
+        '<span class="num md-f">' + esc(E.str(e.total)) + '</span><span class="num md-p">' + MIH.arNum(pct(e.total)) + '%</span>' + money + '</div>' +
+        (e.count > 1 && e.total.n > 0n ? '<div class="sub md-each">' + esc(ar ? 'لكل واحد: ' : 'Each: ') + '<span class="num">' + esc(E.str(e.each)) + '</span></div>' : '');
     }).join('');
-    var notes = r.notes.map(function (n) { return '<div class="sub">• ' + esc(ar ? n.ar : n.en) + '</div>'; }).join('');
-    return '<div class="card" id="md-result">' + disclaimer() + rows + notes + '<div class="sub" style="margin-top:8px"><b>' + esc(ar ? 'تنبيه: ' : 'Note: ') + '</b>' + esc(ar ? 'لم تُحسب الديون ولا الوصية ولا الوصية الواجبة.' : 'Debts, a will and the obligatory bequest are not included.') + '</div></div>';
+    var steps = '<details class="md-steps"><summary>' + esc(ar ? 'خطوات الحساب والقاعدة المستعملة' : 'Working and the rule used') + '</summary>' +
+      r.steps.map(function (x) { return '<div class="sub md-step-r"><b>' + esc(x.rule) + '</b>: ' + esc(x.text) + '</div>'; }).join('') + '</details>';
+    var flags = [];
+    if (r.awl) flags.push(ar ? 'عول' : 'awl'); if (r.radd) flags.push(ar ? 'ردّ' : 'radd'); if (r.umariyyatan) flags.push(ar ? 'العمريتان' : 'al-umariyyatan');
+    if (r.mushtaraka) flags.push(ar ? 'المشتركة' : 'al-mushtaraka'); if (r.akdariyya) flags.push(ar ? 'الأكدرية' : 'al-akdariyya');
+    var warn = r.unsupported.map(function (u) { return '<div class="sub">• ' + esc(u.ar) + '</div>'; }).join('') + r.warnings.map(function (w) { return '<div class="sub">• ' + esc(w) + '</div>'; }).join('');
+    return '<div class="card" id="md-result">' + disclaimer() +
+      (flags.length ? '<div class="sub"><b>' + esc(ar ? 'حالات خاصة: ' : 'Special cases: ') + '</b>' + esc(flags.join('، ')) + '</div>' : '') +
+      rows + steps + warn +
+      '<div class="sub" style="margin-top:8px"><b>' + esc(ar ? 'غير مراجَع من عالم. ' : 'Not reviewed by a scholar. ') + '</b>' + esc(ar ? 'الحالات المركبة أو المختلف فيها تحتاج إلى عالم أو قاضٍ. لم يُحسب الحمل ولا المفقود ولا ذوو الأرحام.' : 'Complex or disputed cases need a scholar or court. Pregnancy, missing persons and dhawu al-arham are not calculated.') + '</div></div>';
   }
+
   MIH.views.mawarith = function () {
     var ar = MIH.isAr();
     if (st.gate !== 'ok') return gateHtml();
@@ -10004,18 +10343,20 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       '<div class="card"><div class="rowflex" style="gap:8px"><button class="chip' + (st.sex === 'm' ? ' on' : '') + '" data-action="md-sex" data-v="m" aria-pressed="' + (st.sex === 'm') + '">' + esc(ar ? 'المتوفى ذكر' : 'Deceased is male') + '</button>' +
       '<button class="chip' + (st.sex === 'f' ? ' on' : '') + '" data-action="md-sex" data-v="f" aria-pressed="' + (st.sex === 'f') + '">' + esc(ar ? 'المتوفاة أنثى' : 'Deceased is female') + '</button></div>' +
       '<div style="margin-top:10px">' + rows + '</div>' +
+      '<div class="rowflex" style="gap:8px;margin-top:8px"><button class="chip' + (st.radd !== false ? ' on' : '') + '" data-action="md-radd" aria-pressed="' + (st.radd !== false) + '">' + esc(ar ? 'الردّ على أصحاب الفروض (مختلف فيه)' : 'Radd to fixed-share heirs (disputed)') + '</button></div>' +
       '<div class="md-in"><span>' + esc(ar ? 'قيمة التركة (اختياري)' : 'Estate value (optional)') + '</span><input id="md-amt" type="number" min="0" inputmode="decimal" value="' + esc(st.amount) + '" style="max-width:130px"></div></div>' +
       resultHtml() +
       '<div class="card"><div class="h3">' + esc(ar ? 'الأدلة من القرآن' : 'Quranic basis') + '</div><div class="rowflex" style="gap:8px;margin-top:8px">' + refs + '</div></div>' +
       '<div class="card"><button class="chip" data-action="md-regate">' + esc(ar ? 'تغيير إجابتي عن الدَّين والوصية' : 'Change my debts / will answers') + '</button></div><div class="card md-limits"><div class="h3">' + esc(ar ? 'حدود الحاسبة' : 'What this does not cover') + '</div><div class="sub">' +
-        esc(ar ? 'تدعم: الزوج/الزوجات، الأب، الأم، الأبناء والبنات، أبناء الابن وبناتهم، الإخوة والأخوات الأشقاء، والإخوة والأخوات لأم، مع الحجب والعَول والرد. لا تدعم: الجد والجدات، الإخوة لأب، الأعمام وأبناؤهم، ذوي الأرحام، الحمل، المفقود، الخنثى، الوصية والدَّين وموانع الإرث، ولا المسائل المختلف فيها بين المذاهب (تُرفض ولا تُخمَّن). هي أداة عدّ وليست فتوى، فراجع عالمًا أو المحكمة قبل التقسيم.' :
-          'Supported: husband or wives, father, mother, sons and daughters, son\'s children, full siblings, maternal siblings, with blocking, awl and radd. Not supported: grandfather and grandmothers, paternal half-siblings, uncles and cousins, distant kin, unborn child, missing person, khuntha, wills and debts, bars to inheriting, and cases the schools disagree on (these are refused, not guessed). A counting aid, not a fatwa: check with a scholar or the court before dividing.') + '</div></div></div>';
+        esc(ar ? 'تدعم: الزوج/الزوجات، الأب، الأم، الجد، الجدتين، الأبناء والبنات، أبناء الابن وبناتهم، الإخوة والأخوات (الأشقاء ولأب ولأم)، أبناء الإخوة، الأعمام، أبناء الأعمام، مع الحجب والعَول والرد والعمريتين والمشتركة والأكدرية والجد مع الإخوة (على قواعد المذهب الشافعي كما في كتب المتون). لا تدعم: ذوي الأرحام وبيت المال، الحمل، المفقود، الخنثى، موت أكثر من وارث معًا، الموالي، وموانع الإرث، والمسائل المختلف فيها تُنبَّه ولا تُخمَّن. الجدات: يُحسب السدس بين الجدتين، ولا تُفصَّل دقائق قرب الجدة. أداة عدّ غير مراجَعة من عالم وليست فتوى، فراجع عالمًا أو المحكمة قبل التقسيم.' :
+          'Supported: spouse, father, mother, grandfather, both grandmothers, sons and daughters, son\'s children, full, paternal and maternal siblings, nephews, uncles, cousins, with blocking, awl, radd, al-umariyyatan, al-mushtaraka, al-akdariyya and grandfather with siblings (Shafi\'i textbook rules). Not supported: distant kin and bayt al-mal, unborn child, missing person, khuntha, simultaneous deaths, mawla, bars to inheriting; disputed points are flagged, not guessed. Grandmothers: the sixth is split between the two, closer-grandmother subtleties are not modelled. A counting aid not reviewed by a scholar and not a fatwa: check with a scholar or the court before dividing.') + '</div></div></div>';
   };
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-action^="md-"]'); if (!b) return;
     var a = b.getAttribute('data-action'), k = b.getAttribute('data-k');
     if (a === 'md-gate') { st[k === undefined || k === null ? b.getAttribute('data-g') : b.getAttribute('data-g')] = b.getAttribute('data-v'); MIH.render(); return; }
     if (a === 'md-gate-go') { if (gateOk()) { st.gate = 'ok'; MIH.render(); } return; }
+    if (a === 'md-radd') { st.radd = st.radd === false; MIH.render(); return; }
     if (a === 'md-regate') { st.gate = ''; MIH.render(); return; }
     if (a === 'md-sex') { st.sex = b.getAttribute('data-v'); delete st.h.wives; delete st.h.husband; MIH.render(); return; }
     if (a === 'md-inc') { st.h[k] = Math.min(parseInt(b.getAttribute('data-max'), 10), (st.h[k] || 0) + 1); MIH.render(); return; }
