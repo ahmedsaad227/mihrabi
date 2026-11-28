@@ -2978,7 +2978,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
   /* the build the device is actually running, shown on About and Credits so a stale
      copy is easy to spot */
-  MIH.VERSION = 'v97';
+  MIH.VERSION = 'v98';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -4428,6 +4428,13 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   MIH.abMinutes = function () { return clampMin(MIH.state && MIH.state.abMinPerJuz); };
   MIH.abRunning = function () { return !!MIH._abOn; };
   MIH.abPaused = function () { return !!(MIH._abOn && MIH._abPaused); };
+  /* manual control: while a finger/wheel moves the page, and for a short idle time after, auto-follow
+     does not write the scroll position. The reader then continues from where he left it. */
+  var userUntil = 0, needRebase = false;
+  function userTouch(ms) { userUntil = Date.now() + (ms || 2500); if (MIH._abOn) needRebase = true; }
+  ['touchstart', 'touchmove', 'wheel'].forEach(function (n) { document.addEventListener(n, function () { userTouch(3000); }, { passive: true, capture: true }); });
+  document.addEventListener('touchend', function () { userTouch(2500); }, { passive: true, capture: true });
+  MIH.abManual = function () { return Date.now() < userUntil; };
   function pageSeconds() { return MIH.abMinutes() * 60 / PAGES_PER_JUZ; }
 
   var raf = null, pageDur = 0, elapsed = 0, lastTs = 0, lastLabel = 0;
@@ -4473,7 +4480,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     /* if the sheet is taller than the screen, follow the line down */
     var vh = window.innerHeight;
     var rect = line.getBoundingClientRect();
-    if (rect.top > vh - 130) {
+    if (rect.top > vh - 130 && Date.now() >= userUntil) {
       try { window.scrollBy(0, Math.round(rect.top - (vh - 130))); } catch (e) { }
     }
   }
@@ -4646,6 +4653,8 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
         /* reader: one screenful per page of time, straight down, into the next surah at the end */
         var dist = Math.max(0, endY - baseY);
         var rate = pageDur > 0 ? window.innerHeight / pageDur : 0;
+        if (Date.now() < userUntil) { dist = 0; }
+        else if (needRebase) { needRebase = false; baseY = Math.round(window.scrollY || 0); pos = 0; dist = Math.max(0, endY - baseY); }
         if (dist > 0 && rate > 0) {
           pos += rate * dt;
           if (pos >= dist) { pos = dist; }
@@ -4753,7 +4762,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       pageDur: pageDur, elapsed: elapsed,
       frac: pageDur > 0 ? elapsed / pageDur : 0,
       lineTop: line ? Math.round(line.getBoundingClientRect().top - (pageHost() ? pageHost().getBoundingClientRect().top : 0)) : null,
-      baseY: baseY, endY: endY, y: Math.round(window.scrollY || 0),
+      manual: Date.now() < userUntil, baseY: baseY, endY: endY, y: Math.round(window.scrollY || 0),
       cur: curEl ? (curEl.getAttribute('data-s') || '') + ':' + (curEl.getAttribute('data-a') || '') : ''
     };
   };
