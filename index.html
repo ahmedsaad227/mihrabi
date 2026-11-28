@@ -1856,6 +1856,8 @@ html.dark .fq-text mark,[data-theme="dark"] .fq-text mark{background:#5A4A1E}
 .ha-stars circle{animation:ha-tw 3.2s ease-in-out infinite}.ha-stars circle:nth-child(2n){animation-delay:1.2s}.ha-stars circle:nth-child(3n){animation-delay:2.1s}
 .ha-cloud{animation:ha-drift 26s ease-in-out infinite alternate}
 @media (prefers-reduced-motion: reduce){.tile,.ha-stars circle,.ha-cloud{animation:none}.tile-disc{transition:none}}
+.ad-slot{margin:18px 0;padding:6px;border:1px dashed var(--line);border-radius:12px;max-height:130px;overflow:hidden}
+.ad-lbl{display:block;font-size:10px;color:var(--muted);margin-bottom:2px}
 
 </style>
 </head>
@@ -2968,7 +2970,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
   /* the build the device is actually running, shown on About and Credits so a stale
      copy is easy to spot */
-  MIH.VERSION = 'v93';
+  MIH.VERSION = 'v94';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -10676,6 +10678,32 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     h = h.replace('<div class="hero">', '<div class="hero hero-scene">' + SCENE);
     return h;
   };
+})();
+
+/* ads.js */
+/* MIHRABI - optional web ads (AdSense). INERT by default: nothing loads until Ahmed's own publisher id
+   is put in MIH.ADS.pub, his AdSense site is approved, and the user leaves "show ads" on.
+   Never on reading screens, never in the APK (AdSense is not allowed inside an app). */
+(function () {
+  'use strict';
+  var MIH = window.MIH; if (!MIH) return;
+  MIH.ADS = { pub: '', slot: '' };   /* e.g. pub 'ca-pub-0000000000000000' once he has it */
+  var NO = /^#\/(quran|mushaf|azkar|list|tasbih|wird|khatma|hifz|review|khushu|tasmi|dua|hadith|names|nawafil|settings|credits)/;
+  var isApp = /MihrabiApp|; wv\)/.test(navigator.userAgent) || (window.matchMedia && matchMedia('(display-mode: standalone)').matches && /Android/.test(navigator.userAgent) && /wv/.test(navigator.userAgent));
+  MIH.adsAvailable = function () { return !!(MIH.ADS.pub && MIH.ADS.slot) && !isApp; };
+  MIH.adsOn = function () { try { return MIH.adsAvailable() && localStorage.getItem('mihrabi.ads') !== 'off'; } catch (e) { return false; } };
+  function place() {
+    var old = document.getElementById('ad-slot'); if (old) old.remove();
+    if (!MIH.adsOn() || NO.test(location.hash) || /^#\/(home)?$/.test(location.hash) === false && !/^#\/(more|calendar|prayer|zakat|mawarith|progress|sadaqat|imsakiyya)/.test(location.hash)) return;
+    var v = document.querySelector('.view'); if (!v) return;
+    if (!document.getElementById('ad-js')) { var s = document.createElement('script'); s.id = 'ad-js'; s.async = true; s.crossOrigin = 'anonymous'; s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(MIH.ADS.pub); document.head.appendChild(s); }
+    var d = document.createElement('div'); d.id = 'ad-slot'; d.className = 'ad-slot';
+    d.innerHTML = '<span class="ad-lbl">' + (MIH.isAr() ? 'إعلان' : 'Ad') + '</span><ins class="adsbygoogle" style="display:block;max-height:100px" data-ad-client="' + MIH.ADS.pub + '" data-ad-slot="' + MIH.ADS.slot + '" data-ad-format="horizontal"></ins>';
+    v.appendChild(d);
+    try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) { }
+  }
+  window.addEventListener('hashchange', function () { setTimeout(place, 400); });
+  window.addEventListener('load', function () { setTimeout(place, 1200); });
 })();
 
 /* boot.js */
