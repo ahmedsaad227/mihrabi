@@ -2939,7 +2939,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
   /* the build the device is actually running, shown on About and Credits so a stale
      copy is easy to spot */
-  MIH.VERSION = 'v88';
+  MIH.VERSION = 'v89';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -7943,6 +7943,31 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
         '<div class="az-ev-b">' + esc(src) + '</div></div>' : '');
   }
 
+
+  /* "Short adhkar": a SELECTION of the most commonly recited entries, taken unchanged from the
+     existing Hisn al-Muslim data (exact wording and source line, nothing rewritten). It is not a
+     scholar's abridgment. Indexes are into the category's own items. Categories not listed here
+     have no short tab. */
+  var SHORT_PICKS = {
+    0: [0, 1, 4, 11, 12, 16, 21, 22],   /* morning and evening */
+    1: [0, 1, 3, 6],                    /* before sleep */
+    26: [0, 3, 4, 5]                    /* after the prayer */
+  };
+  function shortBlock(idx, isAr) {
+    var cat = MIH.azkar[idx], picks = SHORT_PICKS[idx] || [];
+    var h = '<div class="az-card az-short-note"><div class="az-short-b">' + esc(isAr
+      ? 'مختارات من أكثر الأذكار قراءةً، من نفس نصوص حصن المسلم دون تغيير. ليست اختصارًا من عالم.'
+      : 'A selection of the most commonly recited adhkar, taken unchanged from the Hisn al-Muslim text. Not a scholar\'s abridgment.') + '</div></div>';
+    picks.forEach(function (j) {
+      var z = cat.i[j]; if (!z) return;
+      h += '<div class="az-card az-short-item"><div class="az-text">' + esc(z.t) + '</div>' +
+        (z.s ? '<div class="az-src">' + esc(z.s) + '</div>' : '') +
+        '<div class="az-src">' + esc(isAr ? 'التكرار: ' : 'Repeat: ') + ar(z.c) + '</div></div>';
+    });
+    h += '<button class="az-short-back" data-az="tab" data-v="full">' + esc(isAr ? 'ارجع للكاملة' : 'Back to full') + '</button>';
+    return h;
+  }
+
   MIH.views.azkarOne = function (param) {
     var idx = parseInt(param, 10) || 0;
     var cat = MIH.azkar[idx];
@@ -7957,7 +7982,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
        data (Hisn al-Muslim via rn0x/Adhkar-json) carries no short wording, and no
        religious text is written here by hand, so the short tab states that plainly
        instead of showing invented or truncated text. */
-    var view = MIH.state.azkarView === 'short' ? 'short' : 'full';
+    var view = (MIH.state.azkarView === 'short' && SHORT_PICKS[idx]) ? 'short' : 'full';
 
     return '<div class="view az-reader" data-cat="' + idx + '" data-pos="' + p + '">' +
       '<div class="az-top">' +
@@ -7970,16 +7995,12 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       '<div class="az-tabs" role="tablist">' +
         '<button role="tab" class="az-tab' + (view === 'full' ? ' on' : '') + '" aria-selected="' + (view === 'full') + '" data-az="tab" data-v="full">' +
           esc(isAr ? 'الأذكار الكاملة' : 'Full adhkar') + '</button>' +
-        '<button role="tab" class="az-tab' + (view === 'short' ? ' on' : '') + '" aria-selected="' + (view === 'short') + '" data-az="tab" data-v="short">' +
-          esc(isAr ? 'الأذكار المختصرة' : 'Short adhkar') + '</button>' +
+        (SHORT_PICKS[idx] ? '<button role="tab" class="az-tab' + (view === 'short' ? ' on' : '') + '" aria-selected="' + (view === 'short') + '" data-az="tab" data-v="short">' +
+          esc(isAr ? 'الأذكار المختصرة' : 'Short adhkar') + '</button>' : '') +
       '</div>' +
 
       (view === 'short'
-        ? '<div class="az-card az-short-note"><div class="az-short-t">' + esc(isAr ? 'النسخة المختصرة مش متوفرة في البيانات' : 'No short version in the data') + '</div>' +
-          '<div class="az-short-b">' + esc(isAr
-            ? 'الأذكار هنا كاملة من حصن المسلم. مفيش نص مختصر متحقَّق في المصدر، ومش هألف نص من عندي. لو عندك قائمة مختصرة موثوقة أو مصدر معيّن تحب أستخدمه، ابعتّهولي وأضيفه.'
-            : 'The adhkar here are the full wording from Hisn al-Muslim. The source carries no vetted short wording, and I will not write one myself. Send me a trusted short list or a source you want used and I will add it.') + '</div>' +
-          '<button class="az-short-back" data-az="tab" data-v="full">' + esc(isAr ? 'ارجع للكاملة' : 'Back to full') + '</button></div>'
+        ? shortBlock(idx, isAr)
         : '') +
 
       (view === 'short' ? '' :
