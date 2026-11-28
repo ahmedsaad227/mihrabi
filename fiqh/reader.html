@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الفقه الميسر | مِحرابي</title>
+<style>
+body{margin:0;background:#EFE9D8;font-family:system-ui,'Cairo',sans-serif;color:#12241E}
+header{position:sticky;top:0;z-index:5;background:#0F3D2E;color:#F6F1E2;padding:8px 10px;font-size:13px;line-height:1.6}
+header a{color:#D9C084}
+.bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
+button,input{font:inherit;border-radius:8px;border:1px solid #D9C084;background:#FBF8EF;color:#12241E;padding:6px 10px}
+input{width:64px;text-align:center}
+#w{padding:10px;text-align:center}
+canvas{max-width:100%;height:auto;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+#msg{padding:30px;text-align:center}
+.note{background:#FBF8EF;color:#34473F;padding:8px 12px;font-size:12.5px;border-bottom:1px solid #E6DDC6}
+</style></head><body>
+<header>
+<div><b>الفقه الميسر في ضوء الكتاب والسنة</b> · الحقوق محفوظة لمجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة، المصدر: <a href="http://publications-img.qurancomplex.gov.sa" target="_blank" rel="noopener" dir="ltr">http://publications-img.qurancomplex.gov.sa</a></div>
+<div class="bar"><button id="prev">السابقة</button><button id="next">التالية</button>
+<span>ص</span><input id="pg" type="number" min="1" inputmode="numeric"><span id="of"></span><button id="go">اذهب</button>
+<button id="zo">−</button><button id="zi">+</button><a href="./" id="back" style="margin-inline-start:auto" onclick="history.length>1?history.back():0;return history.length<=1">رجوع لمِحرابي</a></div>
+</header>
+<div class="note">هذه صفحة من الكتاب نفسه كما صدر، وهي مرجع للقراءة وليست فتوى. للمسائل الخاصة راجع عالمًا. الملف كما نُشر دون تعديل، للاستخدام الإلكتروني فقط وبلا غرض تجاري.</div>
+<div id="msg">جارٍ التحميل…</div><div id="w"></div>
+<script type="module">
+import * as pdfjs from './pdf.min.mjs';
+pdfjs.GlobalWorkerOptions.workerSrc = './pdf.worker.min.mjs';
+var q = new URLSearchParams(location.search), cur = Math.max(1, parseInt(q.get('p'), 10) || 20), scale = 1, doc = null, busy = false, again = false;
+var w = document.getElementById('w'), msg = document.getElementById('msg'), pg = document.getElementById('pg');
+async function show() {
+  if (!doc) return; if (busy) { again = true; return; } busy = true;
+  cur = Math.min(Math.max(1, cur), doc.numPages); pg.value = cur;
+  try {
+    var p = await doc.getPage(cur), vw = Math.min(window.innerWidth - 20, 900) * scale, base = p.getViewport({ scale: 1 }), s = vw / base.width, vp = p.getViewport({ scale: s * (window.devicePixelRatio || 1) });
+    var c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; c.style.width = (vp.width / (window.devicePixelRatio || 1)) + 'px';
+    await p.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    w.replaceChildren(c); msg.style.display = 'none'; window.scrollTo(0, 0);
+    history.replaceState(null, '', '?p=' + cur);
+  } catch (e) { msg.style.display = 'block'; msg.textContent = 'تعذّر عرض الصفحة. تحتاج اتصالًا بالإنترنت.'; }
+  busy = false; if (again) { again = false; show(); }
+}
+document.getElementById('prev').onclick = function () { cur--; show(); };
+document.getElementById('next').onclick = function () { cur++; show(); };
+document.getElementById('go').onclick = function () { cur = parseInt(pg.value, 10) || cur; show(); };
+document.getElementById('zi').onclick = function () { scale = Math.min(2.5, scale + .25); show(); };
+document.getElementById('zo').onclick = function () { scale = Math.max(.5, scale - .25); show(); };
+pg.addEventListener('keydown', function (e) { if (e.key === 'Enter') document.getElementById('go').click(); });
+window.addEventListener('resize', function () { show(); });
+/* the book is hosted as two unmodified byte pieces (GitHub rejects one 50 MB file). The reader joins them in memory and loads only the pages it shows, using range requests. */
+var PARTS = [{ u: './fiqh-muyassar.part1.bin', len: 26214400 }, { u: './fiqh-muyassar.part2.bin', len: 24141085 }], TOTAL = 50355485;
+async function fetchPart(i, a, b) {
+  var r = await fetch(PARTS[i].u, { headers: { Range: 'bytes=' + a + '-' + (b - 1) } });
+  var buf = new Uint8Array(await r.arrayBuffer());
+  if (r.status === 200) buf = buf.subarray(a, b);
+  else if (r.status !== 206) throw new Error('http ' + r.status);
+  return buf;
+}
+async function fetchRange(begin, end) {
+  var out = new Uint8Array(end - begin), off = 0, base = 0;
+  for (var i = 0; i < PARTS.length; i++) {
+    var a = Math.max(begin, base), b = Math.min(end, base + PARTS[i].len);
+    if (a < b) { var chunk = await fetchPart(i, a - base, b - base); out.set(chunk, off); off += chunk.length; }
+    base += PARTS[i].len;
+  }
+  return out;
+}
+try {
+  var init = await fetchRange(0, 65536);
+  var T = class extends pdfjs.PDFDataRangeTransport {
+    requestDataRange(b, e) { fetchRange(b, e).then(function (d) { t.onDataRange(b, d); }).catch(function () { }); }
+  };
+  var t = new T(TOTAL, init);
+  doc = await pdfjs.getDocument({ range: t, length: TOTAL, disableAutoFetch: true, disableStream: true }).promise;
+  document.getElementById('of').textContent = '/ ' + doc.numPages + ' (صفحة الملف)'; show();
+} catch (e) { msg.textContent = 'تعذّر تحميل الكتاب. تحقق من الاتصال بالإنترنت ثم أعد المحاولة.'; }
+</script></body></html>
