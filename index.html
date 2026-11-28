@@ -1731,7 +1731,7 @@ html[dir="ltr"] .ab-fill { transform-origin: left center; }
 .md-refuse{border-color:#b4543a}.md-in input{border:1px solid rgba(15,61,46,.18);border-radius:10px;padding:6px 10px;font:inherit;background:var(--surface,#fff);color:inherit}
 
 /* ---- mushaf text page, restyled after his 12:55 reference: flat page, slim bar, banner, small medallions ---- */
-.mp-view .mp-sheet{background:transparent!important;border:0;border-radius:0;box-shadow:none;padding:4px 2px 6px;height:auto;overflow:visible}
+.mp-view .mp-sheet{border:0;border-radius:0;box-shadow:none;padding:4px 2px 6px;height:auto;overflow:visible}
 .mp-view .mp-rule{display:none}
 .mp-bar{margin:0 0 4px;padding:6px 0 4px;border-bottom:1px solid rgba(138,106,47,.18)}
 .mp-icon{border:0;background:transparent;box-shadow:none;width:36px;height:36px;flex-basis:36px;font-size:18px}
@@ -1812,6 +1812,24 @@ body.ay-on .ab-bar{display:none}
 .zs-file{display:inline-block;cursor:pointer}
 
 .q-am{font-family:'Mihrabi Quran','Amiri Quran',serif}
+.ts-arrow{margin-inline-start:8px;font-size:15px;color:var(--gold-600)}
+
+#ay-player{z-index:90;padding-top:30px}
+.ayp-x{position:absolute;top:2px;inset-inline-end:6px;min-width:44px;min-height:30px;border:0;background:transparent;color:inherit;font-size:20px;line-height:1;cursor:pointer}
+.mp-view{padding-bottom:160px}
+.mp-view,.mp-stage,.mp-sheet,.mp-body{touch-action:pan-x pan-y}
+
+/* iOS Safari: keep the bottom nav pinned. A fixed bar next to body overflow-x:hidden and a
+   backdrop-filter drifts mid-screen while the toolbar collapses, so: no body overflow clipping,
+   no backdrop blur, a solid bar on its own compositing layer, sized with safe-area + dvh. */
+html { overflow-x: clip; }
+body { overflow-x: clip; min-height: 100vh; min-height: 100dvh; }
+@supports not (overflow-x: clip) { html, body { overflow-x: visible; } #app { overflow-x: hidden; } }
+.nav { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: var(--surface) !important;
+  -webkit-transform: translate3d(0, 0, 0); transform: translate3d(0, 0, 0); will-change: transform; bottom: 0; }
+
+body.mp-on::before{display:none}
+body.mp-on .mp-bar{background:transparent}
 
 </style>
 </head>
@@ -2890,6 +2908,8 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       el.setAttribute('aria-live', 'polite');
       document.body.appendChild(el);
     }
+    el.style.bottom = (document.getElementById('ab-bar') || document.getElementById('ay-player')) ? 'calc(var(--nav-h) + 96px)' : 'calc(var(--nav-h) + 18px)';
+    el.style.zIndex = '95';
     el.textContent = msg;
     el.style.opacity = '1';
     clearTimeout(el._t);
@@ -2919,7 +2939,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
   /* the build the device is actually running, shown on About and Credits so a stale
      copy is easy to spot */
-  MIH.VERSION = 'v87';
+  MIH.VERSION = 'v88';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -3809,13 +3829,14 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     { id: 'white', name: 'أبيض', bg: '#FFFFFF', fg: '#0B0B0B' },
     { id: 'sepia', name: 'بني فاتح', bg: '#F3E7D3', fg: '#2B1F12' },
     { id: 'green', name: 'أخضر', bg: '#E8F0E6', fg: '#12291C' },
-    { id: 'night', name: 'ليلي', bg: '#0D1B15', fg: '#E8E2CF' }
+    { id: 'night', name: 'ليلي', bg: '#0D1B15', fg: '#FFFFFF' }
   ];
 
   /* no stored choice: a white page in light mode, the night paper in dark mode.
      An explicit pick from the paper swatches always wins. */
   MIH.mushafPaper = function () {
     var id = MIH.state.paper;
+    if (!MIH.state.paperV2) { MIH.state.paperV2 = 1; MIH.state.paper = id = ''; if (MIH.save) MIH.save(); }   /* v88: white page + black letters, white letters on the night page, unless he picks again */
     if (!id) id = (document.documentElement.getAttribute('data-theme') === 'dark') ? 'night' : 'white';
     for (var i = 0; i < PAPERS.length; i++) { if (PAPERS[i].id === id) return PAPERS[i]; }
     return PAPERS[0];
@@ -4081,10 +4102,12 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
 
   /* script size per page: short pages get a larger script so the sheet fills like a mushaf */
   function sizeFor(count) {
-    if (count <= 6) return 'clamp(22px, 6.4vw, 33px)';
-    if (count <= 11) return 'clamp(20px, 5.7vw, 28px)';
-    if (count <= 18) return 'clamp(18px, 5vw, 24px)';
-    return 'clamp(16px, 4.4vw, 21px)';
+    var base;
+    if (count <= 6) base = 'clamp(22px, 6.4vw, 33px)';
+    else if (count <= 11) base = 'clamp(20px, 5.7vw, 28px)';
+    else if (count <= 18) base = 'clamp(18px, 5vw, 24px)';
+    else base = 'clamp(16px, 4.4vw, 21px)';
+    return 'calc(var(--mz, 1) * ' + base + ')';
   }
 
 
@@ -4286,6 +4309,56 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
 
 })();
 
+/* pinch to zoom the mushaf text. Two fingers scale the text (stored), one finger still scrolls
+   and swipes. Zooming out all the way fits one whole page on the screen. */
+(function () {
+  'use strict';
+  var MIH = window.MIH; if (!MIH) return;
+  var MAX = 2.4, z0 = 1, d0 = 0, active = false, fitCache = null;
+  function zoom() { var z = parseFloat(MIH.state && MIH.state.mushafZoom); return z > 0 ? z : 1; }
+  function apply(z) { document.documentElement.style.setProperty('--mz', String(z)); }
+  MIH.mushafZoomApply = function () { apply(zoom()); };
+  MIH.mushafZoomApply();
+  function dist(t) { var dx = t[0].clientX - t[1].clientX, dy = t[0].clientY - t[1].clientY; return Math.sqrt(dx * dx + dy * dy); }
+  function sheet() { return document.getElementById('mp-sheet'); }
+  /* the zoom at which the whole sheet fits between the top bar and the bottom nav */
+  function fitZoom() {
+    var bd = document.getElementById('mp-body'); if (!bd) return 0.4;
+    var cur = zoom(), h = bd.getBoundingClientRect().height;
+    var avail = window.innerHeight - 330;
+    if (h <= 0) return 0.4;
+    return Math.max(0.25, Math.min(1, cur * avail / h));
+  }
+  function minZoom() {
+    var isPage = /^#\/mushaf\/\d+/.test(location.hash || '');
+    return isPage ? Math.min(fitCache == null ? 0.4 : fitCache, 0.9) : 0.5;
+  }
+  document.addEventListener('touchstart', function (e) {
+    if (!e.target.closest || !e.target.closest('.mp-view')) return;
+    if (e.touches.length === 2) {
+      active = true; MIH._pinching = true; d0 = dist(e.touches); z0 = zoom();
+      fitCache = fitZoom();
+    }
+  }, { passive: true });
+  document.addEventListener('touchmove', function (e) {
+    if (!active || e.touches.length !== 2) return;
+    e.preventDefault();
+    var z = Math.max(minZoom(), Math.min(MAX, z0 * dist(e.touches) / (d0 || 1)));
+    MIH.state.mushafZoom = Math.round(z * 100) / 100; apply(MIH.state.mushafZoom);
+  }, { passive: false });
+  function end(e) {
+    if (!active) return;
+    if (e.touches && e.touches.length >= 2) return;
+    active = false; MIH.save && MIH.save();
+    setTimeout(function () { MIH._pinching = false; }, 450);
+  }
+  document.addEventListener('touchend', end, { passive: true });
+  document.addEventListener('touchcancel', end, { passive: true });
+  /* programmatic zoom, used by tests and by the sheet buttons */
+  MIH.mushafSetZoom = function (z) { MIH.state.mushafZoom = Math.max(0.25, Math.min(MAX, z)); apply(MIH.state.mushafZoom); MIH.save && MIH.save(); };
+  MIH.mushafFitPage = function () { MIH.state.mushafZoom = 1; apply(1); var f = fitZoom(); MIH.mushafSetZoom(f); return f; };
+})();
+
 /* auto-browse.js */
 /* MIHRABI — auto-browse (continuous, paced per juz)
    The page is read by a line that travels down it, not by ayah jumps. Speed is
@@ -4326,7 +4399,8 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     var p = (window.location.hash || '').replace(/^#\/?/, '').split('/').filter(Boolean);
     return { view: p[0] || 'home', a: p[1], b: p[2] };
   }
-  function isReader(r) { return r.view === 'quran' && !!r.a; }
+  function isFlow(r) { return r.view === 'mushaf-flow'; }
+  function isReader(r) { return (r.view === 'quran' && !!r.a) || isFlow(r); }
   function isPage(r) { return r.view === 'mushaf'; }
   MIH.abSupported = function () { var r = route(); return isReader(r) || isPage(r); };
 
@@ -4398,7 +4472,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
 
   function markHighlight() {
     var r = route();
-    var el = isPage(r) ? readingElNearLine() : readerElNearLine();
+    var el = (isPage(r) || isFlow(r)) ? readingElNearLine() : readerElNearLine();
     if (el === curEl) return;
     if (curEl) curEl.classList.remove('ab-cur');
     curEl = el;
@@ -4564,6 +4638,10 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     }
     if (isReader(r)) {
       var s = parseInt(r.a, 10) || 1;
+      if (isFlow(r)) {
+        if (s < 114) { MIH._abTurn = true; window.location.hash = '#/mushaf-flow/' + (s + 1); return; }
+        finish(); return;
+      }
       if (s < 114) { MIH._abTurn = true; window.location.hash = '#/quran/' + (s + 1) + '/1'; return; }
       finish();
     }
@@ -4801,6 +4879,11 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
 
   MIH.views.qibla = function () {
     var pos = MIH.qiblaPos || { lat: MIH.state.city.lat, lon: MIH.state.city.lon, label: MIH.isAr() ? MIH.state.city.ar : MIH.state.city.en, src: 'city' };
+    var ar0 = MIH.isAr();
+    var srcText = pos.src === 'gps'
+      ? (ar0 ? 'المصدر: GPS (موقعك الحالي)' : 'Source: GPS (your current position)')
+      : (MIH.state.city.auto ? (ar0 ? 'المصدر: موقعك المحفوظ من الإعدادات (GPS)' : 'Source: your position saved from Settings (GPS)')
+        : (ar0 ? 'المصدر: مدينة محفوظة، مش GPS. اضغط "حدد موقعي" لو مختلفة' : 'Source: saved city, not GPS. Tap "Use my location" if it is different'));
     var bearing = MIH.qiblaBearing(pos.lat, pos.lon);
     var dist = MIH.haversine(pos.lat, pos.lon, 21.4225, 39.8262);
     var dirs = MIH.isAr()
@@ -4816,12 +4899,13 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
         var deg = n * 30;
         var rad = (deg - 90) * Math.PI / 180;
         var tx = 150 + 112 * Math.cos(rad), ty = 150 + 112 * Math.sin(rad) + 4;
-        ticks += '<text x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="600" fill="#8A9A90">' + deg + '</text>';
+        ticks += '<text class="dial-n" data-x="' + tx.toFixed(1) + '" data-y="' + (ty - 4).toFixed(1) + '" x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="600" fill="#8A9A90">' + deg + '</text>';
       }
     }
     return '<div class="view">' +
       '<div class="section-head" style="margin-top:14px"><div><h1 class="h1">' + esc(t('qiblaTitle')) + '</h1>' +
-      '<p class="sub" id="qibla-place">' + esc(pos.label) + (pos.acc ? ' · ±' + pos.acc + ' m' : '') + '</p></div>' +
+      '<p class="sub" id="qibla-place">' + esc(pos.label) + (pos.acc ? ' · ±' + pos.acc + ' m' : '') + '</p>' +
+      '<p class="small muted" id="qibla-src" style="margin:2px 0 0">' + esc(srcText) + '</p></div>' +
       '<span class="badge badge-gold num" id="qibla-deg">' + bearing.toFixed(1) + '°</span></div>' +
       '<div class="card">' +
         '<div class="compass-wrap">' +
@@ -4852,6 +4936,11 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
           '<button class="btn btn-sm btn-ghost" data-action="qibla-locate" id="qibla-locate">' + esc(t('qiblaLocate')) + '</button>' +
         '</div>' +
       '</div>' +
+      (MIH.qiblaBlocked ? '<div class="card mt-16" id="qibla-blocked" style="border:1px solid var(--gold-600)"><b>' + esc(ar0 ? 'الموقع محجوب' : 'Location is blocked') + '</b>' +
+        '<p class="sub" style="margin:6px 0 0">' + esc(ar0
+          ? 'الصفحة بتستخدم المدينة المحفوظة (' + MIH.state.city.ar + '). على iPhone Safari: اضغط aA في شريط العنوان > إعدادات الموقع > الموقع > سماح، وبعدين اضغط "حدد موقعي". على أندرويد كروم: القفل جنب العنوان > الأذونات > الموقع > سماح. أو اختار مدينتك يدوي.'
+          : 'This page is using the saved city (' + MIH.state.city.en + '). iPhone Safari: tap aA in the address bar > Website Settings > Location > Allow, then tap "Use my location". Android Chrome: lock icon > Permissions > Location > Allow. Or pick your city by hand.') + '</p>' +
+        '<div class="rowflex mt-16"><button class="btn btn-sm" data-action="nav" data-to="#/settings">' + esc(ar0 ? 'اختر مدينة' : 'Pick a city') + '</button></div></div>' : '') +
       '<div class="card mt-16" id="qibla-fallback">' +
         '<b>' + esc(t('qiblaFallbackTitle')) + '</b>' +
         '<p class="sub" style="margin:6px 0 0">' + esc(t('qiblaFallbackNote')) + '</p>' +
@@ -4902,8 +4991,11 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     if (!cur && ch.length) { cur = ch[0]; tb.sel = cur.k; }
     var list = ch.map(function (c) {
       var n = MIH.tasbihToday(c.k), on = cur && cur.k === c.k;
-      var item = '<button class="ts-item' + (on ? ' on' : '') + '" data-action="tasbih-pick" data-k="' + esc(c.k) + '" aria-pressed="' + (!!on) + '">' +
-        '<span class="ts-t">' + esc(c.t) + '</span><span class="ts-n num">' + MIH.arNum(n) + ' / ' + MIH.arNum(c.n) + (n >= c.n ? ' ✓' : '') + '</span></button>';
+      if (!on && !tb.open) return '';   /* collapsed: only the chosen dhikr shows */
+      var item = '<button class="ts-item' + (on ? ' on' : '') + '" data-action="' + (on ? 'tasbih-toggle' : 'tasbih-pick') + '" data-k="' + esc(c.k) + '" aria-pressed="' + (!!on) + '"' +
+        (on ? ' aria-expanded="' + (!!tb.open) + '" aria-label="' + esc((ar ? 'اختيار الذكر: ' : 'Choose dhikr: ') + c.t) + '"' : '') + '>' +
+        '<span class="ts-t">' + esc(c.t) + '</span><span class="ts-n num">' + (on ? '<span id="ts-n-on">' : '<span>') + MIH.arNum(n) + ' / ' + MIH.arNum(c.n) + (n >= c.n ? ' ✓' : '') + '</span>' +
+        (on ? '<span class="ts-arrow" aria-hidden="true">' + (tb.open ? '▴' : '▾') + '</span>' : '') + '</span></button>';
       /* the counter opens right under the chosen dhikr */
       if (on) {
         var pct = Math.min(100, Math.round(n / Math.max(1, c.n) * 100));
@@ -8163,6 +8255,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     cur = { s: s, a: a }; paused = false;
     e.setAttribute('data-try', '1');
     e.src = MIH.ayahAudioUrl(s, a);
+    armWatchdog(s, a);
     var p = e.play();
     if (p && p.catch) p.catch(function () { if (isCur(s, a)) fail(); });
     var m = /^#\/mushaf\/(\d+)/.exec(location.hash || '');
@@ -8176,7 +8269,26 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   }
   function start(s, a) { opt.from = a; opt.done = 0; if (opt.end && opt.end < a) opt.end = 0; play(s, a, false); }
 
+  /* an ayah that never starts (slow or blocked network, iOS refusing) must not leave the player stuck */
+  var wd = null;
+  function armWatchdog(s, a) {
+    clearTimeout(wd);
+    wd = setTimeout(function () {
+      if (!isCur(s, a) || paused) return;
+      var e = audio();
+      if (e.currentTime > 0 && !e.paused) return;
+      if (e.getAttribute('data-try') !== '2' && reciterIdx() === 0) {
+        e.setAttribute('data-try', '2'); e.src = MIH.ayahAudioBackupUrl(s, a);
+        var p = e.play(); if (p && p.catch) p.catch(function () {});
+        wd = setTimeout(function () { if (isCur(s, a) && !paused && (e.currentTime === 0 || e.paused)) fail(); }, 9000);
+        return;
+      }
+      fail();
+    }, 9000);
+  }
+
   function stop() {
+    clearTimeout(wd);
     var e = audio();
     try { e.pause(); e.removeAttribute('src'); e.load(); } catch (err) { }
     cur = null; paused = false; opt.done = 0;
@@ -8217,6 +8329,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     var repLabel = opt.rep === 0 ? '∞' : '×' + MIH.arNum(opt.rep);
     box.setAttribute('aria-label', ar ? 'مشغّل الآيات' : 'Ayah player');
     box.innerHTML =
+      '<button class="ayp-x" data-action="ayp-stop" aria-label="' + (ar ? 'إغلاق وإيقاف الاستماع' : 'Close and stop listening') + '">✕</button>' +
       '<div class="ayp-top"><b class="ayp-t">' + MIH.esc(MIH.surahName(cur.s)) + ' · ' + MIH.esc(ar ? 'الآية ' : 'Ayah ') + MIH.arNum(cur.a) + '</b>' +
       '<span class="ayp-btns">' +
       '<button data-action="ayp-prev" aria-label="' + (ar ? 'الآية السابقة' : 'Previous ayah') + '"' + (cur.a <= 1 ? ' disabled' : '') + '>⏮</button>' +
@@ -8251,6 +8364,9 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     }
   });
   window.addEventListener('hashchange', function () { setTimeout(paint, 200); });
+  /* last-resort ways out: Escape, and the page being hidden for good */
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && cur) stop(); });
+  document.addEventListener('ended', function () {}, true);
 
   MIH.ayahPlayBtn = function (s, a) {
     var on = isCur(s, a);
@@ -10127,6 +10243,12 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       app.querySelectorAll('.aycard-back').forEach(function (d) { d.setAttribute('aria-hidden', 'true'); });
     } catch (e) {}
     renderNav(view);
+    /* the whole mushaf reading screen takes the page colour: white + black letters, or night + white letters */
+    (function () {
+      var mp = (view === 'mushaf' || view === 'mushaf-flow' || /^mushaf/.test(view));
+      document.body.classList.toggle('mp-on', mp);
+      document.body.style.background = mp ? MIH.mushafPaper().bg : '';
+    })();
     window.scrollTo(0, 0);
     if (MIH.focusOwnZikr) {
       MIH.focusOwnZikr = false;
@@ -10401,7 +10523,8 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       MIH.state.azkarCounts[ci] = MIH.azkar[ci].i.map(function (x) { return x.c; });
       saveAndRender(); return;
     }
-    if (a === 'tasbih-pick') { var T0 = MIH.state.tasbih; T0.sel = el.getAttribute('data-k'); saveAndRender(); return; }
+    if (a === 'tasbih-toggle') { var T9 = MIH.state.tasbih; T9.open = !T9.open; MIH.save(); keepScroll(render); return; }
+    if (a === 'tasbih-pick') { var T0 = MIH.state.tasbih; T0.sel = el.getAttribute('data-k'); T0.open = false; MIH.save(); keepScroll(render); return; }
     if (a === 'tasbih-tap') {
       var tb = MIH.state.tasbih, cc = MIH.tasbihChoices().filter(function (c) { return c.k === tb.sel; })[0];
       if (!cc) return;
@@ -10410,11 +10533,13 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       MIH.tick(nn === cc.n || (nn > cc.n && nn % cc.n === 0)); MIH.save();
       var num = document.getElementById('tasbih-num'); if (num) num.textContent = MIH.arNum(nn);
       var br = document.getElementById('ts-bar'); if (br) br.style.width = Math.min(100, Math.round(nn / cc.n * 100)) + '%';
-      render();
+      /* update in place: a full render would jump the page back to the top on every tap */
+      var non = document.getElementById('ts-n-on'); if (non) non.textContent = MIH.arNum(nn) + ' / ' + MIH.arNum(cc.n) + (nn >= cc.n ? ' ✓' : '');
+      var tot = document.querySelector('.view .badge-gold.num'); if (tot) tot.textContent = MIH.arNum(tb.total || 0);
       return;
     }
-    if (a === 'tasbih-undo') { var T1 = MIH.state.tasbih; if (T1.sel) { MIH.tasbihAdd(T1.sel, -1); } render(); return; }
-    if (a === 'tasbih-reset') { var T2 = MIH.state.tasbih; if (T2.sel) { MIH.tasbihAdd(T2.sel, -MIH.tasbihToday(T2.sel)); } render(); return; }
+    if (a === 'tasbih-undo') { var T1 = MIH.state.tasbih; if (T1.sel) { MIH.tasbihAdd(T1.sel, -1); } keepScroll(render); return; }
+    if (a === 'tasbih-reset') { var T2 = MIH.state.tasbih; if (T2.sel) { MIH.tasbihAdd(T2.sel, -MIH.tasbihToday(T2.sel)); } keepScroll(render); return; }
     if (a === 'tasbih-add') {
       var tx = (document.getElementById('ts-own-t') || {}).value || '', nv = parseInt((document.getElementById('ts-own-n') || {}).value, 10) || 33;
       tx = tx.trim(); if (!tx) return;
@@ -10431,7 +10556,12 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
           tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || MIH.state.city.tz), auto: true
         };
         saveAndRender(); MIH.toast(t('geoOk'));
-      }, function () { MIH.toast(t('geoDenied')); }, { timeout: 12000, maximumAge: 600000 });
+      }, function (err) {
+        var ar1 = MIH.isAr();
+        MIH.toast(err && err.code === 1
+          ? (ar1 ? 'الموقع محجوب. iPhone Safari: aA > إعدادات الموقع > الموقع > سماح. أو اختر مدينتك يدوياً.' : 'Location is blocked. iPhone Safari: aA > Website Settings > Location > Allow. Or pick your city by hand.')
+          : t('geoDenied'));
+      }, { timeout: 12000, maximumAge: 600000 });
       return;
     }
     if (a === 'my-adhan-add') {
@@ -10703,6 +10833,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     fitMushafPage();
     window.requestAnimationFrame(fitMushafPage);
     stage.addEventListener('touchstart', function (e) {
+      if (e.touches && e.touches.length > 1) return;
       mpSwipe = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
     }, { passive: true });
     stage.addEventListener('touchend', function (e) {
@@ -10782,7 +10913,14 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     var dot = document.getElementById('kaaba-dot');
     var dial = document.getElementById('compass-dial');
     var state = document.getElementById('compass-state');
-    if (dial) dial.setAttribute('transform', 'rotate(' + (h == null ? 0 : -h).toFixed(1) + ' 150 150)');
+    if (dial) {
+      dial.setAttribute('transform', 'rotate(' + (h == null ? 0 : -h).toFixed(1) + ' 150 150)');
+      /* keep the degree numbers upright while the dial turns */
+      var nums = dial.querySelectorAll('.dial-n');
+      for (var ni = 0; ni < nums.length; ni++) {
+        nums[ni].setAttribute('transform', 'rotate(' + (h == null ? 0 : h).toFixed(1) + ' ' + nums[ni].getAttribute('data-x') + ' ' + nums[ni].getAttribute('data-y') + ')');
+      }
+    }
     if (needle) needle.setAttribute('transform', 'rotate(' + (h == null ? bearing : bearing - h).toFixed(1) + ' 150 150)');
     if (dot) dot.setAttribute('transform', 'rotate(' + (h == null ? bearing : bearing - h).toFixed(1) + ' 150 150)');
     if (state) {
@@ -10837,12 +10975,14 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     if (!navigator.geolocation) { qSetHint(t('qiblaLocFail')); return; }
     qSetHint(t('qiblaLocating'));
     navigator.geolocation.getCurrentPosition(function (p) {
+      MIH.qiblaBlocked = false;
       MIH.qiblaPos = {
         lat: p.coords.latitude, lon: p.coords.longitude,
         label: t('qiblaMyPos'), src: 'gps', acc: Math.round(p.coords.accuracy || 0)
       };
       render();
     }, function (err) {
+      if (err && err.code === 1) { MIH.qiblaBlocked = true; render(); }
       qSetHint(err && err.code === 1 ? t('qiblaLocDenied') : t('qiblaLocFail'));
     }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
   }
