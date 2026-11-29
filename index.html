@@ -3383,7 +3383,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
      copy is easy to spot */
   /* the app's name in one place: the splash reads it */
   MIH.BRAND = { ar: 'مِحرابي', en: 'MIHRABI', by: 'بواسطة أحمد سعد سالم' };
-  MIH.VERSION = 'v138';
+  MIH.VERSION = 'v139';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -5760,6 +5760,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     }).join('');
     return '<div class="view">' +
       '<div class="section-head" style="margin-top:14px"><div><h1 class="h1">' + esc(t('settings')) + '</h1></div></div>' +
+      '<div class="card sub" id="privacy-note"><b>الخصوصية:</b> الأسئلة التي تُرسل إلى مِحراب AI تُعالَج عبر خدمة ذكاء اصطناعي من طرف ثالث. لا ترسل بيانات شخصية أو خاصة. قد تُستخدم المدخلات في الخدمات المجانية لتحسين الخدمة. بقية التطبيق (الصلاة، القرآن، الأذكار، البحث المحلي) تعمل على جهازك ولا تُرسل شيئًا.</div>' +
       '<div class="card">' +
         '<div class="field"><span class="field-label">' + esc(t('lang')) +
           (MIH.lang() !== 'ar' && MIH.lang() !== 'en' ? '<div class="field-hint">' + esc(t('machineTr')) + '</div>' : '') + '</span>' +
@@ -10735,7 +10736,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   MIH.views.ai = function () {
     var s = load();
     var head = '<div class="page-head"><div class="ph-t">مِحراب AI</div>' +
-      '<div class="ph-s">بحث في المصادر المرفقة، لا إجابات مولَّدة</div></div>' +
+      '<div class="ph-s">بحث في المصادر المرفقة وتحليل مقتبس منها</div></div>' +
       '<div class="ai-disc"><b>ليس فتوى.</b> هذه الشاشة تبحث محليًا في فهرس كتاب «الفقه الميسر» (مجمع الملك فهد) وفي نص «منهاج الطالبين» وتعرض لك الصفحة أو الفقرة كما هي. لا تُصدر حكمًا ولا تتصل بأي خادم. إن لم تجد شيئًا تقول ذلك. راجع عالمًا في مسألتك.</div>';
     var c = conv(s);
     var msgs = (c && c.msgs) || [];
@@ -10751,7 +10752,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       '<div id="ai-thread" class="ai-thread">' + thread + '</div>' +
       '<div class="ai-vnote" id="ai-vnote" hidden></div><div class="ai-compose"><textarea id="ai-in" rows="1" placeholder="اكتب أو انطق كلمات المسألة، مثل: نواقض الوضوء"></textarea>' +
       '<button id="ai-send" class="ai-send" data-ai="send">' + esc(t('aiSend')) + '</button></div>' +
-      '<div class="ai-foot">المحادثات محفوظة على جهازك فقط. البحث يعمل دون إنترنت ما عدا فتح صفحات الكتاب.</div>' +
+      '<div class="ai-foot">المحادثات محفوظة على جهازك فقط. البحث المحلي يعمل دون إنترنت. التحليل يحتاج إنترنت: يُعالَج السؤال والفقرات المختارة عبر خدمة ذكاء اصطناعي من طرف ثالث، فلا ترسل بيانات خاصة.</div>' +
       '</div>';
   };
 
@@ -10775,6 +10776,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
 
   function msgHtml(m) {
     if (m.r === 'u') return '<div class="ai-m ai-u">' + esc(m.t).replace(/\n/g, '<br>') + '</div>';
+    if (m.g) return gHtml(m);
     if (m.q != null) return '<div class="ai-m ai-a" data-q="' + esc(m.q) + '"><div class="ai-body">' + localHtml(m.q) + '</div><div class="ai-acts"><button class="ai-act" data-ai="speak" title="استمع">🔊</button></div></div>';
     var vote = m.v === 'up' ? ' on' : '';
     var vote2 = m.v === 'down' ? ' on' : '';
@@ -10783,6 +10785,62 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       '<button class="ai-act" data-ai="regen" title="' + esc(t('aiRegen')) + '">↻</button>' +
       '<button class="ai-act' + vote + '" data-ai="up" title="' + esc(t('aiUp')) + '">👍</button>' +
       '<button class="ai-act' + vote2 + '" data-ai="down" title="' + esc(t('aiDown2')) + '">👎</button></div></div>';
+  }
+
+  /* ---------- Mihrab AI analysis: only from Minhaj passages the app sends; each point must quote one ---------- */
+  var RAG_URL = 'https://mihrabi-ai.medosaad22111.workers.dev';
+  var NONE = 'لا تتوفر معلومات موثقة كافية للإجابة عن هذه المسألة من المصادر المتاحة حالياً';
+  function nz(x) { return String(x || '').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '').replace(/[ٱأإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[^\u0621-\u064Aa-z0-9 ]/gi, ' ').replace(/\s+/g, ' ').trim(); }
+  /* the app re-checks every point itself: the passage must be one we sent and the quote must really be inside it */
+  MIH.aiCheckPoints = function (points, sent) {
+    var by = {}; sent.forEach(function (p) { by[p.id] = nz(p.text); });
+    var ok = [], dropped = 0;
+    (Array.isArray(points) ? points : []).forEach(function (pt) {
+      var q = nz(pt && pt.quote);
+      if (pt && typeof pt.claim === 'string' && by[pt.passage_id] && q.split(' ').length >= 6 && by[pt.passage_id].indexOf(q) >= 0) ok.push(pt); else dropped++;
+    });
+    return { ok: ok, dropped: dropped };
+  };
+  function gHtml(m) {
+    var g = m.g, h = '<div class="ai-m ai-a ai-g"><div class="ai-body"><div class="card" style="border-color:#C9A45C"><b>تحليل مِحراب AI</b> <span class="sub">(ليس نصًا أصليًا وليس فتوى)</span>';
+    if (g.state === 'pending') h += '<div class="sub" style="margin-top:6px">جارٍ التحليل من المصادر…</div>';
+    else if (g.state === 'none') h += '<div style="margin-top:6px">' + esc(NONE) + '</div>';
+    else if (g.state === 'err') h += '<div class="sub" style="margin-top:6px">' + esc(g.msg) + '</div>';
+    else h += '<div class="sub" style="margin:4px 0">كل نقطة هنا مرتبطة بفقرة من منهاج الطالبين (فقه شافعي فقط) والاقتباس نص أصلي. لا تتوفر معلومات موثقة لبقية المذاهب في التطبيق حاليًا.</div>' +
+      g.points.map(function (p) {
+        return '<div class="card" style="margin:6px 0"><div class="ai-claim">' + esc(p.claim) + '</div>' +
+          '<div class="sub" style="margin-top:4px"><b>النص الأصلي:</b> <span class="ai-quote">«' + esc(p.quote) + '»</span></div>' +
+          '<div class="sub">المصدر: ' + esc(p.source) + ' · معرّف الفقرة ' + esc(p.passage_id) + '</div></div>';
+      }).join('') + (g.dropped ? '<div class="sub">حُذفت ' + g.dropped + ' نقطة لم يمكن التحقق منها في النص.</div>' : '');
+    return h + '</div></div><div class="ai-acts"><button class="ai-act" data-ai="speak" title="استمع">🔊</button><button class="ai-act" data-ai="copy" title="نسخ">⧉</button></div></div>';
+  }
+  function remote(q, worker) {
+    var s0 = load(), c0 = conv(s0); if (!c0) return;
+    var hits = MIH.fiqhSearch ? MIH.fiqhSearch(q) : []; if (!hits.length && MIH.fiqhSearch) hits = MIH.fiqhSearch(q, true); hits = hits.slice(0, 5); var sent = [];
+    hits.forEach(function (r) { var x = MIH.fiqhRaw && MIH.fiqhRaw(r.i); if (x) sent.push({ id: x.id, source: x.source, text: String(x.text).slice(0, 1400) }); });
+    if (!sent.length) return;
+    var msg = { r: 'a', g: { state: 'pending' }, t: '' };
+    c0.msgs.push(msg); save(s0); paintThread();
+    var finish = function (g) {
+      var s = load(), c = conv(s); if (!c) return;
+      var m = c.msgs[c.msgs.length - 1]; if (!m || !m.g) return;
+      m.g = g; m.t = g.state === 'ok' ? g.points.map(function (p) { return p.claim + ' (' + p.source + ')'; }).join('\n') : (g.msg || NONE);
+      save(s); paintThread();
+    };
+    var base = (worker || RAG_URL).replace(/\/+$/, '');
+    var T = new AbortController(); var to = setTimeout(function () { T.abort(); }, 25000);
+    fetch(base + '/rag', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question: q.slice(0, 400), passages: sent }), signal: T.signal })
+      .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); })
+      .then(function (x) {
+        clearTimeout(to);
+        if (x.s === 429) return finish({ state: 'err', msg: 'مِحراب AI مشغول الآن أو بلغ حدّه اليومي. النتائج المحلية أعلاه تبقى متاحة.' });
+        if (!x.j || !x.j.ok) return finish({ state: 'err', msg: 'تعذّر التحليل الآن. النتائج المحلية أعلاه تبقى متاحة.' });
+        var v = MIH.aiCheckPoints(x.j.points, sent);
+        var by = {}; sent.forEach(function (p) { by[p.id] = p.source; });
+        if (!v.ok.length) return finish({ state: 'none' });
+        finish({ state: 'ok', dropped: v.dropped, points: v.ok.map(function (p) { return { claim: p.claim, quote: p.quote, passage_id: p.passage_id, source: by[p.passage_id] }; }) });
+      })
+      .catch(function () { clearTimeout(to); finish({ state: 'err', msg: navigator.onLine === false ? 'لا يوجد اتصال بالإنترنت. النتائج المحلية أعلاه تبقى متاحة.' : 'تعذّر التحليل الآن. النتائج المحلية أعلاه تبقى متاحة.' }); });
   }
 
   /* ---------- wiring ---------- */
@@ -10823,6 +10881,8 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       if (a === 'del') { delConv(b.getAttribute('data-id')); return; }
     });
     if (input) setTimeout(function () { try { input.focus(); } catch (e) { } }, 60);
+    var pre = null; try { pre = sessionStorage.getItem('mih_ai_q'); sessionStorage.removeItem('mih_ai_q'); } catch (e) { }
+    if (pre && input) { input.value = pre; setTimeout(send, 120); }
   };
 
   function saveWorker() {
@@ -11004,6 +11064,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     save(s);
     paintThread();
     if (MIH.voice && MIH.state.aiTalk) MIH.voice.speakAnswer(localSpeech(q), true);
+    remote(q, s.worker);
   }
 
 
@@ -13196,6 +13257,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   }
   /* the same passage without the prev/next buttons, for the Mihrab AI answer */
   MIH.fiqhCardLite = function (i, q) { var p = D.passages[i]; return '<div class="card fq-card"><div class="fq-meta"><b>' + esc(bookOf(p)) + '</b> · منهاج الطالبين · ص ' + MIH.arNum(p.p) + '</div><div class="fq-text">' + hl(p.t, q) + '</div></div>'; };
+  MIH.fiqhRaw = function (i) { var p = D.passages[i]; return p ? { id: 'MINHAJ-' + i, source: 'منهاج الطالبين، ' + bookOf(p) + '، ص ' + p.p, book: bookOf(p), page: p.p, text: p.t } : null; };
   MIH.fiqhPassageText = function (i) { var p = D.passages[i]; return p ? bookOf(p) + '، صفحة ' + p.p + ': ' + p.t : ''; };
   /* الموسوعة الفقهية الكويتية: روابط فقط إلى IslamHouse. لا يُخزَّن ولا يُضمَّن أي نص منها في التطبيق
      (IslamHouse لم تذكر ترخيصًا لهذا الكتاب، وأذن أحمد بالتنزيل فقط). */
@@ -13217,6 +13279,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       body = res.length ? (st.partial ? '<div class="card fq-partial sub" id="fq-partial">لا توجد فقرة فيها كل الكلمات. هذه فقرات فيها بعضها، وقد لا تجيب سؤالك.</div>' : '') + (MIH.fiqhRelated ? '<div class="card sub" id="fq-rel"><b>أبواب فيها هذه الكلمات:</b> ' + MIH.fiqhRelated(res).map(function (r) { return '<button type="button" class="chip" data-action="fq-chap" data-q="' + esc(r.h) + '">' + esc(r.h) + ' (' + MIH.arNum(r.n) + ')</button>'; }).join(' ') + '</div>' : '') + res.map(function (r) { return card(r.i, st.q); }).join('')
         : '<div class="card fq-none" id="fq-none"><b>لم أجد فقرة مطابقة</b><div class="sub">لا يوجد في هذا النص فقرة تحوي هذه الكلمات. جرّب كلمات أخرى (مثل اسم الباب أو الحكم بلفظ الكتاب). لا أكتب جوابًا من عندي، فراجع عالمًا.</div></div>';
     }
+    if (res && res.length && st.q) body = (st.res && st.res.length && st.q ? '<div class="card"><button class="btn" data-action="fq-ai" data-q="' + esc(st.q) + '">حلّل مع مِحراب AI</button><div class="sub" style="margin-top:4px">يُعرض التحليل منفصلًا عن النص الأصلي، وكل نقطة فيه تقتبس فقرة من المنهاج.</div></div>' : '') + body;
     return '<div class="view"><div class="section-head" style="margin-top:14px"><div><h1 class="h1">مِحراب AI: بحث فقهي</h1>' +
       '<p class="sub">بحث نصي دقيق في «منهاج الطالبين» للنووي (فقه شافعي). يعرض الفقرة كما هي مع الباب والصفحة. لا يُصدر حكمًا ولا يلخّص.</p></div></div>' +
       '<div class="card fq-warn" role="note"><b>ليست فتوى.</b> هذا بحث في نص قديم غير مراجَع من عالم وقد يحوي أخطاء رقمنة. الفقرات تُعرض كما وردت في النص، وقد تحتاج سياقًا. راجع عالمًا في أي مسألة تخصك.</div>' +
@@ -13244,6 +13307,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     var b = e.target.closest && e.target.closest('[data-action^="fq-"]'); if (!b) return;
     var a = b.getAttribute('data-action');
     if (a === 'fq-go') { e.preventDefault(); run(); return; }
+    if (a === 'fq-ai') { try { sessionStorage.setItem('mih_ai_q', b.getAttribute('data-q')); } catch (x) { } location.hash = '#/ai'; return; }
     if (a === 'fq-chap') { var el = document.getElementById('fq-q'); if (el) { el.value = b.getAttribute('data-q'); run(); } return; }
     var i = parseInt(b.getAttribute('data-i'), 10), j = a === 'fq-prev' ? i - 1 : i + 1;
     if (j < 0 || j >= D.passages.length) return;
