@@ -2008,6 +2008,7 @@ select option { background: var(--surface); color: var(--ink); }
 #np-bar{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:16px;background:var(--surface,#fff);border:1px solid var(--gold-600,#B8912F);box-shadow:0 6px 20px rgba(0,0,0,.25)}
 [data-theme="dark"] #np-bar{background:#18211d}
 #np-bar .np-t{font-weight:600;font-size:14px}
+.az-tap{flex-direction:column}.az-tap-h{display:block;font-size:13px;opacity:.8;margin-top:2px}
 
 </style>
 </head>
@@ -3131,7 +3132,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
   /* the build the device is actually running, shown on About and Credits so a stale
      copy is easy to spot */
-  MIH.VERSION = 'v111';
+  MIH.VERSION = 'v112';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -8934,6 +8935,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
           '<div class="az-side-v num">' + ar(z.c - (left > 0 ? left : 0)) + '/' + ar(z.c) + '</div></div>' +
         '<button class="az-tap' + (left <= 0 ? ' is-done' : '') + '" data-az="tap" aria-label="' + esc(isAr ? 'اضغط للعد' : 'Tap to count') + '">' +
           '<span class="az-tap-n num">' + (left <= 0 ? '✓' : ar(z.c - left)) + '</span>' +
+          (left > 0 && left === z.c ? '<span class="az-tap-h">' + esc(isAr ? 'اضغط' : 'Tap') + '</span>' : '') +
         '</button>' +
         '<div class="az-side az-side-r"><div class="az-side-l">' + esc(isAr ? 'إجمالي الأذكار' : 'All adhkar') + '</div>' +
           '<div class="az-side-v num">' + ar(done) + '/' + ar(cat.i.length) + '</div></div>' +
