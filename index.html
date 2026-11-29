@@ -3378,7 +3378,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
      copy is easy to spot */
   /* the app's name in one place: the splash reads it */
   MIH.BRAND = { ar: 'مِحرابي', en: 'MIHRABI', by: 'بواسطة أحمد سعد سالم' };
-  MIH.VERSION = 'v132';
+  MIH.VERSION = 'v133';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -9646,6 +9646,8 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
         '<button class="az-act" data-az="reset"><span class="az-act-i" dir="ltr">↺</span><span>' + esc(isAr ? 'تصفير' : 'Reset') + '</span></button>' +
       '</div>' +
 
+      '<div class="az-mine card" id="az-mine" data-key="dhikr:' + idx + ':' + p + '"></div>' +
+
       '<div class="az-nav">' +
         '<button class="az-nav-b" data-az="prev" ' + (p <= 0 ? 'disabled' : '') + '>‹ ' + esc(isAr ? 'السابق' : 'Previous') + '</button>' +
         '<span class="az-nav-p num">' + ar(p + 1) + ' / ' + ar(cat.i.length) + '</span>' +
@@ -10251,6 +10253,50 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     }).join('');
     return '<div class="adhan-picker" id="adhan-picker">' + rows + '</div>';
   };
+
+  /* ---- the reader's own recording for one dhikr (same on-device store, never uploaded) ---- */
+  var dAudio = null, dUrl = '';
+  function dStop() { if (dAudio) { try { dAudio.pause(); } catch (e) { } dAudio = null; } if (dUrl) { try { URL.revokeObjectURL(dUrl); } catch (e) { } dUrl = ''; } }
+  function dPaint() {
+    var box = document.getElementById('az-mine'); if (!box) return;
+    var key = box.getAttribute('data-key'), ar = MIH.isAr();
+    get(key).then(function (rec) {
+      if (!document.body.contains(box)) return;
+      var note = '<div class="sub" style="font-size:12px;margin-top:6px">' + (ar ? 'ملفك يبقى على هذا الجهاز فقط ولا يُرفع إلى أي مكان.' : 'Your file stays on this device only. Nothing is uploaded.') + '</div>';
+      box.innerHTML = rec
+        ? '<div class="rowflex" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-sm" data-action="dh-play">' + (dAudio ? '■ ' + (ar ? 'إيقاف' : 'Stop') : '▶ ' + (ar ? 'تشغيل صوتي' : 'Play my audio')) + '</button>' +
+          '<button type="button" class="btn btn-sm btn-ghost" data-action="dh-del">' + (ar ? 'حذف' : 'Delete') + '</button></div>' +
+          '<div class="sub" style="font-size:12px;margin-top:6px">' + esc(rec.name || '') + '</div>' + note
+        : '<label class="btn btn-sm btn-ghost" style="display:inline-block">＋ ' + (ar ? 'أضف صوتك لهذا الذكر' : 'Add your audio for this dhikr') +
+          '<input type="file" accept="audio/*" id="dh-file" style="display:none"></label>' + note;
+    }).catch(function () { box.innerHTML = '<div class="sub">' + (ar ? 'التخزين على الجهاز غير متاح في هذا المتصفح.' : 'Device storage is not available in this browser.') + '</div>'; });
+  }
+  var mo = new MutationObserver(function () { var b = document.getElementById('az-mine'); if (b && !b.firstChild) dPaint(); });
+  mo.observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('change', function (e) {
+    if (!e.target || e.target.id !== 'dh-file') return;
+    var f = e.target.files && e.target.files[0], box = document.getElementById('az-mine'); if (!f || !box) return;
+    if (f.size > 30 * 1024 * 1024) { MIH.toast(MIH.isAr() ? 'الملف أكبر من ٣٠ ميجا' : 'File is over 30 MB'); return; }
+    if (f.type && f.type.indexOf('audio') !== 0) { MIH.toast(MIH.isAr() ? 'اختر ملفًا صوتيًا' : 'Choose an audio file'); return; }
+    put({ id: box.getAttribute('data-key'), blob: f, name: f.name }).then(function () { box.innerHTML = ''; dPaint(); MIH.toast(MIH.isAr() ? 'تم الحفظ على جهازك' : 'Saved on your device'); })
+      .catch(function () { MIH.toast(MIH.isAr() ? 'تعذّر الحفظ' : 'Could not save'); });
+  });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-action^="dh-"]'); if (!b) return;
+    var box = document.getElementById('az-mine'); if (!box) return; var a = b.getAttribute('data-action'), key = box.getAttribute('data-key');
+    if (a === 'dh-del') { dStop(); del(key).then(function () { box.innerHTML = ''; dPaint(); }); return; }
+    if (a === 'dh-play') {
+      if (dAudio) { dStop(); b.textContent = '▶ ' + (MIH.isAr() ? 'تشغيل صوتي' : 'Play my audio'); return; }
+      get(key).then(function (rec) {
+        if (!rec || !rec.blob) return;
+        dUrl = URL.createObjectURL(rec.blob); dAudio = new Audio(dUrl);
+        dAudio.onended = function () { dStop(); var bx = document.getElementById('az-mine'); if (bx) { bx.innerHTML = ''; dPaint(); } };
+        b.textContent = '■ ' + (MIH.isAr() ? 'إيقاف' : 'Stop');
+        dAudio.play().catch(function () { dStop(); b.textContent = '▶ ' + (MIH.isAr() ? 'تشغيل صوتي' : 'Play my audio'); MIH.toast(MIH.isAr() ? 'تعذّر تشغيل الملف' : 'Could not play the file'); });
+      });
+    }
+  });
+  window.addEventListener('hashchange', dStop);
 })();
 
 /* offline-audio.js */
@@ -13006,23 +13052,48 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     });
     return idx;
   }
+  /* search aids only: words that mean the same in the text (not rulings, not religious content) */
+  var SYN = [['صلاه','صلوات'], ['وضوء','توضا','طهاره'], ['صيام','صوم'], ['زكاه','صدقه'], ['نكاح','زواج','تزوج'], ['ميراث','ارث','فرائض'],
+    ['غسل','اغتسال','جنابه'], ['تيمم','تيمم'], ['بيع','شراء','تجاره'], ['مسافر','سفر'], ['مريض','مرض'], ['نجاسه','نجس','نجاسات'], ['ماء','مياه'],
+    ['قبله','استقبال'], ['طلاق','طلق'], ['حيض','حائض','حيضه'], ['نفاس','نفساء'], ['اذان','اذن','مؤذن'], ['جماعه','امام','اقتداء'], ['قصر','قصر'], ['جمع','جمع']];
+  var SYNMAP = {};
+  SYN.forEach(function (g) { g.forEach(function (w) { var k = stem(w); (SYNMAP[k] = SYNMAP[k] || []).push.apply(SYNMAP[k], g.map(stem)); }); });
+  function qtoks(q) { return norm(q).split(/\s+/).filter(function (w) { return w && !STOP[w]; }).map(stem).filter(function (w) { return w.length >= 2; }); }
+  var hnorm = null;
+  var normTxt = null;
   MIH.fiqhSearch = function (q, relaxed) {
-    var toks = norm(q).split(/\s+/).filter(function (w) { return w && !STOP[w]; }).map(stem).filter(function (w) { return w.length >= 2; });
+    var toks = qtoks(q);
     if (!toks.length) return [];
     var ix = build(), need = relaxed ? 1 : (toks.length <= 2 ? toks.length : Math.ceil(toks.length * 0.6)), out = [];
+    if (!hnorm) hnorm = D.books.map(function (b) { return norm(b.h); });
+    if (!normTxt) normTxt = D.passages.map(function (p) { return norm(p.t); });
     ix.forEach(function (set, i) {
-      var hit = 0, tf = 0;
-      toks.forEach(function (t) { if (set[t]) { hit++; tf += set[t]; } });
-      if (hit >= need) out.push({ i: i, hit: hit, tf: tf });
+      var hit = 0, tf = 0, syn = 0;
+      toks.forEach(function (t) {
+        if (set[t]) { hit++; tf += set[t]; return; }
+        var alts = (SYNMAP[t] || []).concat(/^[اينت]/.test(t) && t.length >= 5 ? [t.slice(1)] : []); if (alts.length && alts.some(function (a) { return a !== t && set[a]; })) { hit++; syn++; }
+      });
+      if (hit < need) return;
+      var score = hit * 100 - syn * 15 + Math.min(tf, 10);
+      var pb = D.passages[i].b, h = hnorm[pb] || '';
+      toks.forEach(function (t) { if (h.indexOf(t) >= 0) score += 25; });
+      if (toks.length > 1) { for (var k = 0; k < toks.length - 1; k++) { if (normTxt[i].indexOf(toks[k]) >= 0 && /\S/.test(toks[k + 1])) { var a = normTxt[i].indexOf(toks[k]); var b2 = normTxt[i].indexOf(toks[k + 1]); if (b2 > a && b2 - a < toks[k].length + 14) score += 30; } } }
+      out.push({ i: i, hit: hit, tf: tf, score: score });
     });
-    out.sort(function (a, b) { return b.hit - a.hit || b.tf - a.tf || a.i - b.i; });
-    return out.slice(0, 8);
+    out.sort(function (a, b) { return b.score - a.score || a.i - b.i; });
+    return out.slice(0, 10);
+  };
+  /* chapters the hits fall in, so the reader can go on to the neighbouring rules of the same bab */
+  MIH.fiqhRelated = function (res) {
+    var c = {}, order = [];
+    res.forEach(function (r) { var b = D.passages[r.i].b; if (!c[b]) { c[b] = 0; order.push(b); } c[b]++; });
+    return order.slice(0, 4).map(function (b) { return { b: b, n: c[b], h: bookOf({ b: b }) }; });
   };
   function hl(text, q) {
     var toks = norm(q).split(/\s+/).filter(function (w) { return w && !STOP[w]; }).map(stem).filter(function (w) { return w.length >= 2; });
     return text.split(/(\s+)/).map(function (w) {
       var n = stem(norm(w));
-      return (n && toks.indexOf(n) >= 0) ? '<mark>' + esc(w) + '</mark>' : esc(w);
+      return (n && (toks.indexOf(n) >= 0 || toks.some(function (t) { return (SYNMAP[t] || []).indexOf(n) >= 0; }))) ? '<mark>' + esc(w) + '</mark>' : esc(w);
     }).join('');
   }
   function bookOf(p) { var b = D.books[p.b]; return b ? b.h : 'مقدمة المؤلف'; }
@@ -13053,13 +13124,13 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     var res = st.res;
     var body = '';
     if (res !== null) {
-      body = res.length ? (st.partial ? '<div class="card fq-partial sub" id="fq-partial">لا توجد فقرة فيها كل الكلمات. هذه فقرات فيها بعضها، وقد لا تجيب سؤالك.</div>' : '') + res.map(function (r) { return card(r.i, st.q); }).join('')
+      body = res.length ? (st.partial ? '<div class="card fq-partial sub" id="fq-partial">لا توجد فقرة فيها كل الكلمات. هذه فقرات فيها بعضها، وقد لا تجيب سؤالك.</div>' : '') + (MIH.fiqhRelated ? '<div class="card sub" id="fq-rel"><b>أبواب فيها هذه الكلمات:</b> ' + MIH.fiqhRelated(res).map(function (r) { return '<button type="button" class="chip" data-action="fq-chap" data-q="' + esc(r.h) + '">' + esc(r.h) + ' (' + MIH.arNum(r.n) + ')</button>'; }).join(' ') + '</div>' : '') + res.map(function (r) { return card(r.i, st.q); }).join('')
         : '<div class="card fq-none" id="fq-none"><b>لم أجد فقرة مطابقة</b><div class="sub">لا يوجد في هذا النص فقرة تحوي هذه الكلمات. جرّب كلمات أخرى (مثل اسم الباب أو الحكم بلفظ الكتاب). لا أكتب جوابًا من عندي، فراجع عالمًا.</div></div>';
     }
     return '<div class="view"><div class="section-head" style="margin-top:14px"><div><h1 class="h1">مِحراب AI: بحث فقهي</h1>' +
       '<p class="sub">بحث نصي دقيق في «منهاج الطالبين» للنووي (فقه شافعي). يعرض الفقرة كما هي مع الباب والصفحة. لا يُصدر حكمًا ولا يلخّص.</p></div></div>' +
       '<div class="card fq-warn" role="note"><b>ليست فتوى.</b> هذا بحث في نص قديم غير مراجَع من عالم وقد يحوي أخطاء رقمنة. الفقرات تُعرض كما وردت في النص، وقد تحتاج سياقًا. راجع عالمًا في أي مسألة تخصك.</div>' +
-      '<form class="card" id="fq-form" autocomplete="off"><div class="rowflex" style="gap:8px"><input id="fq-q" type="search" inputmode="search" enterkeyhint="search" placeholder="اكتب كلمات المسألة، مثل: نواقض الوضوء" value="' + esc(st.q) + '" style="flex:1;min-width:0">' +
+      '<form class="card" id="fq-form" autocomplete="off" action="javascript:void(0)" onsubmit="return false"><div class="rowflex" style="gap:8px"><input id="fq-q" type="search" inputmode="search" enterkeyhint="search" placeholder="اكتب كلمات المسألة، مثل: نواقض الوضوء" value="' + esc(st.q) + '" style="flex:1;min-width:0">' +
       '<button class="btn" type="submit" data-action="fq-go">بحث</button></div></form>' +
       (MIH.fiqhBookHtml ? '<div id="fq-book">' + MIH.fiqhBookHtml(st.q) + '</div>' : '') +
       '<div id="fq-out">' + body + '</div>' +
@@ -13076,11 +13147,14 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     var bk = document.getElementById('fq-book'); if (bk && MIH.fiqhBookHtml) bk.innerHTML = MIH.fiqhBookHtml(st.q);
     if (out) { var d = document.createElement('div'); d.innerHTML = MIH.views.fiqh(); var n = d.querySelector('#fq-out'); out.innerHTML = n ? n.innerHTML : ''; }
   }
+  var tm = null;
+  document.addEventListener('input', function (e) { if (e.target && e.target.id === 'fq-q') { clearTimeout(tm); tm = setTimeout(function () { var el = document.getElementById('fq-q'); if (el && el.value.trim().length >= 3) run(); }, 500); } });
   document.addEventListener('submit', function (e) { if (e.target && e.target.id === 'fq-form') { e.preventDefault(); run(); } });
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-action^="fq-"]'); if (!b) return;
     var a = b.getAttribute('data-action');
     if (a === 'fq-go') { e.preventDefault(); run(); return; }
+    if (a === 'fq-chap') { var el = document.getElementById('fq-q'); if (el) { el.value = b.getAttribute('data-q'); run(); } return; }
     var i = parseInt(b.getAttribute('data-i'), 10), j = a === 'fq-prev' ? i - 1 : i + 1;
     if (j < 0 || j >= D.passages.length) return;
     var holder = b.closest('.fq-card'); if (!holder) return;
