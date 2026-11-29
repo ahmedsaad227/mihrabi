@@ -11,6 +11,9 @@ input{width:64px;text-align:center}
 #w{padding:10px;text-align:center}
 canvas{max-width:100%;height:auto;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.15)}
 #msg{padding:30px;text-align:center}
+.off{background:#FBF8EF;color:#12241E;padding:8px 12px;font-size:13px;border-bottom:1px solid #E6DDC6;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.off progress{flex:1;min-width:120px;height:12px}
+.off button{font-weight:700}
 .note{background:#FBF8EF;color:#34473F;padding:8px 12px;font-size:12.5px;border-bottom:1px solid #E6DDC6}
 </style></head><body>
 <header>
@@ -20,6 +23,7 @@ canvas{max-width:100%;height:auto;background:#fff;box-shadow:0 2px 10px rgba(0,0
 <button id="zo">−</button><button id="zi">+</button><a href="./" id="back" style="margin-inline-start:auto" onclick="history.length>1?history.back():0;return history.length<=1">رجوع لمِحرابي</a></div>
 </header>
 <div class="note">هذه صفحة من الكتاب نفسه كما صدر، وهي مرجع للقراءة وليست فتوى. للمسائل الخاصة راجع عالمًا. الملف كما نُشر دون تعديل، للاستخدام الإلكتروني فقط وبلا غرض تجاري.</div>
+<div class="off" id="off"><span id="offs"></span><progress id="offp" max="100" value="0" hidden></progress><button id="offb"></button><button id="offd" hidden>حذف النسخة من الجهاز</button></div>
 <div id="msg">جارٍ التحميل…</div><div id="w"></div>
 <script type="module">
 import * as pdfjs from './pdf.min.mjs';
@@ -47,7 +51,17 @@ pg.addEventListener('keydown', function (e) { if (e.key === 'Enter') document.ge
 window.addEventListener('resize', function () { show(); });
 /* the book is hosted as two unmodified byte pieces (GitHub rejects one 50 MB file). The reader joins them in memory and loads only the pages it shows, using range requests. */
 var PARTS = [{ u: './fiqh-muyassar.part1.bin', len: 26214400 }, { u: './fiqh-muyassar.part2.bin', len: 24141085 }], TOTAL = 50355485;
+var CN = 'mihrabi-fiqh-pdf';
 async function fetchPart(i, a, b) {
+  try {
+    if (window.caches) {
+      var cc = await caches.open(CN), hit = await cc.match(PARTS[i].u);
+      if (hit) { var bl = await hit.blob(); if (bl.size === PARTS[i].len) return new Uint8Array(await bl.slice(a, b).arrayBuffer()); }
+    }
+  } catch (e) { }
+  return fetchPartNet(i, a, b);
+}
+async function fetchPartNet(i, a, b) {
   var r = await fetch(PARTS[i].u, { headers: { Range: 'bytes=' + a + '-' + (b - 1) } });
   var buf = new Uint8Array(await r.arrayBuffer());
   if (r.status === 200) buf = buf.subarray(a, b);
@@ -63,6 +77,41 @@ async function fetchRange(begin, end) {
   }
   return out;
 }
+var offs = document.getElementById('offs'), offp = document.getElementById('offp'), offb = document.getElementById('offb'), offd = document.getElementById('offd');
+async function haveAll() {
+  if (!window.caches) return false;
+  var cc = await caches.open(CN);
+  for (var i = 0; i < PARTS.length; i++) { var h = await cc.match(PARTS[i].u); if (!h) return false; var b = await h.blob(); if (b.size !== PARTS[i].len) return false; }
+  return true;
+}
+async function paintOff() {
+  var ok = await haveAll();
+  if (!window.caches) { offs.textContent = 'هذا المتصفح لا يدعم الحفظ على الجهاز. الكتاب يحتاج إنترنت.'; offb.hidden = true; return; }
+  offs.textContent = ok ? 'محفوظ على جهازك. يعمل بدون إنترنت.' : 'الكتاب يحتاج إنترنت. يمكنك حفظه على جهازك (٥٠ ميجا تقريبًا) لقراءته بدون إنترنت.';
+  offb.textContent = ok ? 'محفوظ ✓' : 'تحميل للقراءة بدون إنترنت'; offb.disabled = ok; offd.hidden = !ok; offp.hidden = true;
+}
+offb.onclick = async function () {
+  offb.disabled = true; offp.hidden = false; offp.value = 0; offs.textContent = 'جارٍ التحميل…';
+  try {
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+    var cc = await caches.open(CN), done = 0;
+    for (var i = 0; i < PARTS.length; i++) {
+      var r = await fetch(PARTS[i].u, { cache: 'no-store' });
+      if (!r.ok) throw new Error('http ' + r.status);
+      var rd = r.body.getReader(), chunks = [], got = 0;
+      for (;;) { var x = await rd.read(); if (x.done) break; chunks.push(x.value); got += x.value.length; offp.value = Math.round((done + got) / TOTAL * 100); offs.textContent = 'جارٍ التحميل… ' + offp.value + '٪'; }
+      if (got !== PARTS[i].len) throw new Error('size');
+      await cc.put(PARTS[i].u, new Response(new Blob(chunks), { headers: { 'content-type': 'application/octet-stream' } }));
+      done += got;
+    }
+  } catch (e) {
+    try { await caches.delete(CN); } catch (z) { }
+    offs.textContent = 'تعذّر التحميل (تأكد من الإنترنت ومساحة الجهاز). لم يُحفظ شيء.'; offb.disabled = false; offp.hidden = true; return;
+  }
+  paintOff();
+};
+offd.onclick = async function () { await caches.delete(CN); paintOff(); };
+paintOff();
 try {
   var init = await fetchRange(0, 65536);
   var T = class extends pdfjs.PDFDataRangeTransport {

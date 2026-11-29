@@ -1932,6 +1932,8 @@ select option { background: var(--surface); color: var(--ink); }
 .intent-s{display:block;margin-top:2px}
 .intent-v{display:block;margin-top:10px;font-family:'Amiri Quran','KFGQPC Uthmanic Hafs',serif;font-size:22px;line-height:2;color:var(--text,#0F3D2E)}
 .intent-go{float:inline-end;font-size:12px;font-weight:700;color:var(--text,#0F3D2E);border:1px solid currentColor;border-radius:999px;padding:3px 10px}
+#acc-email,#acc-pass{box-sizing:border-box;padding:12px 14px;border:1.5px solid #B9A66A;border-radius:12px;background:#fff;color:#000;font-size:16px}
+.ayp-range{margin-top:6px;font-size:13px;font-weight:700;color:var(--ink,#12241E)}
 
 </style>
 </head>
@@ -3052,7 +3054,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
   /* the build the device is actually running, shown on About and Credits so a stale
      copy is easy to spot */
-  MIH.VERSION = 'v100';
+  MIH.VERSION = 'v101';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -4958,6 +4960,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
         ['#/review', 'i-check', (MIH.isAr() ? 'مراجعة الحفظ' : 'Memorisation review')],
         ['#/nawafil', 'i-check', (MIH.isAr() ? 'النوافل' : 'Nawafil')],
         ['#/zakat', 'i-star', MIH.tx('zakTitle')],
+        ['#/account', 'i-info', 'حسابي والمزامنة'],
         ['#/backup', 'i-info', MIH.tx('bkTitle')],
         ['#/events', 'i-calendar', MIH.tx('mxEvents')],
         ['#/credits', 'i-star', t('credits')],
@@ -5953,8 +5956,23 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       esc(tx('bkImport')) +
       '<input type="file" accept="application/json,.json" id="bk-file" data-action="backup-file" style="display:none"></label>' +
       '<p class="sub" style="margin:12px 0 0">' + esc(tx('bkWhat')) + '</p></div>' +
+      '<div class="card" style="margin-top:12px"><p class="sub" id="bk-persist" style="margin:0">' + esc(persistText()) + '</p>' +
+      '<p class="sub" style="margin:8px 0 0">' + esc(MIH.isAr() ? 'التحديث لا يمسح بياناتك ولا ملفاتك المحمّلة. حذف التطبيق أو مسح بيانات المتصفح يمسحها، لذلك احتفظ بنسخة احتياطية خارج التطبيق.' : 'Updating the app does not erase your data or downloaded files. Uninstalling the app or clearing browser data does, so keep a backup file outside the app.') + '</p></div>' +
       '<div class="footer-note">' + esc(tx('bkLocal')) + '</div></div>';
   };
+  function persistText() {
+    var ar = MIH.isAr();
+    if (MIH.persisted === true) return ar ? 'حماية التخزين: مفعّلة، الجهاز لن يمسح بياناتك تلقائيًا.' : 'Storage protection: on. The device will not clear your data automatically.';
+    if (MIH.persisted === false) return ar ? 'حماية التخزين: لم يمنحها المتصفح. بياناتك قد تُمسح إذا امتلأ الجهاز، فاحتفظ بنسخة احتياطية.' : 'Storage protection: not granted by the browser. Your data could be cleared if the device is full, so keep a backup.';
+    return ar ? 'حماية التخزين: غير مدعومة في هذا المتصفح.' : 'Storage protection: not supported in this browser.';
+  }
+  try {
+    if (navigator.storage && navigator.storage.persist) {
+      navigator.storage.persisted().then(function (p) { return p || navigator.storage.persist(); })
+        .then(function (r) { MIH.persisted = !!r; var e = document.getElementById('bk-persist'); if (e) e.textContent = persistText(); })
+        .catch(function () { });
+    }
+  } catch (e) { }
 })();
 
 /* views-mx.js */
@@ -6403,6 +6421,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     [['احاديث', 'حديث', 'اربعين', 'hadith'], '#/hadith', 'الأحاديث', 'Hadith'],
     [['اسماء', 'الحسني', 'names'], '#/names', 'أسماء الله الحسنى', '99 Names'],
     [['اعدادات', 'settings', 'ضبط'], '#/settings', 'الإعدادات', 'Settings'],
+    [['حساب', 'تسجيل', 'دخول', 'مزامنه', 'account', 'login'], '#/account', 'حسابي والمزامنة', 'Account'],
     [['نسخ', 'backup', 'احتياطي'], '#/backup', 'نسخ احتياطي', 'Backup']
   ];
 
@@ -6563,6 +6582,183 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     });
     return h;
   };
+})();
+
+/* account.js */
+/* MIHRABI — optional account and cloud backup (Firebase Auth + Firestore, free Spark plan).
+   Offline-first: the app never needs an account. Signing in only adds a copy of the user's own
+   progress under users/{uid}/sync/state, readable and writable by that uid alone (Firestore rules).
+   The SDK is bundled in firebase-bundle.js (no CDN, no remote code) and loaded lazily. */
+(function () {
+  'use strict';
+  var MIH = window.MIH;
+  if (!MIH) return;
+  var esc = MIH.esc;
+  var acc = MIH.acc = { user: null, busy: false, msg: '', err: '', last: 0, ready: false, mode: 'in' };
+  var loading = null;
+
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { } }
+  function isApk() { return !!window.MihrabiNative; }
+  function load() {
+    if (window.MIHFB) return Promise.resolve();
+    if (loading) return loading;
+    loading = new Promise(function (res, rej) {
+      var s = document.createElement('script'); s.src = 'firebase-bundle.js';
+      s.onload = function () { res(); }; s.onerror = function () { loading = null; rej(new Error('offline')); };
+      document.head.appendChild(s);
+    });
+    return loading;
+  }
+  function again() { if ((location.hash || '').indexOf('#/account') === 0 && MIH.render) MIH.render(); }
+  function say(m, e) { acc.msg = m || ''; acc.err = e || ''; again(); }
+
+  function errText(e) {
+    var c = (e && e.code) || '';
+    var M = {
+      'auth/invalid-credential': 'الإيميل أو كلمة السر غلط', 'auth/wrong-password': 'كلمة السر غلط', 'auth/user-not-found': 'مفيش حساب بالإيميل ده',
+      'auth/email-already-in-use': 'الإيميل ده عليه حساب بالفعل، سجّل دخول', 'auth/weak-password': 'كلمة السر ضعيفة (٦ حروف على الأقل)',
+      'auth/invalid-email': 'الإيميل مش مظبوط', 'auth/network-request-failed': 'مفيش إنترنت دلوقتي. جرّب تاني لما تتصل.',
+      'auth/too-many-requests': 'محاولات كتير. استنى شوية وجرّب تاني.', 'auth/popup-closed-by-user': 'اتقفلت نافذة جوجل قبل ما تكمل',
+      'auth/popup-blocked': 'المتصفح منع نافذة جوجل. اسمح بالنوافذ المنبثقة أو استخدم الإيميل.',
+      'auth/operation-not-allowed': 'الطريقة دي مش مفعّلة في المشروع', 'permission-denied': 'الحساب مالوش صلاحية على النسخة السحابية'
+    };
+    return M[c] || (e && e.message === 'offline' ? 'مفيش إنترنت دلوقتي. جرّب تاني لما تتصل.' : 'تعذّر إتمام العملية' + (c ? ' (' + c + ')' : ''));
+  }
+
+  /* ---- what is synced: every mihrabi.* key except the sync bookkeeping ---- */
+  function collect() {
+    var o = {};
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (k && k.indexOf('mihrabi.') === 0 && k.indexOf('mihrabi.sync.') !== 0) o[k] = localStorage.getItem(k);
+    }
+    return o;
+  }
+  function mark() { ls('mihrabi.sync.mod', String(Date.now())); }
+  var origSave = MIH.save;
+  MIH.save = function () { origSave.apply(this, arguments); if (!acc.applying) { mark(); schedule(); } };
+
+  var tmr = null;
+  function schedule() {
+    if (!acc.user) return;
+    clearTimeout(tmr); tmr = setTimeout(function () { sync(false); }, 8000);
+  }
+
+  function apply(data) {
+    acc.applying = true;
+    try {
+      var keep = {};
+      Object.keys(data).forEach(function (k) { if (k.indexOf('mihrabi.') === 0 && typeof data[k] === 'string') keep[k] = data[k]; });
+      for (var i = localStorage.length - 1; i >= 0; i--) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf('mihrabi.') === 0 && k.indexOf('mihrabi.sync.') !== 0) localStorage.removeItem(k);
+      }
+      Object.keys(keep).forEach(function (k) { localStorage.setItem(k, keep[k]); });
+    } finally { acc.applying = false; }
+  }
+
+  /* one sync pass. force = the user pressed the button. Never overwrites silently when both sides changed. */
+  function sync(force) {
+    if (!acc.user || acc.syncing) return Promise.resolve();
+    acc.syncing = true; say('جارٍ المزامنة…');
+    var FB;
+    return load().then(function () { FB = window.MIHFB; return FB.pull(); }).then(function (cloud) {
+      var mod = +ls('mihrabi.sync.mod') || 0, last = +ls('mihrabi.sync.last') || 0;
+      var cloudAt = cloud ? +cloud.at || 0 : 0;
+      if (cloud && cloudAt > last) {
+        if (mod <= last || !Object.keys(collect()).length) {
+          apply(JSON.parse(cloud.json)); ls('mihrabi.sync.last', String(cloudAt)); ls('mihrabi.sync.mod', String(cloudAt));
+          acc.syncing = false; say('تم تنزيل بياناتك من حسابك. جارٍ إعادة التحميل…'); setTimeout(function () { location.reload(); }, 900); return;
+        }
+        acc.syncing = false; acc.conflict = cloud; say('', ''); return;
+      }
+      if (mod > last || !cloud || force) {
+        var payload = JSON.stringify(collect());
+        if (payload.length > 900000) { acc.syncing = false; say('', 'البيانات أكبر من الحد المسموح للنسخة السحابية. استخدم النسخ الاحتياطي بملف.'); return; }
+        var at = Date.now();
+        return FB.push(payload, at).then(function () {
+          ls('mihrabi.sync.last', String(at)); ls('mihrabi.sync.mod', String(at)); acc.last = at; acc.syncing = false; say('تم حفظ بياناتك في حسابك ✓');
+        });
+      }
+      acc.syncing = false; acc.last = last; say('بياناتك محدّثة ✓');
+    }).catch(function (e) { acc.syncing = false; say('', errText(e)); });
+  }
+  MIH.accSync = sync;
+
+  function startAuth() {
+    return load().then(function () {
+      if (acc.ready) return; acc.ready = true;
+      window.MIHFB.onAuth(function (u) {
+        acc.user = u ? { email: u.email, uid: u.uid } : null; again();
+        if (u && navigator.onLine !== false) sync(false);
+      });
+    }).catch(function () { });
+  }
+  /* returning user: wake the SDK in the background only if a session exists */
+  try {
+    var has = false;
+    for (var i = 0; i < localStorage.length; i++) if ((localStorage.key(i) || '').indexOf('firebase:authUser') === 0) has = true;
+    if (has) setTimeout(startAuth, 1500);
+  } catch (e) { }
+
+  /* ---- view ---- */
+  MIH.views.account = function () {
+    var h = '<div class="view"><div class="section-head" style="margin-top:14px"><div><h1 class="h1">حسابي</h1>' +
+      '<p class="sub">اختياري. التطبيق يشتغل كله من غير حساب ومن غير نت.</p></div></div>';
+    if (acc.user) {
+      var last = +ls('mihrabi.sync.last') || 0;
+      h += '<div class="card"><p style="margin:0"><b>مسجّل بـ:</b> <span dir="ltr">' + esc(acc.user.email || '') + '</span></p>' +
+        '<p class="sub" style="margin:8px 0">آخر مزامنة: ' + (last ? esc(new Date(last).toLocaleString('ar-EG')) : 'لسه') + '</p>' +
+        '<button class="btn" style="width:100%" data-acc="sync"' + (acc.syncing ? ' disabled' : '') + '>مزامنة الآن</button>' +
+        '<button class="btn btn-ghost" style="width:100%;margin-top:10px" data-acc="out">تسجيل الخروج</button>' +
+        '<button class="btn btn-ghost" style="width:100%;margin-top:10px" data-acc="del">حذف حسابي ونسختي السحابية</button></div>';
+      if (acc.conflict) {
+        h += '<div class="card" style="margin-top:12px;border:2px solid var(--gold,#C9A24B)"><p style="margin:0"><b>البيانات اتغيرت على الجهاز وعلى الحساب.</b></p>' +
+          '<p class="sub">اختار أنهي نسخة تفضل. النسخة التانية هتتمسح.</p>' +
+          '<button class="btn" style="width:100%" data-acc="usecloud">استخدم نسخة الحساب</button>' +
+          '<button class="btn btn-ghost" style="width:100%;margin-top:10px" data-acc="usedevice">استخدم نسخة الجهاز وارفعها</button></div>';
+      }
+    } else {
+      h += '<div class="card"><div style="display:flex;gap:8px;margin-bottom:10px">' +
+        '<button class="btn btn-sm' + (acc.mode === 'in' ? '' : ' btn-ghost') + '" data-acc="mode-in">دخول</button>' +
+        '<button class="btn btn-sm' + (acc.mode === 'up' ? '' : ' btn-ghost') + '" data-acc="mode-up">حساب جديد</button></div>' +
+        '<input id="acc-email" type="email" dir="ltr" autocomplete="email" placeholder="الإيميل" style="width:100%;margin-bottom:8px">' +
+        '<input id="acc-pass" type="password" dir="ltr" autocomplete="' + (acc.mode === 'up' ? 'new-password' : 'current-password') + '" placeholder="كلمة السر" style="width:100%;margin-bottom:10px">' +
+        '<button class="btn" style="width:100%" data-acc="' + (acc.mode === 'up' ? 'signup' : 'signin') + '"' + (acc.busy ? ' disabled' : '') + '>' + (acc.mode === 'up' ? 'إنشاء الحساب' : 'دخول') + '</button>' +
+        (acc.mode === 'in' ? '<button class="btn btn-ghost" style="width:100%;margin-top:8px" data-acc="reset">نسيت كلمة السر؟</button>' : '') +
+        (isApk() ? '<p class="sub" style="margin:12px 0 0">الدخول بجوجل مش متاح جوه التطبيق دلوقتي (جوجل بتمنعه في الـ WebView). استخدم الإيميل، أو افتح الموقع في المتصفح.</p>'
+          : '<button class="btn btn-ghost" style="width:100%;margin-top:12px" data-acc="google">الدخول بجوجل</button>') +
+        '</div>';
+    }
+    if (acc.msg) h += '<p class="sub" role="status" style="margin:10px 2px;color:var(--text,#0F3D2E)">' + esc(acc.msg) + '</p>';
+    if (acc.err) h += '<p role="alert" style="margin:10px 2px;color:#8a1c1c;font-weight:700">' + esc(acc.err) + '</p>';
+    h += '<div class="footer-note">بياناتك بتتخزن في حسابك على Firebase (جوجل) ومحدش غيرك يقدر يقراها. لو مفيش حساب، كل حاجة بتفضل على جهازك بس. النسخة الاحتياطية بملف شغالة في كل الأحوال.</div></div>';
+    return h;
+  };
+
+  function val(id) { var e = document.getElementById(id); return e ? e.value.trim() : ''; }
+  function run(p) { acc.busy = true; say(''); return p.then(function () { acc.busy = false; again(); }, function (e) { acc.busy = false; say('', errText(e)); }); }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-acc]'); if (!b) return;
+    var a = b.getAttribute('data-acc');
+    if (a === 'mode-in' || a === 'mode-up') { acc.mode = a === 'mode-up' ? 'up' : 'in'; acc.msg = acc.err = ''; again(); return; }
+    if (a === 'signin' || a === 'signup') {
+      var em = val('acc-email'), pw = (document.getElementById('acc-pass') || {}).value || '';
+      if (!em || !pw) { say('', 'اكتب الإيميل وكلمة السر'); return; }
+      run(startAuth().then(function () { return load(); }).then(function () { return a === 'signup' ? window.MIHFB.signUp(em, pw) : window.MIHFB.signIn(em, pw); })); return;
+    }
+    if (a === 'google') { run(startAuth().then(function () { return window.MIHFB.google(); })); return; }
+    if (a === 'reset') { var em2 = val('acc-email'); if (!em2) { say('', 'اكتب الإيميل الأول'); return; } run(load().then(function () { return window.MIHFB.reset(em2); }).then(function () { say('بعتنا لك رابط تغيير كلمة السر على الإيميل (اتأكد من الرسائل غير المرغوبة).'); })); return; }
+    if (a === 'sync') { sync(true); return; }
+    if (a === 'out') { run(load().then(function () { return window.MIHFB.signOut(); }).then(function () { acc.user = null; acc.conflict = null; say('تم تسجيل الخروج. بياناتك لسه على الجهاز.'); })); return; }
+    if (a === 'del') {
+      if (b.getAttribute('data-arm') !== '1') { b.setAttribute('data-arm', '1'); b.textContent = 'اضغط تاني للتأكيد. بياناتك على الجهاز مش هتتمسح'; return; }
+      run(load().then(function () { return window.MIHFB.del(); }).then(function () { acc.user = null; say('اتحذف الحساب والنسخة السحابية. بياناتك لسه على الجهاز.'); })); return;
+    }
+    if (a === 'usecloud' && acc.conflict) { var c = acc.conflict; acc.conflict = null; apply(JSON.parse(c.json)); ls('mihrabi.sync.last', String(c.at)); ls('mihrabi.sync.mod', String(c.at)); location.reload(); return; }
+    if (a === 'usedevice' && acc.conflict) { acc.conflict = null; ls('mihrabi.sync.last', '0'); sync(true); return; }
+  });
+  MIH.accStart = startAuth;
 })();
 
 /* mushaf-ayah.js */
@@ -8618,7 +8814,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   var paused = false;
   var lastFail = 0;
   /* reading options: repeat each ayah n times (0 = forever), stop at ayah `end` (0 = end of surah), loop the range */
-  var opt = { rep: 1, end: 0, loop: false, from: 1, done: 0 };
+  var opt = { rep: 1, end: 0, loop: false, from: 1, done: 0, rr: 1, rdone: 0 };
   MIH.ayahOpts = opt;
 
   function surahTotal(s) { return MIH.quran.s[s - 1][4]; }
@@ -8638,7 +8834,8 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       opt.done++;
       if (opt.rep === 0 || opt.done < opt.rep) { play(cur.s, cur.a, true); return; }
       if (cur.a < endOf(cur.s)) { opt.done = 0; play(cur.s, cur.a + 1, true); return; }
-      if (opt.loop) { opt.done = 0; play(cur.s, opt.from, true); return; }
+      opt.rdone++;
+      if (opt.loop || opt.rr === 0 || opt.rdone < opt.rr) { opt.done = 0; play(cur.s, opt.from, true); return; }
       stop(); MIH.toast(t('ayahAudioDone'));
     });
     el.addEventListener('error', function () {
@@ -8729,7 +8926,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     if (auto) reveal(s, a);
     say(t('ayahNow') + ' · ' + MIH.surahName(s) + ' ' + MIH.arNum(a));
   }
-  function start(s, a) { opt.from = a; opt.done = 0; if (opt.end && opt.end < a) opt.end = 0; play(s, a, false); }
+  function start(s, a) { opt.from = a; opt.done = 0; opt.rdone = 0; if (opt.end && opt.end < a) opt.end = 0; play(s, a, false); }
 
   /* an ayah that never starts (slow or blocked network, iOS refusing) must not leave the player stuck */
   var wd = null;
@@ -8786,7 +8983,9 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     }
     document.body.classList.add('ay-on');
     var tot = surahTotal(cur.s), ropts = '';
-    for (var a = cur.a; a <= tot; a++) ropts += '<option value="' + a + '"' + ((opt.end || tot) === a ? ' selected' : '') + '>' + MIH.arNum(a) + '</option>';
+    var fopts = '', mk = function (arr, sel) { return arr.map(function (n) { return '<option value="' + n + '"' + (n === sel ? ' selected' : '') + '>' + (n === 0 ? '∞' : '×' + MIH.arNum(n)) + '</option>'; }).join(''); };
+    for (var f = 1; f <= tot; f++) fopts += '<option value="' + f + '"' + (opt.from === f ? ' selected' : '') + '>' + MIH.arNum(f) + '</option>';
+    for (var a = Math.max(cur.a, opt.from); a <= tot; a++) ropts += '<option value="' + a + '"' + ((opt.end || tot) === a ? ' selected' : '') + '>' + MIH.arNum(a) + '</option>';
     var recs = RECITERS.map(function (r, i) { return '<option value="' + r[0] + '"' + (i === reciterIdx() ? ' selected' : '') + '>' + MIH.esc(ar ? r[2] : r[3]) + '</option>'; }).join('');
     var repLabel = opt.rep === 0 ? '∞' : '×' + MIH.arNum(opt.rep);
     box.setAttribute('aria-label', ar ? 'مشغّل الآيات' : 'Ayah player');
@@ -8798,10 +8997,13 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       '<button data-action="ayp-toggle" id="ayp-toggle" aria-label="' + (paused ? (ar ? 'تشغيل' : 'Play') : (ar ? 'إيقاف مؤقت' : 'Pause')) + '">' + (paused ? '▶' : '❚❚') + '</button>' +
       '<button data-action="ayp-stop" aria-label="' + (ar ? 'إيقاف' : 'Stop') + '">⏹</button>' +
       '<button data-action="ayp-next" aria-label="' + (ar ? 'الآية التالية' : 'Next ayah') + '"' + (cur.a >= tot ? ' disabled' : '') + '>⏭</button></span></div>' +
+      '<div class="ayp-range">' + MIH.esc(ar ? 'المقطع: من الآية ' : 'Range: ayah ') + MIH.arNum(opt.from) + MIH.esc(ar ? ' إلى ' : ' to ') + MIH.arNum(opt.end || tot) + MIH.esc(ar ? ' (داخل السورة)' : ' (inside this surah)') +
+        (opt.rr === 1 ? '' : MIH.esc(ar ? ' · المقطع ' : ' · range ') + (opt.rr === 0 ? '∞' : '×' + MIH.arNum(opt.rr)) + (opt.rr ? ' (' + MIH.arNum(Math.min(opt.rdone + 1, opt.rr)) + '/' + MIH.arNum(opt.rr) + ')' : '')) + '</div>' +
       '<div class="ayp-opts">' +
-      '<button class="chip" data-action="ayp-rep" aria-label="' + (ar ? 'تكرار الآية' : 'Repeat ayah') + '">' + (ar ? 'تكرار ' : 'Repeat ') + repLabel + '</button>' +
-      '<label class="ayp-l">' + (ar ? 'حتى الآية' : 'Until ayah') + ' <select id="ayp-end">' + ropts + '</select></label>' +
-      '<button class="chip' + (opt.loop ? ' on' : '') + '" data-action="ayp-loop" aria-pressed="' + opt.loop + '">' + (ar ? 'إعادة المقطع' : 'Loop range') + '</button>' +
+      '<label class="ayp-l">' + (ar ? 'من الآية' : 'From ayah') + ' <select id="ayp-from">' + fopts + '</select></label>' +
+      '<label class="ayp-l">' + (ar ? 'إلى الآية' : 'To ayah') + ' <select id="ayp-end">' + ropts + '</select></label>' +
+      '<label class="ayp-l">' + (ar ? 'كل آية' : 'Each ayah') + ' <select id="ayp-rep">' + mk([1, 2, 3, 5, 10, 0], opt.rep) + '</select></label>' +
+      '<label class="ayp-l">' + (ar ? 'المقطع كله' : 'Whole range') + ' <select id="ayp-rr">' + mk([1, 2, 3, 5, 10, 20, 33, 100, 0], opt.rr) + '</select></label>' +
       '<label class="ayp-l">' + (ar ? 'القارئ' : 'Reciter') + ' <select id="ayp-rec">' + recs + '</select></label></div>';
   }
 
@@ -8819,6 +9021,9 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   document.addEventListener('change', function (ev) {
     var t2 = ev.target;
     if (!t2) return;
+    if (t2.id === 'ayp-from' && cur) { var fv = parseInt(t2.value, 10); opt.from = fv; opt.rdone = 0; opt.done = 0; if (opt.end && opt.end < fv) opt.end = 0; play(cur.s, fv, false); return; }
+    if (t2.id === 'ayp-rep') { opt.rep = parseInt(t2.value, 10); opt.done = 0; paint(); return; }
+    if (t2.id === 'ayp-rr') { opt.rr = parseInt(t2.value, 10); opt.rdone = 0; paint(); return; }
     if (t2.id === 'ayp-end') { var v = parseInt(t2.value, 10); opt.end = (cur && v === surahTotal(cur.s)) ? 0 : v; }
     if (t2.id === 'ayp-rec') {
       MIH.state.ayahReciter = t2.value; MIH.save();
@@ -11597,6 +11802,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     else if (parts[0] === 'tracker') { view = 'tracker'; html = MIH.views.tracker(); }
     else if (parts[0] === 'qada') { view = 'qada'; html = MIH.views.qada(); }
     else if (parts[0] === 'zakat') { view = 'zakat'; html = MIH.views.zakat(); }
+    else if (parts[0] === 'account') { view = 'account'; html = MIH.views.account(); if (MIH.accStart) MIH.accStart(); }
     else if (parts[0] === 'backup') { view = 'backup'; html = MIH.views.backup(); }
     else if (parts[0] === 'more') { view = 'more'; html = MIH.views.more(); }
     else { view = 'home'; html = MIH.views.home(); }
