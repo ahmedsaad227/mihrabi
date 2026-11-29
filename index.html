@@ -2005,6 +2005,9 @@ select option { background: var(--surface); color: var(--ink); }
 .adhan-row .row-title, .adhan-row .row-sub { white-space: normal; overflow-wrap: anywhere; }
 .adhan-row .my-adhan-actions { width: 100%; justify-content: flex-start; flex: none; }
 .adhan-picker { width: 100%; }
+#np-bar{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:16px;background:var(--surface,#fff);border:1px solid var(--gold-600,#B8912F);box-shadow:0 6px 20px rgba(0,0,0,.25)}
+[data-theme="dark"] #np-bar{background:#18211d}
+#np-bar .np-t{font-weight:600;font-size:14px}
 
 </style>
 </head>
@@ -2679,6 +2682,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     showTranslation: true,
     translation: 'pickthall',
     adhan: { sound: 'makkah', on: true, per: {} },
+    cdNotif: false,
     alertsBeta: { on: false, pre: 10, post: 0, vib: true, from: '', to: '' },
     onboarded: false,
     notes: {},
@@ -3127,7 +3131,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
   /* the build the device is actually running, shown on About and Credits so a stale
      copy is easy to spot */
-  MIH.VERSION = 'v109';
+  MIH.VERSION = 'v110';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -3489,6 +3493,12 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   }
 
   /* beta: reminders before/after prayer, vibration, do-not-disturb. Off by default; the Android app is the only place it can fire. */
+  function countdownCard() {
+    return '<div class="section-head"><h2 class="h2">' + (MIH.isAr() ? 'إشعار الصلاة الجاية' : 'Next-prayer notification') + '</h2></div><div class="card" id="cd-card">' +
+      '<div class="field"><span class="field-label">' + (MIH.isAr() ? 'إشعار ثابت بالصلاة الجاية والوقت المتبقي' : 'Keep a notification with the next prayer and time left') + '</span>' +
+      '<label class="switch"><input type="checkbox" id="cd-on" data-action="cd-switch"' + (MIH.state.cdNotif ? ' checked' : '') + '><span></span></label></div>' +
+      '<p class="sub" style="margin:8px 4px 0">' + (MIH.isAr() ? 'يعمل في تطبيق أندرويد فقط، ويحتاج إذن الإشعارات. مغلق افتراضيًا ولم يُجرَّب على جهاز حقيقي بعد.' : 'Android app only; needs notification permission. Off by default and not yet tried on a real device.') + '</p></div>';
+  }
   function alertsBetaCard() {
     var ab = MIH.state.alertsBeta || {}, on = !!ab.on;
     function sel(k, vals, unit) {
@@ -3583,7 +3593,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
           '<label class="switch"><input type="checkbox" data-action="notif" data-key="wird"' + (MIH.state.notif.wird ? ' checked' : '') + '><span></span></label></div>' +
       '</div>' +
       '<div class="note mt-16"><svg><use href="#i-bell"/></svg><span>' + esc(t('notifNote')) + '</span></div>' +
-      alertsBetaCard() +
+      countdownCard() + alertsBetaCard() +
       '<div class="section-head"><h2 class="h2">' + esc(t('adhanTitle')) + '</h2>' +
         '<button class="btn btn-sm btn-ghost" data-action="nav" data-to="#/audio">' + esc(t('audioLibrary')) + '</button></div>' +
       '<div class="card">' +
@@ -5581,6 +5591,34 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     var on = document.querySelectorAll('.play-btn.on');
     for (var i = 0; i < on.length; i++) on[i].classList.remove('on');
   };
+
+  /* ---------- the Stop bar: whenever an adhan is sounding (in the page or in the Android service) ---------- */
+  function isAdhanId(id) { var a = MIH.audioById(id); return !!id && ((a && a.kind === 'adhan') || String(id).indexOf('my:') === 0); }
+  MIH.stopAllAdhan = function () {
+    MIH.stopAudio();
+    try { if (window.MihrabiNative && window.MihrabiNative.stopAdhan) window.MihrabiNative.stopAdhan(); } catch (e) {}
+    MIH.npUpdate();
+  };
+  MIH.npLeave = function () { if (isAdhanId(MIH._playing)) MIH.stopAudio(); MIH.npUpdate(); };
+  MIH.npUpdate = function () {
+    var el = document.getElementById('mih-audio');
+    var web = !!(el && !el.paused && isAdhanId(MIH._playing));
+    var nat = false;
+    try { nat = !!(window.MihrabiNative && window.MihrabiNative.adhanPlaying && window.MihrabiNative.adhanPlaying()); } catch (e) {}
+    var bar = document.getElementById('np-bar');
+    if (!web && !nat) { if (bar) bar.remove(); return; }
+    if (!bar) {
+      bar = document.createElement('div'); bar.id = 'np-bar'; bar.setAttribute('role', 'region');
+      bar.innerHTML = '<span class="np-t"></span><button class="btn btn-sm" data-action="np-stop"></button>';
+      document.body.appendChild(bar);
+    }
+    bar.querySelector('.np-t').textContent = MIH.isAr() ? 'الأذان يعمل الآن' : 'The adhan is playing';
+    bar.querySelector('button').textContent = MIH.isAr() ? 'إيقاف' : 'Stop';
+  };
+  setInterval(MIH.npUpdate, 1500);
+  document.addEventListener('play', MIH.npUpdate, true);
+  document.addEventListener('pause', MIH.npUpdate, true);
+  document.addEventListener('ended', MIH.npUpdate, true);
 
   function dur(secs) {
     var m = Math.floor(secs / 60), s = secs % 60;
@@ -12480,6 +12518,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       }
       return;
     }
+    if (a === 'np-stop') { MIH.stopAllAdhan(); return; }
     if (a === 'play') { var tr = MIH.audioById(el.getAttribute('data-track')); if (tr) MIH.play(tr); return; }
     if (a === 'audio-speed') {
       MIH.state.speed = parseFloat(el.getAttribute('data-v')) || 1;
@@ -12583,6 +12622,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     if (a === 'lang-sel') { MIH.state.lang = el.value; saveAndRender(); }
     if (a === 'ab-switch') { var ab3 = MIH.state.alertsBeta = MIH.state.alertsBeta || {}; ab3.on = el.checked; MIH.save(); MIH.writePlan && MIH.writePlan(); render(); return; }
     if (a === 'ab-set') { var ab4 = MIH.state.alertsBeta = MIH.state.alertsBeta || {}; var kk = el.getAttribute('data-k'); ab4[kk] = (kk === 'pre' || kk === 'post') ? (parseInt(el.value, 10) || 0) : (kk === 'vib' ? !!el.checked : String(el.value || '')); MIH.save(); MIH.writePlan && MIH.writePlan(); return; }
+    if (a === 'cd-switch') { MIH.state.cdNotif = el.checked; MIH.save(); try { if (window.MihrabiNative && window.MihrabiNative.setCountdown) window.MihrabiNative.setCountdown(el.checked ? 1 : 0); } catch (e) {} return; }
     if (a === 'adhan-on') { MIH.state.adhan.on = el.checked; MIH.save(); MIH.syncAdhanNative(); if (el.checked && !MIH.isNative) MIH.play(MIH.audioById(MIH.state.adhan.sound)); }
     if (a === 'set-translation') { MIH.state.translation = el.value; MIH.state.showTranslation = true; saveAndRender(); }
     if (a === 'city') {
@@ -13058,6 +13098,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       var trk = MIH.audioById(snd);
       return trk ? trk.file.split('/').pop() : '';
     }
+    try { if (N.setCountdown) N.setCountdown(MIH.state.cdNotif ? 1 : 0); } catch (e) {}
     var def = fileOf(MIH.state.adhan.sound) || 'adhan-makkah.mp3';
     try { N.setAdhan(MIH.state.adhan.on ? 1 : 0, def.indexOf('own:') === 0 ? 'adhan-makkah.mp3' : def); } catch (e) {}
     /* per prayer: key=mode:file;  (file empty = the general one) */
@@ -13069,7 +13110,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
 
   /* ---------- start ---------- */
-  window.addEventListener('hashchange', function () { MIH._azHash = null; render(); });
+  window.addEventListener('hashchange', function () { MIH._azHash = null; if (MIH.npLeave) MIH.npLeave(); render(); });
   applyTheme();
   applyLang();
   if (!window.location.hash) window.location.hash = '#/home';
