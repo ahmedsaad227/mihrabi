@@ -2260,7 +2260,7 @@ body.car-on #nav,body.car-on .topbar{display:none}
 /* chat: compose bar sits above the floating bottom nav, results never hide behind either */
 .ai-compose{bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}
 .ai-thread{padding-bottom:190px!important}
-.ai-foot{margin-bottom:150px}
+.ai-foot{margin-bottom:0}
 
 </style>
 </head>
@@ -3400,7 +3400,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
      copy is easy to spot */
   /* the app's name in one place: the splash reads it */
   MIH.BRAND = { ar: 'مِحرابي', en: 'MIHRABI', by: 'بواسطة أحمد سعد سالم' };
-  MIH.VERSION = 'v146';
+  MIH.VERSION = 'v147';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -10783,11 +10783,11 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       '<button class="chip" data-ai="hist">' + esc(t('aiHist')) + ' (' + s.convs.length + ')</button>' +
       '<button class="chip' + (MIH.state.aiTalk ? ' on' : '') + '" data-ai="talk" id="ai-talk">🎙 ' + esc(MIH.isAr() ? 'محادثة صوتية' : 'Voice chat') + '</button>' +
       '</div>' +
+      '<div class="ai-foot" style="margin:4px 14px 0;font-size:11.5px">محادثاتك محفوظة على جهازك فقط. أجيب من مصادر موثقة داخل التطبيق، ولست مفتيًا: في حالتك الخاصة اسأل عالمًا. يُعالَج سؤالك عبر خدمة ذكاء اصطناعي خارجية.</div>' +
       '<div id="ai-hist" class="ai-hist" hidden></div>' +
       '<div id="ai-thread" class="ai-thread">' + thread + '</div>' +
       '<div class="ai-vnote" id="ai-vnote" hidden></div><div class="ai-compose"><textarea id="ai-in" rows="1" placeholder="اكتب سؤالك أو اضغط 🎤 وتكلم"></textarea>' +
       '<button id="ai-send" class="ai-send" data-ai="send">' + esc(t('aiSend')) + '</button></div>' +
-      '<div class="ai-foot">محادثاتك محفوظة على جهازك فقط. أجيب من مصادر موثقة داخل التطبيق، ولست مفتيًا: في حالتك الخاصة اسأل عالمًا. يُعالَج سؤالك عبر خدمة ذكاء اصطناعي خارجية.</div>' +
       '</div>';
   };
   MIH.views.fiqh = function () { return MIH.views.ai(); };
@@ -10855,7 +10855,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
         e.sent.filter(function (x) { return x.text; }).map(function (x) { return '<details><summary class="sub">نص ' + esc(x.id) + ' كما أُرسل</summary><div class="sub">' + esc(x.text) + '</div></details>'; }).join('') +
         (e.ok.length ? '<div class="sub"><b>مقبول:</b></div>' + e.ok.map(function (x) { return '<div class="sub">✓ ' + esc(x.id) + ': «' + esc(x.quote) + '»</div>'; }).join('') : '') +
         (e.rej.length ? '<div class="sub"><b>محذوف:</b></div>' + e.rej.map(function (x) { return '<div class="sub">✗ ' + esc(x.id || '?') + ': ' + esc(x.why) + '</div>'; }).join('') : '') +
-        (e.srv ? '<div class="sub">حُذف ' + e.srv + ' نقطة قبل وصولها للتطبيق.</div>' : '') + '</div>';
+        (e.claims_rejected && e.claims_rejected.length ? '<div class="sub"><b>جمل محذوفة:</b></div>' + e.claims_rejected.map(function (x) { return '<div class="sub">✗ ' + esc(x.text) + ' : ' + esc(x.why) + '</div>'; }).join('') : '') + (e.srv ? '<div class="sub">حُذف ' + e.srv + ' نقطة قبل وصولها للتطبيق.</div>' : '') + '</div>';
     });
     return h + '</div>';
   }
@@ -11311,6 +11311,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     var prevQ = ''; for (var hi = hist.length - 1; hi >= 0; hi--) { if (hist[hi].role === 'user') { prevQ = hist[hi].content; break; } }
     post('plan').then(chk).catch(function (e) {
       if (e && e.quota) throw e; if (e && e.name === 'AbortError') throw e;
+      if (navigator.onLine === false) throw { offline: 1 };
       /* the model could not plan: keep going with the user's own words (plus the previous question when this one is short) */
       log.plan = { degraded: true };
       return { type: 'fiqh', reply: '', search_query: q.split(/\s+/).length < 6 && prevQ ? prevQ + ' ' + q : q, follow_ups: [] };
@@ -11329,12 +11330,13 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
         var v = MIH.aiCheckPoints((an.evidence || []).map(function (e) { return { claim: 'x', passage_id: e.passage_id, quote: e.quote }; }), sent);
         log.ok = v.ok.map(function (e) { return { id: e.passage_id, quote: e.quote }; }); log.rej = v.rej; log.answer = an.answer; log.srv = an.dropped;
         if (an.insufficient || !v.ok.length || !an.answer) { log.result = 'مصادر غير كافية: لا إجابة'; logAdd(log); return fin(NONE + '. الأفضل أن تسأل عالمًا أو دار الإفتاء في هذه المسألة.', []); }
-        log.result = 'أُجيب بعد التحقق من ' + v.ok.length + ' اقتباس'; logAdd(log);
-        fin(an.answer, an.follow_ups);
+        log.claims_rejected = an.claims_rejected || []; log.result = 'أُجيب بعد التحقق من ' + v.ok.length + ' اقتباس' + (log.claims_rejected.length ? '، وحُذفت ' + log.claims_rejected.length + ' جملة غير مدعومة' : ''); logAdd(log);
+        var note = /مذهب|المذاهب|حنفي|الحنفي|مالكي|المالكي|حنبل|الأئمة|ائمة|الائمة/.test(q) ? ' ولا أستطيع الجزم باتفاق المذاهب الأخرى أو اختلافها، لأن مصادرها غير متوفرة عندي حاليًا.' : '';
+        fin(an.answer + note, an.follow_ups);
       });
     }).catch(function (e) {
       clearTimeout(to);
-      var msg = e && e.quota ? 'مِحراب AI مشغول الآن أو بلغ حدّه اليومي. جرّب بعد قليل.' : (e && e.name === 'AbortError' && !timedOut) ? 'تم إيقاف الإجابة.' : (e && e.name === 'AbortError') ? 'الإجابة تأخرت أكثر من المعتاد. جرّب إعادة السؤال بعد قليل، وسؤالك محفوظ في المحادثة.' : navigator.onLine === false ? 'لا يوجد اتصال بالإنترنت الآن. أحتاج إنترنت لأجيبك.' : 'تعذّر الاتصال الآن. حاول مرة أخرى بعد قليل.';
+      var msg = e && e.quota ? 'مِحراب AI مشغول الآن أو بلغ حدّه اليومي. جرّب بعد قليل.' : (e && e.name === 'AbortError' && !timedOut) ? 'تم إيقاف الإجابة.' : (e && e.name === 'AbortError') ? 'الإجابة تأخرت أكثر من المعتاد. جرّب إعادة السؤال بعد قليل، وسؤالك محفوظ في المحادثة.' : (navigator.onLine === false || (e && e.offline)) ? 'لا يوجد اتصال بالإنترنت الآن. أحتاج إنترنت لأجيبك، وسؤالك محفوظ في المحادثة.' : 'تعذّر الاتصال الآن. حاول مرة أخرى بعد قليل.';
       log.result = 'خطأ: ' + msg; logAdd(log); fin(msg, []);
     });
   }
