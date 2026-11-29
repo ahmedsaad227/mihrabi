@@ -2102,6 +2102,56 @@ body.car-on #nav,body.car-on .topbar{display:none}
 .rv-dot{width:9px;height:9px;border-radius:50%;background:rgba(15,61,46,.18);display:block}
 .rv-dot.on{background:var(--gold-600,#A67C1E)}
 
+/* ===== v122: Cream, Gold, Deep Green (reader, surah list, drawer, bars) ===== */
+:root{--cg-bar1:#1E5136;--cg-bar2:#173F2B;--cg-on-bar:#F6EBC6;--cg-gold-a:#EAD79C;--cg-gold-b:#CDAE62;--cg-card:#FFFDF6;--cg-row:#FFFBEF;--cg-ink-gold:#3A2F0E;--cg-paper:#FFFEFA}
+[data-theme="dark"]{--cg-bar1:#123A2A;--cg-bar2:#0B281C;--cg-on-bar:#EBD58E;--cg-gold-a:#5E4F24;--cg-gold-b:#43381A;--cg-card:#0D211A;--cg-row:#10281F;--cg-ink-gold:#F0E3B4;--cg-paper:#0F1F18}
+:root:not([data-theme="dark"]){--bg:#F7F1E1;--bg-2:#F0E6CB;--surface:#FFFDF6;--line:#E3D4A6;--line-2:#EEE3C2}
+.topbar{background:linear-gradient(180deg,var(--cg-bar1),var(--cg-bar2));margin:8px 0 0;border-radius:18px;padding:8px 12px;box-shadow:0 2px 6px #0003}
+.topbar .brand-name,.topbar .brand-sub{color:var(--cg-on-bar)}
+.topbar .icon-btn{background:#ffffff14;border-color:#ffffff24;color:var(--cg-on-bar)}
+.topbar .icon-btn svg,.topbar .icon-btn b{color:var(--cg-on-bar);stroke:currentColor}
+.nav{background:linear-gradient(180deg,var(--cg-bar1),var(--cg-bar2));margin:0 10px calc(8px + env(safe-area-inset-bottom));inset-inline:0;border-radius:20px;border:0;box-shadow:0 2px 8px #0004;backdrop-filter:none;height:var(--nav-h);padding-bottom:0}
+.nav-btn{color:#D5E6DA}.nav-btn[aria-current="page"],[data-theme="dark"] .nav-btn[aria-current="page"]{color:#F3DE9A}
+.mp-bar,body.mp-on .mp-bar{background:linear-gradient(180deg,var(--cg-bar1),var(--cg-bar2));border:0;border-radius:14px;margin:6px 0 8px;padding:6px 10px}
+.mp-bar .mp-icon,.mp-bar-title,.mp-bar-sub{color:var(--cg-on-bar);-webkit-text-fill-color:var(--cg-on-bar)}
+.mp-sheet{border-radius:6px}
+.mp-suraframe{background:linear-gradient(180deg,#1F5A3B,#15402B);border:2px solid var(--cg-gold-b);border-radius:10px;color:#EBD58E;box-shadow:inset 0 0 0 3px #15402B,inset 0 0 0 4.5px #CDAE6288}
+.mp-suraframe *{color:#EBD58E}
+.surah-row{background:var(--cg-card);border:1px solid var(--line-2);border-radius:14px;margin:7px 0;padding:10px 12px;box-shadow:0 1px 2px #0001;width:100%}
+.surah-row:last-child{border-bottom:1px solid var(--line-2)}
+.surah-num{width:44px;height:44px;border:0;border-radius:0;background:var(--cg-bar1);color:var(--cg-on-bar);display:inline-flex;align-items:center;justify-content:center;clip-path:polygon(50% 0,62% 14%,80% 10%,86% 28%,100% 38%,90% 55%,100% 70%,82% 76%,76% 92%,58% 88%,50% 100%,42% 88%,24% 92%,18% 76%,0 70%,10% 55%,0 38%,14% 28%,20% 10%,38% 14%)}
+[data-theme="dark"] .surah-num{color:var(--cg-on-bar)}
+.sr-play{width:36px;height:36px;border-radius:12px;background:var(--bg-2);display:inline-flex;align-items:center;justify-content:center;flex:none;color:#2C7A4B}
+[data-theme="dark"] .sr-play{color:#8FD3B4}
+.sr-play svg{width:18px;height:18px;fill:currentColor}
+.sr-mk{width:28px;height:28px;flex:none}
+.dr-scrim{position:fixed;inset:0;background:#000A;z-index:90;opacity:0;transition:opacity .22s}
+.dr-scrim.on{opacity:1}
+.dr{position:fixed;top:0;bottom:0;inset-inline-start:0;width:min(86vw,340px);background:var(--bg);z-index:91;overflow:auto;padding:14px 12px 24px;transform:translateX(-102%);transition:transform .26s var(--ease);box-shadow:4px 0 16px #0007}
+[dir="rtl"] .dr{transform:translateX(102%)}
+.dr.on{transform:none}
+.dr-card{background:linear-gradient(180deg,var(--cg-gold-a),var(--cg-gold-b));border-radius:20px;padding:8px 10px 10px;margin:0 0 12px;box-shadow:0 2px 4px #0002}
+.dr-card h4{margin:2px 0 8px;text-align:center;font-size:16px;font-weight:700;color:var(--cg-ink-gold)}
+.dr-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:var(--cg-row);border:0;border-radius:14px;padding:11px 12px;margin:6px 0;font:600 14px inherit;font-family:inherit;color:var(--ink);cursor:pointer;text-align:start}
+.dr-row svg{width:22px;height:22px;flex:none;color:#2C7A4B;fill:none;stroke:currentColor}
+[data-theme="dark"] .dr-row svg{color:#8FD3B4}
+/* v122 fixes: later same-specificity rules in this sheet must not win */
+.nav{background:linear-gradient(180deg,var(--cg-bar1),var(--cg-bar2))!important;border:0!important}
+.nav-btn{color:#D5E6DA!important}.nav-btn[aria-current="page"]{color:#F3DE9A!important}
+.topbar{gap:6px!important}.topbar .icon-btn{width:36px!important;height:36px!important;flex:none}
+.topbar .brand{flex:1 1 auto;min-width:0;overflow:hidden}.topbar .brand-name{white-space:nowrap}
+.topbar-spacer{flex:0 0 0!important}
+.mp-suraframe,.mp-suraframe *{color:#EBD58E!important}
+.mp-suraframe .mp-suraname,.mp-suraframe-in,.mp-suraframe-in *{color:#FBF1CC!important}
+.mp-sura-name{color:#FBF1CC!important}
+@media (max-width:420px){.topbar .brand-sub{display:none}}
+/* solid fallbacks under the gradients (also what the contrast gate measures) */
+.topbar,.nav,.mp-bar,body.mp-on .mp-bar{background-color:var(--cg-bar1)}
+.mp-suraframe{background-color:#1B4B33}
+.mp-suraframe-in{background-color:transparent}
+:root:not([data-theme="dark"]){--muted:#4F6057}
+.nav{background-color:var(--cg-bar1)!important}
+
 </style>
 </head>
 <body>
@@ -3226,7 +3276,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
   /* the build the device is actually running, shown on About and Credits so a stale
      copy is easy to spot */
-  MIH.VERSION = 'v121';
+  MIH.VERSION = 'v122';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -3951,6 +4001,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
         '<span class="surah-num num">' + n + '</span>' +
         '<span class="row-main"><span class="surah-name">' + esc(MIH.isAr() ? s[0] : s[1]) + '</span>' +
         '<span class="surah-meta">' + esc(meta) + '</span></span>' +
+        (MIH.surahRowExtras ? MIH.surahRowExtras(n, s[3] === 'Meccan') : '') +
         '<svg class="chev"><use href="#i-chev"/></svg></button>';
     }).join('');
 
@@ -11720,6 +11771,85 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
 })();
 
+/* drawer.js */
+/* v122: side drawer + the per-surah play button and Makki/Madani icons.
+   Everything routes to views that already exist; nothing here is written from memory. */
+(function () {
+  'use strict';
+  var MIH = window.MIH;
+  function T(ar, en) { return MIH.isAr() ? ar : en; }
+  var ICON = function (id) { return '<svg aria-hidden="true"><use href="#' + id + '"/></svg>'; };
+  function items() {
+    return [
+      { t: T('حسابي', 'My account'), rows: [['i-user', T('حسابي', 'Account'), 'nav', '#/account']] },
+      { t: T('عام', 'General'), rows: [
+        ['i-moon', T('المظهر (فاتح / داكن)', 'Theme (light / dark)'), 'toggle-theme'],
+        ['i-globe', T('اللغة', 'Language'), 'lang-open'],
+        ['i-quran', T('المصحف', 'Mushaf'), 'nav', '#/quran'],
+        ['i-bell', T('التنبيهات والورد', 'Reminders and wird'), 'nav', '#/reminder'],
+        ['i-settings', T('الإعدادات', 'Settings'), 'nav', '#/settings'] ] },
+      { t: T('القرآن والصوت', 'Quran and audio'), rows: [
+        ['i-play', T('القُرّاء', 'Reciters'), 'nav', '#/reciters'],
+        ['i-azkar', T('المكتبة الصوتية', 'Audio library'), 'nav', '#/audio'],
+        ['i-check', T('مراجعة الحفظ', 'Memorisation review'), 'nav', '#/review'] ] },
+      { t: T('التطبيق', 'App'), rows: [
+        ['i-info', T('المصادر والاعتمادات', 'Sources and credits'), 'nav', '#/credits'],
+        ['i-copy', T('نسخ احتياطي', 'Backup'), 'nav', '#/backup'] ] }
+    ];
+  }
+  function close() {
+    var d = document.getElementById('dr'), s = document.getElementById('dr-scrim');
+    if (d) d.classList.remove('on'); if (s) s.classList.remove('on');
+    setTimeout(function () { var a = document.getElementById('dr'), b = document.getElementById('dr-scrim'); if (a && !a.classList.contains('on')) { a.remove(); if (b) b.remove(); } }, 300);
+  }
+  MIH.drawerOpen = function () {
+    if (document.getElementById('dr')) return;
+    var s = document.createElement('div'); s.id = 'dr-scrim'; s.className = 'dr-scrim';
+    var d = document.createElement('aside'); d.id = 'dr'; d.className = 'dr'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', T('القائمة', 'Menu'));
+    d.innerHTML = items().map(function (c) {
+      return '<div class="dr-card"><h4>' + MIH.esc(c.t) + '</h4>' + c.rows.map(function (r) {
+        return '<button class="dr-row" data-dr="' + r[2] + '"' + (r[3] ? ' data-to="' + r[3] + '"' : '') + '><span>' + MIH.esc(r[1]) + '</span>' + ICON(r[0]) + '</button>';
+      }).join('') + '</div>';
+    }).join('');
+    document.body.appendChild(s); document.body.appendChild(d);
+    requestAnimationFrame(function () { s.classList.add('on'); d.classList.add('on'); });
+    s.addEventListener('click', close);
+    d.addEventListener('click', function (e) {
+      var b = e.target.closest('.dr-row'); if (!b) return;
+      var a = b.getAttribute('data-dr'), to = b.getAttribute('data-to');
+      close();
+      if (a === 'nav') { window.location.hash = to; return; }
+      var tmp = document.createElement('button'); tmp.setAttribute('data-action', a); tmp.style.display = 'none'; document.body.appendChild(tmp); tmp.click(); tmp.remove();
+    });
+  };
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+  window.addEventListener('hashchange', close);
+
+  /* per-surah play: our bundled recitation or a surah saved on the device; otherwise it opens the reader */
+  function bundled(n) { var l = MIH.audio || []; for (var i = 0; i < l.length; i++) if (l[i].kind === 'tilawa' && l[i].surah === n) return l[i]; return null; }
+  function savedRid(n) { var l = window.MIH_RECITERS || []; for (var i = 0; i < l.length; i++) if (MIH.dlHas && MIH.dlHas(l[i].id, n)) return l[i].id; return null; }
+  MIH.surahHasAudio = function (n) { return !!(bundled(n) || savedRid(n)); };
+  MIH.surahPlay = function (n) {
+    var b = bundled(n);
+    if (b) { MIH.play(b); return; }
+    var rid = savedRid(n);
+    if (rid) { MIH.dlPlayUrl(rid, n).then(function (u) { MIH.play({ id: 'sv:' + rid + ':' + n, file: u, kind: 'tilawa' }); }); return; }
+    window.location.hash = '#/quran/' + n;
+  };
+  var MK = '<svg class="sr-mk" viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="8" width="22" height="19" rx="1.5" fill="#1b1b1b" stroke="#8f7a3a" stroke-width="1"/><rect x="5" y="13" width="22" height="3.2" fill="#C9A24A"/></svg>';
+  var MD = '<svg class="sr-mk" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 27V17a10 9 0 0 1 20 0v10z" fill="#3E9A5E"/><rect x="14.5" y="4" width="3" height="6" fill="#C9A24A"/></svg>';
+  MIH.surahRowExtras = function (n, meccan) {
+    var has = MIH.surahHasAudio(n);
+    return '<span class="sr-play" data-action="surah-play" data-n="' + n + '" role="button" tabindex="0" aria-label="' + MIH.esc(has ? T('تشغيل', 'Play') : T('افتح السورة', 'Open the surah')) + '">' + ICON(has ? 'i-play' : 'i-book') + '</span>' + (meccan ? MK : MD);
+  };
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('[data-action="surah-play"],[data-action="drawer-open"]') : null;
+    if (!el) return;
+    e.stopPropagation(); e.preventDefault();
+    if (el.getAttribute('data-action') === 'drawer-open') MIH.drawerOpen(); else MIH.surahPlay(parseInt(el.getAttribute('data-n'), 10));
+  }, true);
+})();
+
 /* faraid.js */
 /* MIHRABI faraid engine (Shafi'i textbook rules). Exact fractions (BigInt), no floats.
    Status: UNREVIEWED by a scholar. Rule names only, no evidence text is written here.
@@ -13040,6 +13170,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     var c = MIH.state.city;
     var dark = document.documentElement.getAttribute('data-theme') === 'dark';
     return '<div class="topbar">' +
+      '<button class="icon-btn" data-action="drawer-open" aria-label="' + (MIH.isAr() ? 'القائمة' : 'Menu') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>' +
       '<button class="brand" data-action="nav" data-to="#/home" aria-label="' + MIH.esc(t('home')) + '">' +
         '<svg class="brand-mark"><use href="#i-logo"/></svg>' +
         '<div><div class="brand-name">' + MIH.esc(t('app')) + '</div>' +
