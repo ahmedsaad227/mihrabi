@@ -1935,6 +1935,34 @@ select option { background: var(--surface); color: var(--ink); }
 #acc-email,#acc-pass{box-sizing:border-box;padding:12px 14px;border:1.5px solid #B9A66A;border-radius:12px;background:#fff;color:#000;font-size:16px}
 .ayp-range{margin-top:6px;font-size:13px;font-weight:700;color:var(--ink,#12241E)}
 
+/* splash, about 10 s: each piece enters from outside the screen */
+#splash{overflow:hidden}
+#splash .sp-logo{animation:spLogo 2.2s cubic-bezier(.16,.9,.2,1) both,spGlow 3s 3s ease-in-out infinite}
+#splash .sp-name{animation:spFromRight 2.2s 1.4s cubic-bezier(.16,.9,.2,1) both}
+#splash .sp-sub{animation:spFromLeft 2s 2.6s cubic-bezier(.16,.9,.2,1) both}
+#splash .sp-line{animation:spLine 1.6s 3.8s ease both}
+#splash .sp-by{animation:spFromBelow 2s 4.8s cubic-bezier(.16,.9,.2,1) both}
+@keyframes spLogo{from{opacity:0;transform:translateY(-120vh) scale(.6) rotate(-12deg)}to{opacity:1;transform:none}}
+@keyframes spFromRight{from{opacity:0;transform:translateX(120vw)}to{opacity:1;transform:none}}
+@keyframes spFromLeft{from{opacity:0;transform:translateX(-120vw)}to{opacity:1;transform:none}}
+@keyframes spFromBelow{from{opacity:0;transform:translateY(120vh)}to{opacity:1;transform:none}}
+@keyframes spGlow{0%,100%{filter:drop-shadow(0 0 0 rgba(230,200,121,0))}50%{filter:drop-shadow(0 0 14px rgba(230,200,121,.55))}}
+@media (prefers-reduced-motion:reduce){#splash .sp-logo,#splash .sp-name,#splash .sp-sub,#splash .sp-by,#splash .sp-line{animation:none}}
+.kid-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.kid-tile{border:2.5px solid;border-radius:20px;padding:14px 8px;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:18px;cursor:pointer}
+.kid-tile .kid-n{font-size:13px;font-weight:700;opacity:.8}.kid-tile small{font-size:13px}
+.kid-card{border:3px solid;border-radius:24px;padding:22px 16px;margin-top:12px;min-height:160px;display:flex;align-items:center;justify-content:center}
+.kid-ayah{font-family:'Amiri Quran','KFGQPC Uthmanic Hafs',serif;font-size:30px;line-height:2.1;text-align:center}
+.kid-status{text-align:center;font-size:18px;font-weight:700;min-height:28px;margin:10px 0;color:var(--text,#0F3D2E)}
+.kid-ctl{display:flex;justify-content:center;gap:16px;margin:8px 0}
+.kid-b{width:64px;height:64px;border-radius:50%;border:3px solid #0F3D2E;background:#fff;color:#0F3D2E;font-size:24px;cursor:pointer}
+.kid-b:disabled{opacity:.35}.kid-play{width:84px;height:84px;font-size:32px;background:#0F3D2E;color:#fff}
+.kid-mode{display:flex;justify-content:center;gap:10px;margin-top:10px}.kid-mode .chip{font-size:16px;padding:10px 16px}
+
+.tj-g{color:#1E9E5A}.tj-i{color:#6C7A89}.tj-k{color:#C2185B}.tj-q{color:#1976D2}.tj-c{color:#8E24AA}.tj-m{color:#E0701A}.tj-x{color:#7B8794}
+[data-theme=dark] .tj-g,.dark .tj-g{color:#5FE0A0}[data-theme=dark] .tj-i,.dark .tj-i{color:#B8C4CF}[data-theme=dark] .tj-k,.dark .tj-k{color:#FF8FB8}[data-theme=dark] .tj-q,.dark .tj-q{color:#7FBBFF}[data-theme=dark] .tj-c,.dark .tj-c{color:#D79BF0}[data-theme=dark] .tj-m,.dark .tj-m{color:#FFA860}[data-theme=dark] .tj-x,.dark .tj-x{color:#AEB8C2}
+.tj-legend{display:flex;flex-wrap:wrap;gap:6px 12px;padding:8px 4px;font-size:13px;color:var(--ink,#12241E)}.tj-legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-inline-end:4px;vertical-align:middle}.tj-legend small{flex-basis:100%;opacity:.8}
+
 </style>
 </head>
 <body>
@@ -3054,7 +3082,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
   /* the build the device is actually running, shown on About and Credits so a stale
      copy is easy to spot */
-  MIH.VERSION = 'v101';
+  MIH.VERSION = 'v102';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -3987,6 +4015,11 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       (right || '<span class="row-chev">‹</span>') + '</button>';
   }
 
+  var TJL = [['g', 'غنة', '#1E9E5A'], ['i', 'إدغام', '#6C7A89'], ['k', 'إخفاء', '#C2185B'], ['q', 'إقلاب', '#1976D2'], ['c', 'قلقلة', '#8E24AA'], ['m', 'مد', '#E0701A'], ['x', 'لا يُنطق / وصل', '#7B8794']];
+  function tjLegend() {
+    return '<div class="tj-legend">' + TJL.map(function (l) { return '<span><i style="background:' + l[2] + '"></i>' + esc(l[1]) + '</span>'; }).join('') +
+      '<small>المصدر: cpfair/quran-tajweed (CC BY 4.0)، من مصاحف دار المعرفة وReciteQuran. لم تُراجَع شرعيًا.</small></div>';
+  }
   MIH.mushafSheet = function (surah) {
     var mode = MIH.mushafMode();
     var paper = MIH.mushafPaper();
@@ -4024,6 +4057,8 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       '<span class="row-sub">' + esc(t('msNoSource')) + '</span></span></div>' +
       row('data-action="ms-audio"', t('msAudio'), t('msAudioSub')) +
       row('data-action="toggle-translation"', t('msTr'), '') +
+      row('data-action="ms-tajweed"', 'ألوان التجويد', MIH.state.tajweed ? 'مفعّلة' : 'غير مفعّلة', sw('ms-tj-sw', !!MIH.state.tajweed)) +
+      (MIH.state.tajweed ? tjLegend() : '') +
       row('data-action="toggle-theme"', t('msNight'), '', '<span class="row-chev">' + (MIH.state.theme === 'dark' ? '✓' : '‹') + '</span>') +
 
       '<div class="sub" style="margin:10px 0 6px">' + esc(t('msPaper')) + '</div>' +
@@ -4271,9 +4306,36 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
 
   /* Safari keeps a combining mark in the font of its base letter, so U+06DF would take the Hafs glyph
      (a black disc) even though the face excludes it. Words that carry it are set whole in Amiri Quran. */
-  function qtext(txt) {
-    return String(txt).split(' ').map(function (w) {
-      return w.indexOf('\u06DF') >= 0 ? '<span class="q-am">' + esc(w) + '</span>' : esc(w);
+  function qplain(w) { return w.indexOf('\u06DF') >= 0 ? '<span class="q-am">' + esc(w) + '</span>' : esc(w); }
+  /* tajweed colouring (data/tajweed.js, CC BY 4.0, loaded on first use). Spans are character offsets in this same text. */
+  var TJC = { hamzat_wasl: 'x', lam_shamsiyyah: 'x', silent: 'x', ghunnah: 'g', idghaam_ghunnah: 'i', idghaam_no_ghunnah: 'i', idghaam_mutajanisayn: 'i', idghaam_mutaqaribayn: 'i', idghaam_shafawi: 'i', ikhfa: 'k', ikhfa_shafawi: 'k', iqlab: 'q', qalqalah: 'c', madd_2: 'm', madd_246: 'm', madd_munfasil: 'm', madd_muttasil: 'm', madd_6: 'm' };
+  MIH.tajweedLoad = function () {
+    if (window.MIH_TAJWEED || MIH._tjLoading) return;
+    MIH._tjLoading = true;
+    var sc = document.createElement('script'); sc.src = 'data/tajweed.js';
+    sc.onload = function () { if (MIH.render) MIH.render(); };
+    sc.onerror = function () { MIH._tjLoading = false; MIH.state.tajweed = false; MIH.toast && MIH.toast('ألوان التجويد تحتاج تحميل الملف مرة، تأكد من الإنترنت'); };
+    document.head.appendChild(sc);
+  };
+  function qtext(txt, s, a) {
+    txt = String(txt);
+    var T = window.MIH_TAJWEED, spans = null;
+    if (MIH.state.tajweed) { if (!T) MIH.tajweedLoad(); else spans = T.d[s + '|' + a]; }
+    if (!spans) return txt.split(' ').map(qplain).join(' ');
+    var cls = new Array(txt.length), i, k;
+    for (k = 0; k < spans.length; k++) { var c = TJC[T.r[spans[k][0]]] || 'x'; for (i = spans[k][1]; i < spans[k][2] && i < txt.length; i++) cls[i] = c; }
+    var out = '', cur = undefined, wordHas06 = false;
+    var words = txt.split(' '), pos = 0;
+    return words.map(function (w) {
+      var h = '', last = undefined, j;
+      for (j = 0; j < w.length; j++) {
+        var cc = cls[pos + j];
+        if (cc !== last) { if (last) h += '</span>'; if (cc) h += '<span class="tj-' + cc + '">'; last = cc; }
+        h += esc(w.charAt(j));
+      }
+      if (last) h += '</span>';
+      pos += w.length + 1;
+      return w.indexOf('\u06DF') >= 0 ? '<span class="q-am">' + h + '</span>' : h;
     }).join(' ');
   }
 
@@ -4283,7 +4345,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     var lr = MIH.state.lastRead || {};
     var isLast = lr.s === x.s && lr.a === x.a;
     return '<span class="mp-aya' + (isLast ? ' is-last' : '') + '" data-action="mp-ayah" data-s="' + x.s + '" data-a="' + x.a + '"' +
-      (noted || marked ? ' data-mark="' + (noted ? 'n' : '') + (marked ? 'b' : '') + '"' : '') + '>' + qtext(x.text) +
+      (noted || marked ? ' data-mark="' + (noted ? 'n' : '') + (marked ? 'b' : '') + '"' : '') + '>' + qtext(x.text, x.s, x.a) +
       mark(x.a, x.s) + '</span> ';
   }
 
@@ -4960,6 +5022,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
         ['#/review', 'i-check', (MIH.isAr() ? 'مراجعة الحفظ' : 'Memorisation review')],
         ['#/nawafil', 'i-check', (MIH.isAr() ? 'النوافل' : 'Nawafil')],
         ['#/zakat', 'i-star', MIH.tx('zakTitle')],
+        ['#/kids', 'i-info', 'ركن الأطفال'],
         ['#/account', 'i-info', 'حسابي والمزامنة'],
         ['#/backup', 'i-info', MIH.tx('bkTitle')],
         ['#/events', 'i-calendar', MIH.tx('mxEvents')],
@@ -5503,6 +5566,8 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     { whatAr: 'الترجمة الفرنسية', whatEn: 'French translation', who: 'Noor International Center (Montada), via quranenc.com (french_montada). Footnotes included as received.', lic: 'QuranEnc states its content is free to copy and republish for all. No separate licence file. Text unedited, not reviewed here.', url: 'https://quranenc.com/en/browse/french_montada' },
     { whatAr: 'الأذكار', whatEn: 'Azkar', who: 'حصن المسلم — سعيد بن علي بن وهف القحطاني', lic: 'نص متاح، يُنصح بمراجعة شرعية', url: 'https://github.com/rn0x/Adhkar-json' },
     { whatAr: 'تخريج الأذكار (الدليل)', whatEn: 'Azkar citations (evidence)', who: 'حواشي حصن المسلم — سعيد بن علي بن وهف القحطاني، من نسخة تطبيق حصن المسلم (MuslimPack)', lic: 'نصوص الإحالات فقط؛ التطبيق المصدري بترخيص GPL-3.0، والكتاب متاح للتوزيع المجاني. راجعها شيخ قبل الاعتماد.', url: 'https://github.com/muslimpack/HisnElmoslem_App' },
+    { whatAr: 'ألوان التجويد (اختيارية)', whatEn: 'Tajweed colours (optional)', who: 'cpfair/quran-tajweed (rules from ReciteQuran.com and Dar al-Maarifah mushafs; text offsets mapped to Tanzil). Not reviewed by a scholar', lic: 'CC BY 4.0', url: 'https://github.com/cpfair/quran-tajweed' },
+    { whatAr: 'صوت الأطفال (المعلّم)', whatEn: 'Kids mode audio (Muallim)', who: 'Mahmoud Khalil Al-Husary, Muallim, streamed from EveryAyah.com', lic: 'No licence stated by the site; used as streamed audio, not copied', url: 'https://everyayah.com' },
     { whatAr: 'فواصل صفحات المصحف (٦٠٤)', whatEn: 'Mushaf page boundaries (604)', who: 'Tanzil metadata via Mushaf-Learning/quran-text', lic: 'MIT (file), Tanzil attribution for the metadata', url: 'https://github.com/Mushaf-Learning/quran-text' },
     { whatAr: 'صور صفحات المصحف (٦٠٤ صفحة)', whatEn: 'Printed mushaf page images (604)', who: 'مجمع الملك فهد — النسخة الرقمية المتجهة، حُوّلت إلى WebP من quran-ws/quran-svg @ b4155f0', lic: 'وفق حقوق الاستخدام المنشورة للمجمع (استخدام مجاني في المواقع والبرامج)؛ طبقة التحويل CC BY 4.0', url: 'https://qurancomplex.gov.sa/mushaf-printing' },
     { whatAr: 'خط صفحة المصحف', whatEn: 'Mushaf page font', who: 'KFGQPC Uthmanic Hafs V22 (مجمع الملك فهد، ملف الخط بدون تعديل)', lic: 'Free to use, copy and distribute, not to be sold or modified (the licence text inside the font file)', url: 'https://fonts.qurancomplex.gov.sa/' },
@@ -6421,6 +6486,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     [['احاديث', 'حديث', 'اربعين', 'hadith'], '#/hadith', 'الأحاديث', 'Hadith'],
     [['اسماء', 'الحسني', 'names'], '#/names', 'أسماء الله الحسنى', '99 Names'],
     [['اعدادات', 'settings', 'ضبط'], '#/settings', 'الإعدادات', 'Settings'],
+    [['اطفال', 'طفل', 'اولاد', 'kids'], '#/kids', 'ركن الأطفال', 'Kids'],
     [['حساب', 'تسجيل', 'دخول', 'مزامنه', 'account', 'login'], '#/account', 'حسابي والمزامنة', 'Account'],
     [['نسخ', 'backup', 'احتياطي'], '#/backup', 'نسخ احتياطي', 'Backup']
   ];
@@ -6759,6 +6825,106 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     if (a === 'usedevice' && acc.conflict) { acc.conflict = null; ls('mihrabi.sync.last', '0'); sync(true); return; }
   });
   MIH.accStart = startAuth;
+})();
+
+/* kids.js */
+/* MIHRABI — kids corner: big, colourful, listen-then-repeat reading of the short surahs.
+   Text: MIH.quran (Tanzil). Audio: Mahmoud Khalil al-Husary, "al-Mushaf al-Muallim" (the slow teaching
+   recitation with room to repeat), streamed per ayah from everyayah.com. It needs internet, and the page says so.
+   No synthesized or pitch-shifted recitation: the recording is played as published. */
+(function () {
+  'use strict';
+  var MIH = window.MIH;
+  if (!MIH) return;
+  var esc = MIH.esc;
+  var BASE = 'https://everyayah.com/data/Husary_Muallim_128kbps/';
+  function p3(n) { n = String(n); while (n.length < 3) n = '0' + n; return n; }
+  MIH.kidsUrl = function (s, a) { return BASE + p3(s) + p3(a) + '.mp3'; };
+  var COLORS = ['#E8F3EC|#0F3D2E', '#FFF1D6|#5B3F0F', '#E6EEFB|#14315E', '#FBE6EE|#6B1A3C', '#EFE6FB|#3F1F6B', '#E3F6F4|#0D4B47'];
+  var K = MIH.kids = { s: 0, a: 1, playing: false, mode: 'repeat', status: '', gap: 0, done: false };
+  var el = null, gapTimer = null, gapRaf = null;
+
+  function stars() { return (MIH.state.kidsStars | 0); }
+  function total(s) { return MIH.quran.s[s - 1][4]; }
+  function sname(s) { return MIH.surahName ? MIH.surahName(s) : MIH.quran.s[s - 1][0]; }
+  function repaint() { if ((location.hash || '').indexOf('#/kids') === 0 && MIH.render) { var y = window.scrollY; MIH.render(); window.scrollTo(0, y); } }
+
+  function audio() {
+    if (el) return el;
+    el = document.createElement('audio'); el.preload = 'none'; el.setAttribute('playsinline', ''); el.id = 'kids-audio';
+    document.body.appendChild(el);
+    el.addEventListener('ended', onEnded);
+    el.addEventListener('error', function () { if (!K.playing) return; K.playing = false; K.status = 'تعذّر تشغيل الصوت. الصوت يحتاج إنترنت، تأكد من الاتصال.'; repaint(); });
+    return el;
+  }
+  function clearGap() { clearTimeout(gapTimer); if (gapRaf) cancelAnimationFrame(gapRaf); gapTimer = null; gapRaf = null; K.gap = 0; }
+  function playAyah(a) {
+    clearGap(); K.a = a; K.done = false; K.playing = true; K.status = '';
+    var e = audio(); e.src = MIH.kidsUrl(K.s, a);
+    var pr = e.play(); if (pr && pr.catch) pr.catch(function () { K.playing = false; K.status = 'تعذّر تشغيل الصوت. الصوت يحتاج إنترنت.'; repaint(); });
+    repaint();
+  }
+  function next() {
+    if (K.a < total(K.s)) { playAyah(K.a + 1); return; }
+    K.playing = false; K.done = true; MIH.state.kidsStars = stars() + 1; MIH.save(); K.status = 'أحسنت! أتممت السورة'; repaint();
+  }
+  function onEnded() {
+    if (!K.playing) return;
+    if (K.mode !== 'repeat') { next(); return; }
+    var ms = MIH.kidsGapMs != null ? MIH.kidsGapMs : Math.max(2500, ((el && el.duration) || 4) * 1000 * 1.3);
+    var t0 = Date.now(); K.status = 'ردّد الآن 🎤';
+    (function tick() { K.gap = Math.min(1, (Date.now() - t0) / ms); var b = document.getElementById('kids-gap'); if (b) b.value = Math.round(K.gap * 100); if (K.gap < 1) gapRaf = requestAnimationFrame(tick); })();
+    repaint();
+    gapTimer = setTimeout(function () { if (K.playing) next(); }, ms);
+  }
+  function pause() { K.playing = false; clearGap(); if (el) el.pause(); K.status = ''; repaint(); }
+
+  MIH.views.kids = function (param) {
+    var s = parseInt(param, 10);
+    if (s >= 1 && s <= 114) return surahView(s);
+    var list = [1]; for (var i = 78; i <= 114; i++) list.push(i);
+    var grid = list.map(function (n, i) {
+      var c = COLORS[i % COLORS.length].split('|');
+      return '<button class="kid-tile" data-action="nav" data-to="#/kids/' + n + '" style="background:' + c[0] + ';color:' + c[1] + ';border-color:' + c[1] + '">' +
+        '<span class="kid-n">' + MIH.arNum(n) + '</span><b>' + esc(sname(n)) + '</b><small>' + MIH.arNum(total(n)) + ' آية</small></button>';
+    }).join('');
+    var opts = ''; for (var k = 1; k <= 114; k++) opts += '<option value="' + k + '">' + k + ' · ' + esc(sname(k)) + '</option>';
+    return '<div class="view"><div class="section-head" style="margin-top:14px"><div><h1 class="h1">ركن الأطفال ⭐</h1>' +
+      '<p class="sub">اسمع الآية ثم ردّدها. النجوم: <b>' + MIH.arNum(stars()) + '</b></p></div></div>' +
+      '<div class="note" style="margin:8px 0"><span>الصوت يحتاج إنترنت. النص من المصحف داخل التطبيق.</span></div>' +
+      '<div class="kid-grid">' + grid + '</div>' +
+      '<label class="sub" style="display:block;margin-top:14px">سورة أخرى <select id="kids-pick" style="width:100%;min-height:44px;margin-top:6px;color:#000;background:#fff">' + opts + '</select></label>' +
+      credit() + '</div>';
+  };
+  function credit() {
+    return '<div class="footer-note">التلاوة: الشيخ محمود خليل الحصري، المصحف المعلم، من موقع everyayah.com. تُشغَّل التسجيلات كما نُشرت دون تعديل. الحقوق لأصحابها.</div>';
+  }
+  function surahView(s) {
+    if (K.s !== s) { K.s = s; K.a = 1; K.done = false; K.playing = false; clearGap(); if (el) el.pause(); }
+    var n = total(s), a = K.a, c = COLORS[s % COLORS.length].split('|');
+    var tx = ''; try { tx = MIH.ayahOf(s, a)[0]; } catch (e) { }
+    return '<div class="view"><div class="section-head" style="margin-top:14px"><div><h1 class="h1">' + esc(sname(s)) + '</h1>' +
+      '<p class="sub">الآية ' + MIH.arNum(a) + ' من ' + MIH.arNum(n) + ' · النجوم: ' + MIH.arNum(stars()) + '</p></div>' +
+      '<button class="btn btn-sm btn-ghost" data-action="nav" data-to="#/kids">السور</button></div>' +
+      '<div class="kid-card" style="background:' + c[0] + ';color:' + c[1] + ';border-color:' + c[1] + '"><div class="kid-ayah">' + esc(tx) + '</div></div>' +
+      '<progress id="kids-gap" max="100" value="' + Math.round(K.gap * 100) + '" ' + (K.status.indexOf('ردّد') === 0 ? '' : 'hidden') + ' style="width:100%;height:16px;margin-top:10px"></progress>' +
+      '<p class="kid-status" role="status">' + esc(K.status || (K.done ? '' : (K.playing ? 'يُشغَّل…' : 'اضغط ▶ للبدء'))) + '</p>' +
+      '<div class="kid-ctl"><button class="kid-b" data-kid="prev" aria-label="الآية السابقة"' + (a <= 1 ? ' disabled' : '') + '>❯</button>' +
+      '<button class="kid-b kid-play" data-kid="toggle" aria-label="' + (K.playing ? 'إيقاف مؤقت' : 'تشغيل') + '">' + (K.playing ? '❚❚' : '▶') + '</button>' +
+      '<button class="kid-b" data-kid="next" aria-label="الآية التالية"' + (a >= n ? ' disabled' : '') + '>❮</button></div>' +
+      '<div class="kid-mode"><button class="chip' + (K.mode === 'repeat' ? ' on' : '') + '" data-kid="m-repeat" aria-pressed="' + (K.mode === 'repeat') + '">استمع وردّد</button>' +
+      '<button class="chip' + (K.mode === 'listen' ? ' on' : '') + '" data-kid="m-listen" aria-pressed="' + (K.mode === 'listen') + '">استمع فقط</button></div>' + credit() + '</div>';
+  }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('[data-kid]'); if (!b) return;
+    var a = b.getAttribute('data-kid');
+    if (a === 'toggle') { if (K.playing) pause(); else if (K.done) playAyah(1); else playAyah(K.a); }
+    else if (a === 'next') { if (K.a < total(K.s)) { if (K.playing) playAyah(K.a + 1); else { K.a++; repaint(); } } }
+    else if (a === 'prev') { if (K.a > 1) { if (K.playing) playAyah(K.a - 1); else { K.a--; repaint(); } } }
+    else if (a === 'm-repeat' || a === 'm-listen') { K.mode = a === 'm-repeat' ? 'repeat' : 'listen'; repaint(); }
+  });
+  document.addEventListener('change', function (ev) { if (ev.target && ev.target.id === 'kids-pick') location.hash = '#/kids/' + ev.target.value; });
+  window.addEventListener('hashchange', function () { if ((location.hash || '').indexOf('#/kids') !== 0 && K.playing) { K.playing = false; clearGap(); if (el) el.pause(); } });
 })();
 
 /* mushaf-ayah.js */
@@ -11396,7 +11562,9 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     document.body.appendChild(d);
     var gone = false;
     function out() { if (gone) return; gone = true; d.classList.add('out'); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 600); }
-    d.addEventListener('click', out); setTimeout(out, 1900);
+    d.addEventListener('click', out);
+    var rm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(out, rm ? 2500 : 9400); /* about 10 s with the fade; tap anywhere to skip */
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
 })();
@@ -11803,6 +11971,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     else if (parts[0] === 'qada') { view = 'qada'; html = MIH.views.qada(); }
     else if (parts[0] === 'zakat') { view = 'zakat'; html = MIH.views.zakat(); }
     else if (parts[0] === 'account') { view = 'account'; html = MIH.views.account(); if (MIH.accStart) MIH.accStart(); }
+    else if (parts[0] === 'kids') { view = 'kids'; html = MIH.views.kids(parts[1]); }
     else if (parts[0] === 'backup') { view = 'backup'; html = MIH.views.backup(); }
     else if (parts[0] === 'more') { view = 'more'; html = MIH.views.more(); }
     else { view = 'home'; html = MIH.views.home(); }
@@ -12101,6 +12270,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       MIH.state.azkarCounts[ci] = MIH.azkar[ci].i.map(function (x) { return x.c; });
       saveAndRender(); return;
     }
+    if (a === 'ms-tajweed') { MIH.state.tajweed = !MIH.state.tajweed; MIH.save(); if (MIH.state.tajweed) MIH.tajweedLoad(); keepScroll(render); return; }
     if (a === 'tasbih-toggle') { var T9 = MIH.state.tasbih; T9.open = !T9.open; MIH.save(); keepScroll(render); return; }
     if (a === 'tasbih-pick') { var T0 = MIH.state.tasbih; T0.sel = el.getAttribute('data-k'); T0.open = false; MIH.save(); keepScroll(render); return; }
     if (a === 'tasbih-tap') {
