@@ -2251,7 +2251,9 @@ body.car-on #nav,body.car-on .topbar{display:none}
 <div id="boot-shell" style="position:fixed;inset:0;z-index:300;background:#FBF0DC;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,sans-serif;color:#1F4A33;text-align:center;padding:24px"><img src="icon-192.png" width="120" height="120" alt="" style="border-radius:26px"><div style="font-size:18px;font-weight:700">محرابي</div><div id="boot-msg" style="font-size:14px;color:#4F6057">جارٍ التحميل… Loading…</div></div>
 <script>(function(){var s=Date.now();function m(t){var e=document.getElementById('boot-msg');if(e)e.textContent=t}
 window.addEventListener('error',function(ev){if(document.getElementById('boot-shell'))m('تعذّر التشغيل: '+(ev&&ev.message||'error')+' — أعد تحميل الصفحة')});
-setTimeout(function(){if(document.getElementById('boot-shell'))m('التحميل بطيء، انتظر قليلاً أو أعد تحميل الصفحة · Slow connection, please wait or reload')},15000)})()</script>
+setTimeout(function(){var sh=document.getElementById('boot-shell');if(!sh)return;m('التحميل بطيء، انتظر قليلاً · Slow connection, please wait');
+var bt=document.createElement('button');bt.textContent='إصلاح وإعادة التحميل · Repair and reload';bt.style.cssText='margin-top:6px;padding:12px 18px;border:0;border-radius:12px;background:#1F4A33;color:#FBF0DC;font-size:15px';
+bt.onclick=function(){bt.textContent='...';var d=function(){location.reload()};var p=[];try{if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}catch(e){}try{if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf('audio')<0}).map(function(k){return caches.delete(k)}))}))}catch(e){}Promise.all(p).then(d,d);setTimeout(d,4000)};sh.appendChild(bt)},12000)})()</script>
 <a class="skip-link" href="#app">تخطي إلى المحتوى · Skip to content</a>
 <main class="app" id="app" tabindex="-1"></main>
 
@@ -3376,7 +3378,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
      copy is easy to spot */
   /* the app's name in one place: the splash reads it */
   MIH.BRAND = { ar: 'مِحرابي', en: 'MIHRABI', by: 'بواسطة أحمد سعد سالم' };
-  MIH.VERSION = 'v127';
+  MIH.VERSION = 'v128';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -13924,7 +13926,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     if (a === 'khatma-next') { MIH.khatmaToggle(el.getAttribute('data-j')); render(); return; }
     if (a === 'khatma-reset') { MIH.khatmaReset(); render(); MIH.toast(t('khatmaResetDone')); return; }
     if (a === 'adhan-per') { MIH.adhanSetPer(el.getAttribute('data-p'), el.getAttribute('data-v')); render(); return; }
-    if (a === 'adhan-sound') { MIH.state.adhan.sound = el.getAttribute('data-v'); MIH.state.adhan.chosen = true; MIH.save(); MIH.syncAdhanNative(); render(); return; }
+    if (a === 'adhan-sound') { MIH.state.adhan.sound = el.getAttribute('data-v'); MIH.state.adhan.chosen = true; MIH.save(); MIH.syncAdhanNative(); MIH.keepAdhanOffline(el.getAttribute('data-v')); render(); return; }
     if (a === 'exact-alarm-fix') { MIH.openExactAlarmSettings(); return; }
     if (a === 'bg-enable') {
       MIH.enableBgSync(function (ok) { MIH.toast(ok ? t('bgOn') : t('bgDenied')); render(); });
@@ -13951,7 +13953,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     if (!el) return;
     var a = el.getAttribute('data-action');
     if (a === 'set') { MIH.state[el.getAttribute('data-key')] = el.value; saveAndRender(); }
-    if (a === 'adhan-per-sound') { MIH.adhanSetPerSound(el.getAttribute('data-p'), el.value); }
+    if (a === 'adhan-per-sound') { MIH.adhanSetPerSound(el.getAttribute('data-p'), el.value); MIH.keepAdhanOffline(el.value); }
     if (a === 'lang-sel') { MIH.state.lang = el.value; saveAndRender(); }
     if (a === 'ab-switch') { var ab3 = MIH.state.alertsBeta = MIH.state.alertsBeta || {}; ab3.on = el.checked; MIH.save(); MIH.writePlan && MIH.writePlan(); render(); return; }
     if (a === 'ann-switch') { var an1 = MIH.state.announce = MIH.state.announce || { on: false, min: 5, p: {} }; an1.on = el.checked; MIH.save(); Array.prototype.forEach.call(document.querySelectorAll('#ann-card select, #ann-card [data-action=ann-p]'), function (x) { x.disabled = !an1.on; }); MIH.writePlan && MIH.writePlan(); return; }
@@ -14613,19 +14615,33 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   }, { passive: true });
 })();
 
-/* after the app is open and idle, fetch the bundled adhans in the background so they play offline (skipped on data saver) */
+/* first visit: once the app is open, keep the page itself for instant opens (it comes from the browser's own cache, not downloaded again) */
 (function () {
   try {
-    if (!('serviceWorker' in navigator)) return;
-    var sd = navigator.connection && navigator.connection.saveData;
+    if (!('serviceWorker' in navigator) || !window.caches) return;
     window.addEventListener('load', function () {
       setTimeout(function () {
-        if (sd || !navigator.serviceWorker.controller) return;
-        navigator.serviceWorker.controller.postMessage('warm-audio');
-      }, 20000);
+        navigator.serviceWorker.ready.then(function () {
+          return caches.open('mihrabi-shell').then(function (c) {
+            return c.match('./index.html').then(function (h) {
+              if (h) return;
+              return fetch(window.location.pathname, { cache: 'force-cache' }).then(function (r) { if (r && r.ok) c.put('./index.html', r); });
+            });
+          });
+        }).catch(function () { });
+      }, 4000);
     });
   } catch (e) { }
 })();
+/* the reader picks an adhan: keep that one file for offline use (nothing else is downloaded in the background) */
+MIH.keepAdhanOffline = function (id) {
+  try {
+    var tr = MIH.audioById && MIH.audioById(id);
+    if (!tr || !tr.file || !navigator.serviceWorker || !navigator.serviceWorker.controller) return;
+    if (navigator.connection && navigator.connection.saveData) return;
+    navigator.serviceWorker.controller.postMessage({ type: 'cache-audio', file: tr.file });
+  } catch (e) { }
+};
 
 </script>
 </body>

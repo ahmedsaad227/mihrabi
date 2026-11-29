@@ -1,25 +1,26 @@
 /* MIHRABI service worker — offline app shell + prayer plan for background sync */
-const CACHE = 'mihrabi-v127';
+const CACHE = 'mihrabi-v128';
 const PLAN = 'mihrabi-plan';
+const SHELL = 'mihrabi-shell'; /* the page itself: kept across versions so an update never leaves a blank wait */
 const ASSETS = [
-  './', './index.html', './manifest.webmanifest',
+  './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './maskable-512.png'
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  /* install must stay tiny: the 7 MB page is cached by the fetch handler when it is first loaded, never downloaded a second time here */
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(ASSETS.filter(a => !/(^\.\/$|index\.html)/.test(a)).map(a => c.add(a).catch(() => {})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== PLAN && k !== PAGES_CACHE && k !== 'mihrabi-fiqh-pdf' && k !== 'mihrabi-audio' && k !== 'mihrabi-audio-core').map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== PLAN && k !== PAGES_CACHE && k !== SHELL && k !== 'mihrabi-fiqh-pdf' && k !== 'mihrabi-audio' && k !== 'mihrabi-audio-core').map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 const PAGES_CACHE = 'mihrabi-pages';
 /* the bundled adhans and tilawa are separate files now (the page no longer carries 12 MB of them); they are fetched
    in the background once the app is open, then play offline */
-const AUDIO_CORE = ['adhan-aqib','adhan-wiki','adhan-makkah','adhan-madinah','adhan-cc0','adhan-istanbul','adhan-haram-maghrib','surah-ala','surah-qadr','surah-nisa'].map(n => './audio/' + n + '.mp3');
 async function audioResponse(req) {
   const hit = (await caches.open('mihrabi-audio').then(c => c.match(req, { ignoreSearch: true }))) || (await caches.open('mihrabi-audio-core').then(c => c.match(req, { ignoreSearch: true })));
   if (!hit) return fetch(req);
@@ -32,10 +33,13 @@ async function audioResponse(req) {
   const end = m[2] ? Math.min(parseInt(m[2], 10), buf.byteLength - 1) : buf.byteLength - 1;
   return new Response(buf.slice(start, end + 1), { status: 206, headers: { 'Content-Type': 'audio/mpeg', 'Content-Range': 'bytes ' + start + '-' + end + '/' + buf.byteLength, 'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes' } });
 }
+/* the page asks for one adhan to be kept offline when the reader chooses it; nothing is downloaded in the background otherwise */
 self.addEventListener('message', e => {
-  if (e.data !== 'warm-audio') return;
+  const d = e.data;
+  if (!d || d.type !== 'cache-audio' || !/^audio\/[a-z0-9-]+\.mp3$/.test(d.file || '')) return;
   e.waitUntil(caches.open('mihrabi-audio-core').then(async c => {
-    for (const u of AUDIO_CORE) { try { if (!(await c.match(u))) await c.add(u); } catch (x) { } }
+    const u = './' + d.file;
+    try { if (!(await c.match(u))) await c.add(u); } catch (x) { }
   }));
 });
 const PAGES_MAX = 150;
@@ -66,14 +70,16 @@ self.addEventListener('fetch', e => {
   const isAudio = /\.mp3($|\?)/.test(u.pathname);
   if (isAudio) { e.respondWith(audioResponse(e.request)); return; }
   if (isPage) {
-    /* fast open: show the cached page at once and refresh it in the background (a new deploy shows on the next open) */
-    e.respondWith(caches.open(CACHE).then(c => c.match('./index.html')).then(hit => {
-      const net = fetch(e.request).then(res => {
-        if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)).catch(() => {}); }
-        return res;
-      });
-      if (hit) { net.catch(() => {}); return hit; }
-      return net.catch(() => caches.match('./index.html'));
+    /* open at once from the kept copy; look for a new deploy with a conditional request (a 304 costs no download), at most every 10 minutes */
+    e.respondWith(caches.open(SHELL).then(async c => {
+      const hit = await c.match('./index.html');
+      const refresh = () => fetch(new Request('./index.html', { cache: 'no-cache' })).then(res => { if (res && res.ok) c.put('./index.html', res.clone()); return res; });
+      if (hit) {
+        if (Date.now() - (self._lastCheck || 0) > 600000) { self._lastCheck = Date.now(); e.waitUntil(refresh().catch(() => {})); }
+        return hit;
+      }
+      return fetch(e.request).then(res => { if (res && res.ok) c.put('./index.html', res.clone()); return res; })
+        .catch(() => caches.match('./index.html').then(r => r || new Response('offline', { status: 503 })));
     }));
     return;
   }
