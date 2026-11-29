@@ -2251,6 +2251,13 @@ body.car-on #nav,body.car-on .topbar{display:none}
 
 .prayer-row.next:not(.current) .prayer-dot{background:var(--line);box-shadow:none}
 
+.ai-typing{display:flex;gap:5px;align-items:center;padding:14px 16px}
+.ai-typing span{width:7px;height:7px;border-radius:50%;background:#C9A45C;animation:aityp 1s infinite ease-in-out}
+.ai-typing span:nth-child(2){animation-delay:.15s}.ai-typing span:nth-child(3){animation-delay:.3s}
+@keyframes aityp{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.ai-fu{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 4px}
+.ai-send.stop{background:#8a3b2e}
+
 </style>
 </head>
 <body>
@@ -3389,7 +3396,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
      copy is easy to spot */
   /* the app's name in one place: the splash reads it */
   MIH.BRAND = { ar: 'مِحرابي', en: 'MIHRABI', by: 'بواسطة أحمد سعد سالم' };
-  MIH.VERSION = 'v142';
+  MIH.VERSION = 'v143';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -10761,27 +10768,25 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   /* ---------- the screen ---------- */
   MIH.views.ai = function () {
     var s = load();
-    var head = '<div class="page-head"><div class="ph-t">مِحراب AI</div>' +
-      '<div class="ph-s">بحث في المصادر المرفقة وتحليل مقتبس منها</div></div>' +
-      '<div class="ai-disc"><b>ليس فتوى.</b> هذه الشاشة تبحث محليًا في فهرس كتاب «الفقه الميسر» (مجمع الملك فهد) وفي نص «منهاج الطالبين» وتعرض لك الصفحة أو الفقرة كما هي. لا تُصدر حكمًا ولا تتصل بأي خادم. إن لم تجد شيئًا تقول ذلك. راجع عالمًا في مسألتك.</div>';
+    var head = '<div class="page-head"><div class="ph-t" id="ai-title">مِحراب AI</div>' +
+      '<div class="ph-s">اسألني عن دينك بكلامك العادي، وأجيبك بهدوء</div></div>';
     var c = conv(s);
     var msgs = (c && c.msgs) || [];
-    var thread = msgs.length ? msgs.map(msgHtml).join('') : emptyHtml();
+    var thread = msgs.length ? msgs.map(function (m, i) { return msgHtml(m, i, msgs); }).join('') : emptyHtml();
     return '<div id="ai-root">' + head +
       '<div class="ai-bar">' +
       '<button class="chip" data-ai="new">＋ ' + esc(t('aiNew')) + '</button>' +
       '<button class="chip" data-ai="hist">' + esc(t('aiHist')) + ' (' + s.convs.length + ')</button>' +
-      '<button class="chip" data-ai="log">سجل التحقق</button>' +
-      '<button class="chip" data-ai="export">' + esc(t('aiExport')) + '</button>' +
       '<button class="chip' + (MIH.state.aiTalk ? ' on' : '') + '" data-ai="talk" id="ai-talk">🎙 ' + esc(MIH.isAr() ? 'محادثة صوتية' : 'Voice chat') + '</button>' +
       '</div>' +
       '<div id="ai-hist" class="ai-hist" hidden></div>' +
       '<div id="ai-thread" class="ai-thread">' + thread + '</div>' +
-      '<div class="ai-vnote" id="ai-vnote" hidden></div><div class="ai-compose"><textarea id="ai-in" rows="1" placeholder="اكتب أو انطق كلمات المسألة، مثل: نواقض الوضوء"></textarea>' +
+      '<div class="ai-vnote" id="ai-vnote" hidden></div><div class="ai-compose"><textarea id="ai-in" rows="1" placeholder="اكتب سؤالك أو اضغط 🎤 وتكلم"></textarea>' +
       '<button id="ai-send" class="ai-send" data-ai="send">' + esc(t('aiSend')) + '</button></div>' +
-      '<div class="ai-foot">المحادثات محفوظة على جهازك فقط. البحث المحلي يعمل دون إنترنت. التحليل يحتاج إنترنت: يُعالَج السؤال والفقرات المختارة عبر خدمة ذكاء اصطناعي من طرف ثالث، فلا ترسل بيانات خاصة.</div>' +
+      '<div class="ai-foot">محادثاتك محفوظة على جهازك فقط. أجيب من مصادر موثقة داخل التطبيق، ولست مفتيًا: في حالتك الخاصة اسأل عالمًا. يُعالَج سؤالك عبر خدمة ذكاء اصطناعي خارجية.</div>' +
       '</div>';
   };
+  MIH.views.fiqh = function () { return MIH.views.ai(); };
 
   function setupCard(val) {
     return '<div class="card ai-setup">' +
@@ -10795,23 +10800,20 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   }
 
   function emptyHtml() {
-    var p = ['نواقض الوضوء', 'زكاة الفطر', 'حكم القتل', 'شروط الصلاة'];
-    return '<div class="ai-empty"><div>اكتب كلمات مسألتك أو اضغط 🎤 وانطقها. سأعرض لك الصفحة في الكتاب أو الفقرة من المنهاج.</div><div class="ai-prompts">' +
+    var p = ['ما مقدار زكاة الفطر؟', 'كيف أتيمم؟', 'هل يجوز الجمع بين الصلاتين في السفر؟', 'إيه نواقض الوضوء؟'];
+    return '<div class="ai-empty"><div>السلام عليكم. اسألني في أي مسألة، بالفصحى أو بالعامية، وسأجيبك من مصادر موثقة.</div><div class="ai-prompts">' +
       p.map(function (x) { return '<button class="chip ai-prompt" data-ai="prompt">' + esc(x) + '</button>'; }).join('') +
       '</div></div>';
   }
 
-  function msgHtml(m) {
+  function msgHtml(m, i, all) {
     if (m.r === 'u') return '<div class="ai-m ai-u">' + esc(m.t).replace(/\n/g, '<br>') + '</div>';
-    if (m.g) return gHtml(m);
-    if (m.q != null) return '<div class="ai-m ai-a" data-q="' + esc(m.q) + '"><div class="ai-body">' + localHtml(m.q) + '</div><div class="ai-acts"><button class="ai-act" data-ai="speak" title="استمع">🔊</button></div></div>';
-    var vote = m.v === 'up' ? ' on' : '';
-    var vote2 = m.v === 'down' ? ' on' : '';
+    if (m.pending) return '<div class="ai-m ai-a ai-typing" aria-label="يكتب"><span></span><span></span><span></span></div>';
+    var last = all && i === all.length - 1;
+    var fu = last && m.fu && m.fu.length ? '<div class="ai-fu">' + m.fu.map(function (x) { return '<button class="chip ai-prompt" data-ai="prompt">' + esc(x) + '</button>'; }).join('') + '</div>' : '';
     return '<div class="ai-m ai-a"><div class="ai-body">' + MIH.aiFmt(m.t) + '</div>' +
-      '<div class="ai-acts"><button class="ai-act" data-ai="speak" title="' + esc(MIH.isAr() ? 'استمع' : 'Listen') + '">🔊</button><button class="ai-act" data-ai="copy" title="' + esc(t('aiCopy')) + '">⧉</button>' +
-      '<button class="ai-act" data-ai="regen" title="' + esc(t('aiRegen')) + '">↻</button>' +
-      '<button class="ai-act' + vote + '" data-ai="up" title="' + esc(t('aiUp')) + '">👍</button>' +
-      '<button class="ai-act' + vote2 + '" data-ai="down" title="' + esc(t('aiDown2')) + '">👎</button></div></div>';
+      '<div class="ai-acts"><button class="ai-act" data-ai="speak" title="استمع">🔊</button><button class="ai-act" data-ai="copy" title="نسخ">⧉</button>' +
+      '<button class="ai-act" data-ai="share" title="مشاركة">⤴</button><button class="ai-act" data-ai="regen" title="إعادة">↻</button></div></div>' + fu;
   }
 
   /* ---------- Mihrab AI analysis: only from Minhaj passages the app sends; each point must quote one ---------- */
@@ -10835,7 +10837,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   /* verification log: kept on this device only, deletable, switchable off */
   var LOGKEY = 'mih_ailog', LOGOFF = 'mih_ailog_off';
   function logRead() { try { return JSON.parse(localStorage.getItem(LOGKEY) || '[]'); } catch (e) { return []; } }
-  function logAdd(e) { try { if (localStorage.getItem(LOGOFF) === '1') return; var a = logRead(); a.unshift(e); localStorage.setItem(LOGKEY, JSON.stringify(a.slice(0, 30))); } catch (x) { } }
+  function logAdd(e) { try { if (localStorage.getItem(LOGOFF) === '1') return; var a = logRead(); a.unshift(e); localStorage.setItem(LOGKEY, JSON.stringify(a.slice(0, 20))); } catch (x) { } }
   function logHtml() {
     var a = logRead(), off = false; try { off = localStorage.getItem(LOGOFF) === '1'; } catch (e) { }
     var h = '<div class="card" id="ai-log"><b>سجل التحقق العلمي</b><div class="sub">لكل سؤال: الفقرات المرسلة ومصدرها، وما قُبل من نقاط التحليل وما حُذف وسبب الحذف. يُحفظ على جهازك فقط.</div>' +
@@ -10844,7 +10846,9 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     a.forEach(function (e) {
       h += '<div class="card" style="margin:6px 0"><div><b>' + esc(e.q) + '</b> <span class="sub">' + esc(new Date(e.ts).toLocaleString('ar-EG')) + '</span></div>' +
         '<div class="sub">النتيجة: ' + esc(e.result) + '</div>' +
-        '<div class="sub"><b>الفقرات المرسلة:</b> ' + e.sent.map(function (x) { return esc(x.id + ' (' + x.src + ')'); }).join('، ') + '</div>' +
+        (e.meta ? '<div class="sub"><b>السؤال الأصلي:</b> ' + esc(e.meta.q) + '</div><div class="sub"><b>الموضوع المكتشف:</b> ' + esc((e.meta.topics || []).join('، ') || 'لم يُكتشف') + '</div><div class="sub"><b>مفاتيح التوسعة (للبحث فقط وليست دليلًا):</b> ' + esc((e.meta.exp || []).join('، ') || 'لا شيء') + '</div><div class="sub"><b>عدد ما استُرجع:</b> ' + e.meta.retrieved + ' · <b>أُرسل:</b> ' + e.sent.length + ' · <b>مقبول:</b> ' + e.ok.length + ' · <b>مرفوض (استرجاع):</b> ' + e.meta.rejected.length + (e.meta.relaxed ? ' · بحث مخفف' : '') + '</div>' + (e.meta.rejected.length ? '<div class="sub"><b>سبب رفض الفقرات:</b></div>' + e.meta.rejected.slice(0, 8).map(function (x) { return '<div class="sub">✗ ' + esc(x.id + ' (' + x.src + '): ' + x.why) + '</div>'; }).join('') : '') : '') +
+        '<div class="sub"><b>الفقرات المرسلة إلى الخدمة:</b> ' + e.sent.map(function (x) { return esc(x.id + ' (' + x.src + ')'); }).join('، ') + '</div>' +
+        e.sent.filter(function (x) { return x.text; }).map(function (x) { return '<details><summary class="sub">نص ' + esc(x.id) + ' كما أُرسل</summary><div class="sub">' + esc(x.text) + '</div></details>'; }).join('') +
         (e.ok.length ? '<div class="sub"><b>مقبول:</b></div>' + e.ok.map(function (x) { return '<div class="sub">✓ ' + esc(x.id) + ': «' + esc(x.quote) + '»</div>'; }).join('') : '') +
         (e.rej.length ? '<div class="sub"><b>محذوف:</b></div>' + e.rej.map(function (x) { return '<div class="sub">✗ ' + esc(x.id || '?') + ': ' + esc(x.why) + '</div>'; }).join('') : '') +
         (e.srv ? '<div class="sub">حُذف ' + e.srv + ' نقطة قبل وصولها للتطبيق.</div>' : '') + '</div>';
@@ -10852,23 +10856,37 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     return h + '</div>';
   }
   function showLog() { var box = document.getElementById('ai-hist'); if (!box) return; box.hidden = false; box.innerHTML = logHtml(); box.scrollIntoView({ block: 'start' }); }
+  function madNames(q) {
+    var n = nz(q), out = [];
+    if (/حنفي|ابي حنيفه|ابو حنيفه/.test(n)) out.push('الحنفي');
+    if (/مالكي|الامام مالك|مذهب مالك/.test(n)) out.push('المالكي');
+    if (/حنبل|الامام احمد|مذهب احمد/.test(n)) out.push('الحنبلي');
+    if (/المذاهب الاربعه|الائمه الاربعه|اربعه مذاهب|بين المذاهب|مقارنه بين/.test(n)) ['الحنفي', 'المالكي', 'الحنبلي'].forEach(function (x) { if (out.indexOf(x) < 0) out.push(x); });
+    return out;
+  }
   function gHtml(m) {
     var g = m.g, h = '<div class="ai-m ai-a ai-g"><div class="ai-body"><div class="card" style="border-color:#C9A45C"><b>تحليل مِحراب AI</b> <span class="sub">(ليس نصًا أصليًا وليس فتوى)</span>';
     if (g.state === 'pending') h += '<div class="sub" style="margin-top:6px">جارٍ التحليل من المصادر…</div>';
     else if (g.state === 'none') h += '<div style="margin-top:6px">' + esc(NONE) + '</div>';
     else if (g.state === 'err') h += '<div class="sub" style="margin-top:6px">' + esc(g.msg) + '</div>';
-    else h += '<div class="sub" style="margin:4px 0">كل نقطة هنا مرتبطة بفقرة من منهاج الطالبين (فقه شافعي فقط) والاقتباس نص أصلي. لا تتوفر معلومات موثقة لبقية المذاهب في التطبيق حاليًا.</div>' +
-      g.points.map(function (p) {
-        return '<div class="card" style="margin:6px 0"><div class="ai-claim">' + esc(p.claim) + '</div>' +
-          '<div class="sub" style="margin-top:4px"><b>النص الأصلي:</b> <span class="ai-quote">«' + esc(p.quote) + '»</span></div>' +
-          '<div class="sub">المصدر: ' + esc(p.source) + ' · معرّف الفقرة ' + esc(p.passage_id) + '</div></div>';
-      }).join('') + (g.dropped ? '<div class="sub">حُذفت ' + g.dropped + ' نقطة لم يمكن التحقق منها في النص.</div>' : '');
+    else {
+      h += '<div class="sub" style="margin:4px 0">المصدر الوحيد المتاح حاليًا: «منهاج الطالبين» للنووي، فقه شافعي. لا يُنسب شيء هنا إلى مذهب آخر.</div>';
+      g.points.forEach(function (p, n) {
+        h += '<div class="card" style="margin:8px 0"><div class="sub"><b>' + (n + 1) + '. النص الأصلي (اقتباس حرفي)</b></div>' +
+          '<div class="ai-quote" style="border-right:4px solid #C9A45C;background:#FBF3DF;padding:8px 10px;border-radius:8px;margin:4px 0;color:#2c2a22">«' + esc(p.quote) + '»</div>' +
+          '<div class="sub" style="margin-top:6px"><b>تحليل وشرح آلي (ليس من النص):</b></div><div class="ai-claim" style="border:1px dashed #A8A08C;padding:6px 8px;border-radius:8px;margin:4px 0">' + esc(p.claim) + '</div>' +
+          '<div class="sub"><b>الدليل والمصدر:</b> الكتاب: منهاج الطالبين وعمدة المفتين · المؤلف: النووي (ت 676 هـ) · المذهب: الشافعي · الباب: ' + esc(p.book || '') + ' · المجلد: غير متوفر في النسخة الرقمية · الصفحة: ' + esc(p.page) + ' · معرّف الفقرة: ' + esc(p.passage_id) + '</div>' +
+          '<div class="sub"><button class="chip" data-ai="ctx" data-id="' + esc(p.passage_id) + '">عرض الفقرة كاملة</button> <a class="chip" href="https://github.com/OpenITI/0700AH" target="_blank" rel="noopener">رابط المصدر (OpenITI)</a></div></div>';
+      });
+      h += '<div class="card" style="margin:8px 0;background:#F1F6EC;border-color:#9DB58B"><b>الخلاصة المستندة إلى المصدر:</b> ما سبق مأخوذ من ' + g.points.length + ' فقرة من منهاج الطالبين فقط. الاقتباسات صحيحة حرفيًا في النص، أما الشرح فصياغة آلية. ليست فتوى؛ راجع عالمًا.</div>' + (g.dropped ? '<div class="sub">حُذفت ' + g.dropped + ' نقطة لم يمكن التحقق منها في النص.</div>' : '');
+    }
+    if (g.mad && g.mad.length) h += '<div class="card" style="margin:8px 0;background:#FBEFEF;border-color:#D9A5A5">' + g.mad.map(function (x) { return '<div>المذهب ' + esc(x) + ': لا تتوفر معلومات موثقة كافية في المصادر المتاحة حاليًا.</div>'; }).join('') + '</div>';
     return h + '</div></div><div class="ai-acts"><button class="ai-act" data-ai="speak" title="استمع">🔊</button><button class="ai-act" data-ai="copy" title="نسخ">⧉</button></div></div>';
   }
   /* question words ("ما", "هل", "كيف"...) never occur in the book text and make the word search fail: try the full question, then
      the question without them, then without one word at a time, then the partial-word search */
   var STOP = 'ما ماذا هل كيف لماذا متى اين أين من في عن على الى إلى هو هي هذا هذه ذلك التي الذي يجوز مقدار اذكر اشرح بين لي لو اذا إذا'.split(' ');
-  MIH.aiRetrieve = function (q) {
+  MIH.aiRetrieveOld = function (q) {
     var S = function (x, rel) { return MIH.fiqhSearch ? MIH.fiqhSearch(x, rel) : []; };
     var h = S(q); if (h.length) return h;
     var toks = String(q).replace(/[؟?!،,.]/g, ' ').split(/\s+/).filter(Boolean);
@@ -10880,11 +10898,132 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     var base = core.length ? core.join(' ') : q;
     return S(base, true);
   };
+  /* ---------- multi-stage retrieval over Minhaj (search keys only: expansions are never evidence) ---------- */
+  var FQ = null;
+  function stem(w) {
+    w = String(w).replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '').replace(/[ٱأإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[^\u0621-\u064A0-9]/g, '');
+    if (w.length > 4 && w.indexOf('ال') === 0) w = w.slice(2);
+    if (w.length > 4 && /^[وفبلك]/.test(w)) w = w.slice(1);
+    if (w.length > 4 && /^ال/.test(w)) w = w.slice(2);
+    if (w.length > 4 && /(ات|ون|ين|ان)$/.test(w)) w = w.slice(0, -2);
+    if (w.length > 3 && /[هي]$/.test(w)) w = w.slice(0, -1);
+    return w;
+  }
+  var TOPICS = [
+    { id: 'zakat_fitr', trig: ['فطره', 'الفطر', 'صدقه الفطر', 'زكاه الفطر', 'الفطرة'], terms: ['الفطر', 'فطره', 'صاع', 'صاعا', 'قوت', 'غروب', 'رمضان', 'يخرج', 'يجب'], books: ['الزكاة'] },
+    { id: 'zakat', trig: ['زكاه', 'نصاب', 'الزكاة'], terms: ['زكاه', 'نصاب', 'حول', 'الذهب', 'الفضه', 'نعم', 'ماشيه', 'عشر', 'خلطه'], books: ['الزكاة'] },
+    { id: 'wudu_nawaqid', trig: ['نواقض الوضوء', 'ينقض', 'ينتقض', 'مبطلات الوضوء', 'ناقض', 'نواقض'], terms: ['الحدث', 'ينتقض', 'نوم', 'لمس', 'مس', 'خروج', 'قبل', 'دبر', 'وضوء', 'ينقض'], books: ['الطهارة'] },
+    { id: 'wudu', trig: ['وضوء', 'الوضوء', 'فروض الوضوء', 'يتوضا'], terms: ['وضوء', 'نيه', 'وجه', 'يدين', 'راس', 'رجلين', 'ترتيب', 'مسح'], books: ['الطهارة'] },
+    { id: 'ghusl', trig: ['غسل', 'جنابه', 'الاغتسال', 'اغتسل', 'الجنابة'], terms: ['غسل', 'جنب', 'جنابه', 'حيض', 'موجب', 'منى', 'التقاء'], books: ['الطهارة'] },
+    { id: 'tayammum', trig: ['تيمم', 'التيمم'], terms: ['تيمم', 'تراب', 'صعيد', 'عدم الماء', 'ضربتين'], books: ['الطهارة'] },
+    { id: 'najasa', trig: ['نجاسه', 'نجس', 'النجاسة', 'نجاسات'], terms: ['نجاسه', 'نجس', 'كلب', 'خنزير', 'ازاله', 'غسل', 'عفو'], books: ['الطهارة'] },
+    { id: 'hayd', trig: ['حيض', 'حائض', 'نفاس', 'استحاضه', 'الحائض', 'المستحاضة'], terms: ['حيض', 'حائض', 'نفاس', 'استحاضه', 'دم', 'مستحاضه', 'طهر'], books: ['الطهارة'] },
+    { id: 'salah_conditions', trig: ['شروط الصلاه', 'شروط الصلاة', 'صحه الصلاه'], terms: ['شروط', 'ستر', 'عوره', 'استقبال', 'قبله', 'دخول', 'وقت', 'طهاره'], books: ['الصلاة'] },
+    { id: 'salah_sick', trig: ['صلاه المريض', 'يصلي المريض', 'المريض', 'عجز عن القيام', 'جالسا'], terms: ['مريض', 'قعد', 'قاعدا', 'جنب', 'مستلقيا', 'عجز', 'قيام', 'صلاه'], books: ['الصلاة'] },
+    { id: 'salah_arkan', trig: ['اركان الصلاه', 'فروض الصلاه', 'سنن الصلاه', 'التشهد'], terms: ['ركن', 'اركان', 'تكبير', 'فاتحه', 'ركوع', 'سجود', 'تشهد', 'سلام'], books: ['الصلاة'] },
+    { id: 'safar', trig: ['قصر الصلاه', 'المسافر', 'السفر', 'الجمع بين الصلاتين', 'جمع التقديم'], terms: ['قصر', 'جمع', 'مسافر', 'سفر', 'مرحله', 'ركعتين', 'تقديم', 'تاخير'], books: ['الصلاة'] },
+    { id: 'bahima', trig: ['البهائم', 'بهيمه', 'بهيمة', 'اتيان البهائم', 'وطء البهيمه', 'وطي البهيمه'], terms: ['بهيمه', 'زنا', 'وطء', 'حد', 'لواط'], books: ['الزنا'] },
+    { id: 'khuff', trig: ['الخفين', 'الخف', 'مسح الخف', 'المسح على الخفين', 'الجوارب'], terms: ['خف', 'مسح', 'مدته', 'مقيم', 'مسافر', 'لبس', 'طهر', 'يوم وليله'], books: ['الطهارة'] },
+    { id: 'jam', trig: ['الجمع بين الصلاتين', 'الجمع بين الصلوات', 'جمع الصلاه', 'جمع التقديم', 'جمع التاخير'], terms: ['جمع', 'تقديم', 'تاخير', 'سفر', 'مطر', 'ظهر', 'عصر', 'مغرب', 'عشاء'], books: ['الجماعة'] },
+    { id: 'tayammum', trig: ['اتيمم', 'التيمم', 'تيمم', 'يتيمم'], terms: ['تيمم', 'تراب', 'ضربتين', 'عذر', 'ماء'], books: ['الطهارة'] },
+    { id: 'jumuah', trig: ['الجمعه', 'صلاه الجمعه', 'الجمعة', 'خطبه'], terms: ['جمعه', 'خطبه', 'خطبتين', 'اربعين', 'جماعه'], books: ['الصلاة'] },
+    { id: 'janaza', trig: ['جنازه', 'تكفين', 'غسل الميت', 'الميت', 'صلاه الجنازه', 'دفن'], terms: ['ميت', 'جنازه', 'تكفين', 'غسل', 'دفن', 'كفن', 'تكبيرات'], books: ['الجنائز'] },
+    { id: 'sawm', trig: ['صيام', 'صوم', 'رمضان', 'مفطرات', 'المفطر', 'الافطار', 'الصيام'], terms: ['صوم', 'صيام', 'يفطر', 'امساك', 'فجر', 'نيه', 'قضاء', 'رمضان', 'مفطر'], books: ['الصيام'] },
+    { id: 'hajj', trig: ['حج', 'عمره', 'احرام', 'طواف', 'الحج', 'العمرة'], terms: ['حج', 'عمره', 'احرام', 'طواف', 'سعي', 'عرفه', 'ميقات', 'تحلل'], books: ['الحج'] },
+    { id: 'riba', trig: ['ربا', 'الربا', 'الفائده', 'فوائد'], terms: ['ربا', 'ربوي', 'تماثل', 'تقابض', 'حلول', 'نقد', 'طعام', 'جنس'], books: ['البيع'] },
+    { id: 'sale', trig: ['بيع', 'البيع', 'عقد البيع', 'خيار', 'المبيع'], terms: ['بيع', 'مبيع', 'ثمن', 'خيار', 'عقد', 'ايجاب', 'قبول', 'مجلس'], books: ['البيع'] },
+    { id: 'rent', trig: ['اجاره', 'الاجارة', 'ايجار', 'تاجير', 'استئجار'], terms: ['اجاره', 'اجره', 'منفعه', 'مستاجر', 'مكتري'], books: ['الإجارة'] },
+    { id: 'talaq', trig: ['طلاق', 'الطلاق', 'تطليق', 'طلقه', 'الخلع'], terms: ['طلاق', 'صريح', 'كنايه', 'عده', 'رجعه', 'طلقه', 'خلع', 'تعليق'], books: ['الطلاق'] },
+    { id: 'nikah', trig: ['نكاح', 'زواج', 'الزواج', 'ولي', 'مهر', 'صداق', 'عقد النكاح'], terms: ['نكاح', 'ولي', 'شهود', 'صداق', 'مهر', 'زوج', 'زوجه', 'خطبه'], books: ['النكاح'] },
+    { id: 'iddah', trig: ['عده', 'العده', 'العدة', 'المعتدة'], terms: ['عده', 'معتده', 'اقراء', 'اشهر', 'حداد', 'وفاه'], books: ['العدد'] },
+    { id: 'inheritance', trig: ['ميراث', 'الميراث', 'ارث', 'فرائض', 'وارث', 'الورثه', 'الإرث'], terms: ['ارث', 'فرض', 'عصبه', 'فرائض', 'ورثه', 'وارث', 'ابن', 'زوج', 'سدس', 'ثلث', 'نصف'], books: ['الفرائض', 'الوصايا'] },
+    { id: 'will', trig: ['وصيه', 'الوصية', 'موصي'], terms: ['وصيه', 'موصي', 'موصى', 'ثلث', 'وارث'], books: ['الوصية'] },
+    { id: 'waqf', trig: ['وقف', 'الوقف', 'موقوف'], terms: ['وقف', 'موقوف', 'واقف', 'ناظر', 'موقوف عليه'], books: ['الوقف'] },
+    { id: 'qatl', trig: ['قتل', 'القتل', 'قصاص', 'دية', 'جنايه'], terms: ['قصاص', 'قتل', 'ديه', 'عمد', 'خطا', 'كفاره', 'ولي'], books: ['الجنايات', 'الديات'] },
+    { id: 'zina_hudud', trig: ['زنا', 'الزنا', 'حد', 'سرقه', 'السرقة', 'شرب الخمر'], terms: ['زنا', 'حد', 'سرقه', 'جلد', 'رجم', 'قطع', 'خمر'], books: ['الزنا', 'السرقة', 'حد'] },
+    { id: 'adhan', trig: ['اذان', 'الاذان', 'اقامه', 'الأذان'], terms: ['اذان', 'اقامه', 'مؤذن', 'ترجيع', 'تثويب'], books: ['الصلاة'] },
+    { id: 'oath', trig: ['يمين', 'اليمين', 'حلف', 'نذر', 'النذر', 'كفاره اليمين'], terms: ['يمين', 'حلف', 'نذر', 'كفاره', 'حانث'], books: ['الأيمان', 'النذر'] },
+    { id: 'food', trig: ['اطعمه', 'الاطعمه', 'ذبيحه', 'الذبائح', 'صيد', 'اضحيه', 'الأضحية', 'عقيقه'], terms: ['ذبح', 'ذكاه', 'صيد', 'اضحيه', 'عقيقه', 'حلال', 'حرام'], books: ['الأطعمة', 'الأضحية', 'الصيد'] }
+  ];
+  var QSTOP = 'ما ماذا هل كيف لماذا متى اين من في عن على الي هو هي هذا هذه ذلك التي الذي يجوز مقدار اذكر اشرح بين لي لو اذا حكم'.split(' ').map(stem);
+  function fqIndex() {
+    if (FQ) return FQ;
+    var D = window.MIH_MINHAJ, N = D.passages.length, df = {}, toks = [], len = 0, sec = '', secs = [], inl = [];
+    D.passages.forEach(function (p, i) {
+      /* headings are written inside the text between & marks: remember the section each passage sits in */
+      var hs = [], re = /&\s*([^&]{2,70}?)\s*&/g, m; while ((m = re.exec(p.t))) hs.push(m[1]);
+      inl.push(hs.map(function (h) { return h.split(/\s+/).map(stem).filter(function (x) { return x.length > 1; }); }));
+      var first = p.t.indexOf('&'); secs.push({ before: sec, own: hs.length ? hs[hs.length - 1] : '' });
+      if (hs.length) sec = hs[hs.length - 1];
+    });
+    D.passages.forEach(function (p, i) {
+      var tf = {}, arr = String(p.t).split(/\s+/);
+      arr.forEach(function (w) { var s = stem(w); if (s.length < 2) return; tf[s] = (tf[s] || 0) + 1; });
+      toks.push({ tf: tf, n: arr.length, head: stem(D.books[p.b] ? D.books[p.b].h : '') }); len += arr.length;
+      for (var k in tf) df[k] = (df[k] || 0) + 1;
+    });
+    FQ = { inl: inl, secs: secs, D: D, N: N, df: df, toks: toks, avg: len / N, heads: D.books.map(function (b) { return String(b.h).replace(/[\u064B-\u065F\u0670]/g, ''); }) };
+    return FQ;
+  }
+  function idf(F, s) { var d = F.df[s] || 0; return Math.log(1 + (F.N - d + 0.5) / (d + 0.5)); }
+  function bm(F, i, s) { var t = F.toks[i], f = t.tf[s] || 0; if (!f) return 0; return idf(F, s) * (f * 2.2) / (f + 1.2 * (0.25 + 0.75 * t.n / F.avg)); }
+  MIH.fqSearch = function (q) {
+    var F = fqIndex(), words = String(q).replace(/[؟?!،,.]/g, ' ').split(/\s+/).filter(Boolean);
+    var core = []; words.forEach(function (w) { var s = stem(w); if (s.length > 1 && QSTOP.indexOf(s) < 0 && core.indexOf(s) < 0) core.push(s); });
+    var qn = ' ' + words.map(stem).join(' ') + ' ';
+    var topics = TOPICS.filter(function (t) { return t.trig.some(function (x) { var xs = x.split(' ').map(stem).join(' '); return qn.indexOf(' ' + xs + ' ') >= 0; }); });
+    var exp = [], expWords = []; topics.forEach(function (t) { t.terms.forEach(function (x) { var s = stem(x); if (s.length > 1 && exp.indexOf(s) < 0 && core.indexOf(s) < 0) { exp.push(s); expWords.push(x); } }); });
+    var books = []; topics.forEach(function (t) { t.books.forEach(function (b) { F.heads.forEach(function (h, bi) { if (h.indexOf(b) >= 0 && books.indexOf(bi) < 0) books.push(bi); }); }); });
+    var alt = {}; topics.forEach(function (t) { t.trig.forEach(function (x) { if (x.indexOf(' ') < 0) x.split(' ').forEach(function (w) { var k = stem(w), a = stem(t.terms[0]); if (k !== a) (alt[k] = alt[k] || []).push(a); }); }); });
+    var sc = [];
+    for (var i = 0; i < F.N; i++) {
+      var c = 0, e = 0, hc = 0, hit = [];
+      var secT = (F.secs[i].before ? F.secs[i].before.split(/\s+/).map(stem) : []).concat(F.inl[i].reduce(function (a, b) { return a.concat(b); }, [])), cov = 0;
+      core.forEach(function (s) { var v = bm(F, i, s); if (!v && alt[s]) alt[s].forEach(function (a) { var z = bm(F, i, a); if (z && z * 0.9 > v) v = z * 0.9; }); if (v) { c += v; hit.push(s); cov += 1; } else if (secT.indexOf(s) >= 0 || (alt[s] || []).some(function (a) { return secT.indexOf(a) >= 0; })) cov += 0.7; });
+      exp.forEach(function (s) { var v = bm(F, i, s); if (v) e += 0.4 * v; });
+      var hb = F.D.passages[i].b;
+      if (books.indexOf(hb) >= 0) hc += 1.2;
+      core.forEach(function (s) { if (F.toks[i].head && F.toks[i].head.indexOf(s) >= 0) hc += 1.5; });
+      var sh = 0;
+      var inlh = F.inl[i], sb = F.secs[i].before ? F.secs[i].before.split(/\s+/).map(stem) : [];
+      core.forEach(function (st) {
+        var ss = [st].concat(alt[st] || []);
+        if (inlh.some(function (h) { return ss.some(function (z) { return h.indexOf(z) >= 0; }); })) sh += 2.5;
+        else if (!inlh.length && ss.some(function (z) { return sb.indexOf(z) >= 0; })) sh += 1.5;
+      });
+      hc += sh;
+      var total = c + e + hc;
+      if (total > 0) sc.push({ i: i, score: total, core: cov, c: c, e: e, h: hc, sec: sh > 0 });
+    }
+    sc.sort(function (a, b) { return b.score - a.score; });
+    var kept = [], rejected = [], top = sc.length ? sc[0].score : 0, need = core.length >= 2 ? core.length * 0.8 : 1;
+    var cand = sc.slice(0, 14), strict = cand.filter(function (r) { return r.core >= need; }), relaxed = false;
+    strict = strict.filter(function (r) { return r.c >= 2.0 || r.sec; });
+    if (!strict.length && topics.length) { strict = cand.filter(function (r) { return r.core >= 1 && (r.c >= 2.0 || r.sec); }).slice(0, 3); relaxed = strict.length > 0; }
+    if (books.length && strict.some(function (r) { return books.indexOf(F.D.passages[r.i].b) >= 0; })) strict = strict.filter(function (r) { return books.indexOf(F.D.passages[r.i].b) >= 0; });
+    cand.forEach(function (r) {
+      if (strict.indexOf(r) < 0) rejected.push({ i: r.i, why: r.core ? 'يحوي ' + r.core + ' فقط من كلمات السؤال الأساسية (المطلوب ' + need + ')' : 'لا يحوي أي كلمة أساسية من السؤال، وجاء من التوسعة أو عنوان الباب فقط' });
+      else if (r.score < 0.5 * top && !relaxed) rejected.push({ i: r.i, why: 'درجة الصلة أقل بكثير من أفضل نتيجة' });
+      else if (kept.length >= 5) rejected.push({ i: r.i, why: 'خارج أفضل خمس نتائج' });
+      else kept.push(r);
+    });
+    var ctx = [];
+    if (kept.length) {
+      var t1 = kept[0].i;
+      [t1 - 1, t1 + 1].forEach(function (j) {
+        var nearEnd = j === t1 + 1 && F.inl[t1].length && F.D.passages[t1].t.lastIndexOf('&') > F.D.passages[t1].t.length * 0.6;
+        if (j >= 0 && j < F.N && F.D.passages[j].b === F.D.passages[t1].b && (F.D.passages[t1].t.length < 320 || nearEnd) && !kept.some(function (k) { return k.i === j; }) && kept.length + ctx.length < 6) ctx.push({ i: j, score: 0, ctx: true });
+      });
+    }
+    return { hits: kept.concat(ctx), core: core, expansions: expWords, relaxed: relaxed, topics: topics.map(function (t) { return t.id; }), retrieved: sc.length, rejected: rejected, books: books };
+  };
+
   function remote(q, worker) {
     var s0 = load(), c0 = conv(s0); if (!c0) return;
-    var hits = MIH.aiRetrieve(q).slice(0, 5); var sent = [];
-    hits.forEach(function (r) { var x = MIH.fiqhRaw && MIH.fiqhRaw(r.i); if (x) sent.push({ id: x.id, source: x.source, text: String(x.text).slice(0, 1400) }); });
-    if (!sent.length) return;
+    var R = MIH.fqSearch(q), sent = [], pgs = {};
+    R.hits.forEach(function (r) { var x = MIH.fiqhRaw && MIH.fiqhRaw(r.i); if (x) { sent.push({ id: x.id, source: x.source, text: String(x.text).slice(0, 1400), ctx: !!r.ctx }); pgs[x.id] = x.page; } });
+    var meta = { q: q.slice(0, 160), exp: R.expansions.slice(0, 24), topics: R.topics, retrieved: R.retrieved, rejected: R.rejected.map(function (x) { var y = MIH.fiqhRaw(x.i); return { id: y ? y.id : '?', src: y ? y.source : '', why: x.why }; }), relaxed: R.relaxed };
+    if (!sent.length) { var s1 = load(), c1 = conv(s1); if (c1) { c1.msgs.push({ r: 'a', g: { state: 'none', mad: madNames(q) }, t: NONE }); save(s1); paintThread(); } logAdd({ ts: Date.now(), q: q.slice(0, 120), meta: meta, sent: [], ok: [], rej: [], srv: 0, result: 'لم يُرسَل شيء: لا فقرة ذات صلة كافية، لذلك لا تحليل' }); return; }
     var msg = { r: 'a', g: { state: 'pending' }, t: '' };
     c0.msgs.push(msg); save(s0); paintThread();
     var finish = function (g) {
@@ -10899,14 +11038,14 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); })
       .then(function (x) {
         clearTimeout(to);
-        if (x.s === 429) logAdd({ ts: Date.now(), q: q.slice(0, 120), sent: sent.map(function (p) { return { id: p.id, src: p.source }; }), ok: [], rej: [], srv: 0, result: 'لم يُنفَّذ التحليل: بلغ الحد' });
+        if (x.s === 429) logAdd({ ts: Date.now(), q: q.slice(0, 120), meta: meta, sent: sent.map(function (p) { return { id: p.id, src: p.source, text: p.text.slice(0, 600) }; }), ok: [], rej: [], srv: 0, result: 'لم يُنفَّذ التحليل: بلغ الحد' });
         if (x.s === 429) return finish({ state: 'err', msg: 'مِحراب AI مشغول الآن أو بلغ حدّه اليومي. النتائج المحلية أعلاه تبقى متاحة.' });
         if (!x.j || !x.j.ok) return finish({ state: 'err', msg: 'تعذّر التحليل الآن. النتائج المحلية أعلاه تبقى متاحة.' });
         var v = MIH.aiCheckPoints(x.j.points, sent);
         var by = {}; sent.forEach(function (p) { by[p.id] = p.source; });
-        logAdd({ ts: Date.now(), q: q.slice(0, 120), sent: sent.map(function (p) { return { id: p.id, src: p.source }; }), ok: v.ok.map(function (p) { return { id: p.passage_id, quote: p.quote }; }), rej: v.rej, srv: x.j.dropped || 0, result: v.ok.length ? 'قُبلت ' + v.ok.length + ' نقطة' : 'لا مصدر موثق: ظهرت جملة عدم التوفر' });
-        if (!v.ok.length) return finish({ state: 'none' });
-        finish({ state: 'ok', dropped: v.dropped, points: v.ok.map(function (p) { return { claim: p.claim, quote: p.quote, passage_id: p.passage_id, source: by[p.passage_id] }; }) });
+        logAdd({ ts: Date.now(), q: q.slice(0, 120), meta: meta, sent: sent.map(function (p) { return { id: p.id, src: p.source, text: p.text.slice(0, 600) }; }), ok: v.ok.map(function (p) { return { id: p.passage_id, quote: p.quote }; }), rej: v.rej, srv: x.j.dropped || 0, result: v.ok.length ? 'قُبلت ' + v.ok.length + ' نقطة' : 'لا مصدر موثق: ظهرت جملة عدم التوفر' });
+        if (!v.ok.length) return finish({ state: 'none', mad: madNames(q) });
+        finish({ state: 'ok', dropped: v.dropped, mad: madNames(q), points: v.ok.map(function (p) { var rw = MIH.fiqhRaw(+String(p.passage_id).split('-')[1]) || {}; return { claim: p.claim, quote: p.quote, passage_id: p.passage_id, source: by[p.passage_id], book: rw.book, page: rw.page }; }) });
       })
       .catch(function () { clearTimeout(to); finish({ state: 'err', msg: navigator.onLine === false ? 'لا يوجد اتصال بالإنترنت. النتائج المحلية أعلاه تبقى متاحة.' : 'تعذّر التحليل الآن. النتائج المحلية أعلاه تبقى متاحة.' }); });
   }
@@ -10915,7 +11054,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   var busy = false, ctl = null;
 
   MIH.aiMount = function (view) {
-    if (view !== 'ai') return;
+    if (view !== 'ai' && view !== 'fiqh') return;
     var root = document.getElementById('ai-root');
     if (!root) return;
     var input = document.getElementById('ai-in');
@@ -10935,9 +11074,11 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       if (a === 'save') { saveWorker(); return; }
       if (a === 'test') { testWorker(); return; }
       if (a === 'send') { if (busy) { stopStream(); return; } send(); return; }
-      if (a === 'prompt') { var i = document.getElementById('ai-in'); if (i) { i.value = b.textContent; i.focus(); } return; }
+      if (a === 'prompt') { var i = document.getElementById('ai-in'); if (i && !busy) { i.value = b.textContent; send(); } return; }
+      if (a === 'share') { var bd2 = b.closest('.ai-m').querySelector('.ai-body'), tx = bd2 ? bd2.innerText : ''; if (navigator.share) { navigator.share({ text: tx + '\n\n— مِحرابي' }).catch(function () { }); } else { copyMsg(b); } return; }
       if (a === 'new') { newChat(); return; }
       if (a === 'hist') { toggleHist(); return; }
+      if (a === 'ctx') { var id = +String(b.getAttribute('data-id')).split('-')[1], rw = MIH.fiqhRaw(id); if (rw) { var cb = b.closest('.card'); var ex = cb.querySelector('.ai-full'); if (ex) { ex.remove(); } else { var dv = document.createElement('div'); dv.className = 'ai-full sub'; dv.style.cssText = 'margin-top:6px;border:1px solid #E3CCA9;border-radius:8px;padding:8px'; dv.textContent = rw.source + ': ' + rw.text; cb.appendChild(dv); } } return; }
       if (a === 'log') { showLog(); return; }
       if (a === 'log-del') { try { localStorage.removeItem(LOGKEY); } catch (x) { } showLog(); return; }
       if (a === 'log-off') { try { localStorage.setItem(LOGOFF, localStorage.getItem(LOGOFF) === '1' ? '0' : '1'); } catch (x) { } showLog(); return; }
@@ -10952,6 +11093,8 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       if (a === 'open') { openConv(b.getAttribute('data-id')); return; }
       if (a === 'del') { delConv(b.getAttribute('data-id')); return; }
     });
+    var ttl = document.getElementById('ai-title'), taps = 0, tt = 0;
+    if (ttl) ttl.addEventListener('click', function () { var n = Date.now(); taps = n - tt < 700 ? taps + 1 : 1; tt = n; if (taps >= 3) { taps = 0; showLog(); } });
     if (input) setTimeout(function () { try { input.focus(); } catch (e) { } }, 60);
     var pre = null; try { pre = sessionStorage.getItem('mih_ai_q'); sessionStorage.removeItem('mih_ai_q'); } catch (e) { }
     if (pre && input) { input.value = pre; setTimeout(send, 120); }
@@ -11072,7 +11215,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     var el = threadEl();
     if (!el) return;
     var msgs = (c && c.msgs) || [];
-    el.innerHTML = msgs.length ? msgs.map(msgHtml).join('') : emptyHtml();
+    el.innerHTML = msgs.length ? msgs.map(function (m, i) { return msgHtml(m, i, msgs); }).join('') : emptyHtml();
     el.scrollTop = el.scrollHeight;
     try { window.scrollTo(0, document.body.scrollHeight); } catch (e) { }
   }
@@ -11127,18 +11270,63 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     var hasBook = MIH.fiqhBookSearch && MIH.fiqhBookSearch(q).length;
     return (hasBook ? sp : 'هذا ليس فتوى.') + (hits.length ? ' ومن منهاج الطالبين: ' + String(MIH.fiqhPassageText(hits[0].i)).slice(0, 500) : '');
   }
+  function setBusy(v) {
+    busy = v; var sb = document.getElementById('ai-send');
+    if (sb) { sb.textContent = v ? '■ إيقاف' : t('aiSend'); sb.classList.toggle('stop', v); }
+  }
+  /* one chat for everything: stage 1 understands the message, the app retrieves privately, stage 2 answers only from verified passages */
   function ask(worker, isRegen) {
     var s = load(), c = conv(s); if (!c) return;
-    var q = '';
-    for (var i = c.msgs.length - 1; i >= 0; i--) { if (c.msgs[i].r === 'u') { q = c.msgs[i].t; break; } }
-    if (isRegen) { var l = c.msgs[c.msgs.length - 1]; if (l && l.r === 'a') c.msgs.pop(); }
-    c.msgs.push({ r: 'a', t: localSpeech(q), q: q });
-    save(s);
-    paintThread();
-    if (MIH.voice && MIH.state.aiTalk) MIH.voice.speakAnswer(localSpeech(q), true);
-    remote(q, s.worker);
+    var q = '', qi = -1;
+    for (var i = c.msgs.length - 1; i >= 0; i--) { if (c.msgs[i].r === 'u') { q = c.msgs[i].t; qi = i; break; } }
+    if (!q) return;
+    var hist = c.msgs.slice(0, qi).filter(function (m) { return !m.pending && m.t; }).slice(-6).map(function (m) { return { role: m.r === 'u' ? 'user' : 'assistant', content: m.t.slice(0, 500) }; });
+    c.msgs.push({ r: 'a', t: '', pending: true }); save(s); paintThread(); setBusy(true);
+    ctl = new AbortController(); var to = setTimeout(function () { try { ctl.abort(); } catch (e) { } }, 45000);
+    var base = (worker || RAG_URL).replace(/\/+$/, '');
+    var log = { ts: Date.now(), q: q.slice(0, 120), meta: { q: q.slice(0, 160), topics: [], exp: [], retrieved: 0, rejected: [] }, sent: [], ok: [], rej: [], result: '' };
+    function fin(text, fu) {
+      clearTimeout(to); ctl = null; setBusy(false);
+      var s2 = load(), c2 = conv(s2); if (!c2) return;
+      var m = c2.msgs[c2.msgs.length - 1]; if (!m || !m.pending) return;
+      m.pending = false; m.t = text; m.fu = fu || []; save(s2); paintThread();
+      if (MIH.voice && MIH.state.aiTalk) MIH.voice.speakAnswer(text, true);
+    }
+    function post(stage, extra, again) {
+      return postOnce(stage, extra).then(function (x) {
+        if (x.s >= 500 && !again) return new Promise(function (r) { setTimeout(r, 1200); }).then(function () { return post(stage, extra, true); });
+        return x;
+      });
+    }
+    function postOnce(stage, extra) {
+      return fetch(base + '/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: ctl.signal, body: JSON.stringify(Object.assign({ stage: stage, question: q.slice(0, 500), history: hist }, extra || {})) })
+        .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); });
+    }
+    function chk(x) { if (x.s === 429) throw { quota: 1 }; if (!x.j || !x.j.ok) throw { bad: 1 }; return x.j; }
+    post('plan').then(chk).then(function (pl) {
+      log.plan = { type: pl.type, search_query: pl.search_query };
+      if (pl.type !== 'fiqh') { log.result = 'محادثة غير فقهية: ' + pl.type; logAdd(log); return fin(pl.reply || NONE, pl.follow_ups); }
+      var sq = String(pl.search_query || '').split(/\s+/).slice(0, 9).join(' ');
+      var R = sq ? MIH.fqSearch(sq) : null;
+      if (!R || !R.hits.length) R = MIH.fqSearch(q);
+      var sent = [];
+      R.hits.forEach(function (r) { var x = MIH.fiqhRaw(r.i); if (x) sent.push({ id: x.id, source: x.source, text: String(x.text).slice(0, 1400), ctx: !!r.ctx }); });
+      log.meta = { q: q.slice(0, 160), exp: R.expansions.slice(0, 24), topics: R.topics, retrieved: R.retrieved, rejected: R.rejected.map(function (x) { var y = MIH.fiqhRaw(x.i); return { id: y ? y.id : '?', src: y ? y.source : '', why: x.why }; }), relaxed: R.relaxed };
+      log.sent = sent.map(function (p) { return { id: p.id, src: p.source, text: p.text.slice(0, 600) }; });
+      if (!sent.length) { log.result = 'لم يُرسَل شيء: لا فقرات ذات صلة'; logAdd(log); return fin(NONE + '. الأفضل أن تسأل عالمًا أو دار الإفتاء في هذه المسألة.', []); }
+      return post('answer', { passages: sent }).then(chk).then(function (an) {
+        var v = MIH.aiCheckPoints((an.evidence || []).map(function (e) { return { claim: 'x', passage_id: e.passage_id, quote: e.quote }; }), sent);
+        log.ok = v.ok.map(function (e) { return { id: e.passage_id, quote: e.quote }; }); log.rej = v.rej; log.answer = an.answer; log.srv = an.dropped;
+        if (an.insufficient || !v.ok.length || !an.answer) { log.result = 'مصادر غير كافية: لا إجابة'; logAdd(log); return fin(NONE + '. الأفضل أن تسأل عالمًا أو دار الإفتاء في هذه المسألة.', []); }
+        log.result = 'أُجيب بعد التحقق من ' + v.ok.length + ' اقتباس'; logAdd(log);
+        fin(an.answer, an.follow_ups);
+      });
+    }).catch(function (e) {
+      clearTimeout(to);
+      var msg = e && e.quota ? 'مِحراب AI مشغول الآن أو بلغ حدّه اليومي. جرّب بعد قليل.' : (e && e.name === 'AbortError') ? 'تم إيقاف الإجابة.' : navigator.onLine === false ? 'لا يوجد اتصال بالإنترنت الآن. أحتاج إنترنت لأجيبك.' : 'تعذّر الاتصال الآن. حاول مرة أخرى بعد قليل.';
+      log.result = 'خطأ: ' + msg; logAdd(log); fin(msg, []);
+    });
   }
-
 
   function readStream(res, onDelta) {
     var ct = (res.headers.get('content-type') || '');
@@ -13320,12 +13508,18 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     }).join('');
   }
   function bookOf(p) { var b = D.books[p.b]; return b ? b.h : 'مقدمة المؤلف'; }
-  function card(i, q) {
+  function grade(r, n) {
+    if (!r) return '';
+    if (r.ctx) return 'فقرة مجاورة للسياق';
+    return r.core >= n * 0.99 ? 'تطابق قوي: كل كلمات السؤال في الفقرة أو بابها' : 'تطابق جزئي: بعض كلمات السؤال';
+  }
+  function card(i, q, r) {
     var p = D.passages[i];
-    return '<div class="card fq-card" data-pass="' + i + '"><div class="fq-meta"><b>' + esc(bookOf(p)) + '</b> · ' + esc('منهاج الطالبين') + ' · ' + esc('ص ') + MIH.arNum(p.p) + '</div>' +
+    return '<div class="card fq-card" data-pass="' + i + '"><div class="fq-meta"><b>منهاج الطالبين وعمدة المفتين</b> · النووي (ت 676 هـ) · المذهب الشافعي<br>' + esc(bookOf(p)) + ' · المجلد: غير متوفر في النسخة الرقمية (مجلد واحد) · ص ' + MIH.arNum(p.p) + '</div>' +
+      (r ? '<div class="sub fq-grade" style="margin:4px 0"><b>درجة التحقق:</b> النص حرفي من النسخة الرقمية، مطابقته للفقرة ' + MIH.arNum(i) + ' مؤكدة · ' + esc(grade(r, st.nCore || 1)) + '</div>' : '') +
       '<div class="fq-text">' + hl(p.t, q) + '</div>' +
-      '<div class="rowflex" style="gap:8px;margin-top:8px"><button class="chip" data-action="fq-prev" data-i="' + i + '">' + esc('الفقرة السابقة') + '</button>' +
-      '<button class="chip" data-action="fq-next" data-i="' + i + '">' + esc('الفقرة التالية') + '</button></div></div>';
+      '<div class="rowflex" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="chip" data-action="fq-page" data-i="' + i + '">فتح الصفحة الأصلية ص ' + MIH.arNum(p.p) + '</button><button class="chip" data-action="fq-prev" data-i="' + i + '">' + esc('الفقرة السابقة') + '</button>' +
+      '<button class="chip" data-action="fq-next" data-i="' + i + '">' + esc('الفقرة التالية') + '</button><a class="chip" target="_blank" rel="noopener" href="https://github.com/OpenITI/0700AH">المصدر (OpenITI)</a></div></div>';
   }
   /* the same passage without the prev/next buttons, for the Mihrab AI answer */
   MIH.fiqhCardLite = function (i, q) { var p = D.passages[i]; return '<div class="card fq-card"><div class="fq-meta"><b>' + esc(bookOf(p)) + '</b> · منهاج الطالبين · ص ' + MIH.arNum(p.p) + '</div><div class="fq-text">' + hl(p.t, q) + '</div></div>'; };
@@ -13344,33 +13538,34 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       '<p class="sub">موسوعة تقارن أقوال المذاهب الأربعة. لا نخزّن نصها ولا نبحث فيها داخل التطبيق: الروابط تفتح ملفات PDF من موقع IslamHouse مباشرة وتحتاج اتصالًا بالإنترنت. وزارة الأوقاف والشؤون الإسلامية بالكويت، المصدر: <span dir="ltr">islamhouse.com/ar/books/191979</span></p>' +
       '<div class="rowflex" style="flex-wrap:wrap;gap:6px">' + links + '</div></details>';
   }
-  MIH.views.fiqh = function () {
+  MIH.views.fiqhOld = function () {
     var res = st.res;
     var body = '';
     if (res !== null) {
-      body = res.length ? (st.partial ? '<div class="card fq-partial sub" id="fq-partial">لا توجد فقرة فيها كل الكلمات. هذه فقرات فيها بعضها، وقد لا تجيب سؤالك.</div>' : '') + (MIH.fiqhRelated ? '<div class="card sub" id="fq-rel"><b>أبواب فيها هذه الكلمات:</b> ' + MIH.fiqhRelated(res).map(function (r) { return '<button type="button" class="chip" data-action="fq-chap" data-q="' + esc(r.h) + '">' + esc(r.h) + ' (' + MIH.arNum(r.n) + ')</button>'; }).join(' ') + '</div>' : '') + res.map(function (r) { return card(r.i, st.q); }).join('')
-        : '<div class="card fq-none" id="fq-none"><b>لم أجد فقرة مطابقة</b><div class="sub">لا يوجد في هذا النص فقرة تحوي هذه الكلمات. جرّب كلمات أخرى (مثل اسم الباب أو الحكم بلفظ الكتاب). لا أكتب جوابًا من عندي، فراجع عالمًا.</div></div>';
+      body = res.length ? (st.info ? '<div class="card sub" id="fq-info">' + st.info + '</div>' : '') + res.map(function (r) { return card(r.i, st.q, r); }).join('')
+        : '<div class="card fq-none" id="fq-none"><b>لم نعثر على نص فقهي موثق لهذه المسألة</b><div class="sub">لم تُعرض فقرات غير ذات صلة عمدًا. المصدر الوحيد المتاح هو «منهاج الطالبين» (شافعي). لا أكتب جوابًا من عندي ولا أنسب قولًا لمذهب بلا مصدر. راجع عالمًا.</div></div>';
     }
     if (res && res.length && st.q) body = (st.res && st.res.length && st.q ? '<div class="card"><button class="btn" data-action="fq-ai" data-q="' + esc(st.q) + '">حلّل مع مِحراب AI</button><div class="sub" style="margin-top:4px">يُعرض التحليل منفصلًا عن النص الأصلي، وكل نقطة فيه تقتبس فقرة من المنهاج.</div></div>' : '') + body;
-    return '<div class="view"><div class="section-head" style="margin-top:14px"><div><h1 class="h1">مِحراب AI: بحث فقهي</h1>' +
+    return '<div class="view" style="padding-bottom:110px"><div class="section-head" style="margin-top:14px"><div><h1 class="h1">مِحراب AI: بحث فقهي</h1>' +
       '<p class="sub">بحث نصي دقيق في «منهاج الطالبين» للنووي (فقه شافعي). يعرض الفقرة كما هي مع الباب والصفحة. لا يُصدر حكمًا ولا يلخّص.</p></div></div>' +
       '<div class="card fq-warn" role="note"><b>ليست فتوى.</b> هذا بحث في نص قديم غير مراجَع من عالم وقد يحوي أخطاء رقمنة. الفقرات تُعرض كما وردت في النص، وقد تحتاج سياقًا. راجع عالمًا في أي مسألة تخصك.</div>' +
       '<form class="card" id="fq-form" autocomplete="off" action="javascript:void(0)" onsubmit="return false"><div class="rowflex" style="gap:8px"><input id="fq-q" type="search" inputmode="search" enterkeyhint="search" placeholder="اكتب كلمات المسألة، مثل: نواقض الوضوء" value="' + esc(st.q) + '" style="flex:1;min-width:0">' +
       '<button class="btn" type="submit" data-action="fq-go">بحث</button></div></form>' +
-      (MIH.fiqhBookHtml ? '<div id="fq-book">' + MIH.fiqhBookHtml(st.q) + '</div>' : '') +
+      (MIH.fiqhBookHtml ? '<details class="card" style="margin-bottom:8px"><summary><b>فهرس كتاب الفقه الميسر (عناوين وأرقام صفحات فقط)</b></summary><div id="fq-book">' + MIH.fiqhBookHtml(st.q) + '</div></details>' : '') +
       '<div id="fq-out">' + body + '</div>' +
       kuwaitCard() +
       '<div class="card sub fq-src">المصدر: منهاج الطالبين وعمدة المفتين للنووي (ت 676 هـ)، نسخة رقمية من مبادرة OpenITI، <span dir="ltr">github.com/OpenITI/0700AH</span>. تذكر OpenITI أن نصوصها المؤرخة بسنة 1900 أو قبلها في الملك العام، وليس للمستودع ملف ترخيص رسمي. النص غير مدقَّق، وأُزيلت منه علامات الصفحات والفقرات والاقتباس التقنية فقط.</div></div>';
   };
   function run() {
     var el = document.getElementById('fq-q'); if (!el) return;
-    st.q = el.value; st.res = MIH.fiqhSearch(st.q); st.partial = false;
-    if (!st.res.length && MIH.fiqhSearch(st.q, true).length) { st.res = MIH.fiqhSearch(st.q, true); st.partial = true; }
+    st.q = el.value; st.partial = false; st.info = '';
+    if (MIH.fqSearch) { var R = MIH.fqSearch(st.q); st.res = R.hits; st.nCore = R.core.length; st.info = R.topics.length ? '' : ''; }
+    else { st.res = MIH.fiqhSearch(st.q); }
     st.empty = !norm(st.q);
     if (st.empty) st.res = null;
     var out = document.getElementById('fq-out');
     var bk = document.getElementById('fq-book'); if (bk && MIH.fiqhBookHtml) bk.innerHTML = MIH.fiqhBookHtml(st.q);
-    if (out) { var d = document.createElement('div'); d.innerHTML = MIH.views.fiqh(); var n = d.querySelector('#fq-out'); out.innerHTML = n ? n.innerHTML : ''; }
+    if (out) { var d = document.createElement('div'); d.innerHTML = MIH.views.fiqhOld(); var n = d.querySelector('#fq-out'); out.innerHTML = n ? n.innerHTML : ''; }
   }
   var tm = null;
   document.addEventListener('input', function (e) { if (e.target && e.target.id === 'fq-q') { clearTimeout(tm); tm = setTimeout(function () { var el = document.getElementById('fq-q'); if (el && el.value.trim().length >= 3) run(); }, 500); } });
@@ -13381,10 +13576,17 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     if (a === 'fq-go') { e.preventDefault(); run(); return; }
     if (a === 'fq-ai') { try { sessionStorage.setItem('mih_ai_q', b.getAttribute('data-q')); } catch (x) { } location.hash = '#/ai'; return; }
     if (a === 'fq-chap') { var el = document.getElementById('fq-q'); if (el) { el.value = b.getAttribute('data-q'); run(); } return; }
+    if (a === 'fq-page') {
+      var i0 = parseInt(b.getAttribute('data-i'), 10), pg = D.passages[i0], hold = b.closest('.fq-card'), ex = hold.querySelector('.fq-pg');
+      if (ex) { ex.remove(); return; }
+      var dv = document.createElement('div'); dv.className = 'fq-pg'; dv.style.cssText = 'margin-top:8px;border:1px solid #E3CCA9;background:#FFFBF0;border-radius:8px;padding:8px';
+      dv.innerHTML = '<div class="sub"><b>كل فقرات الصفحة ' + MIH.arNum(pg.p) + ' من ' + esc(bookOf(pg)) + ' كما في النص الرقمي</b></div>' + D.passages.map(function (x, k) { return x.p === pg.p ? '<div class="fq-text" style="margin-top:6px">' + (k === i0 ? '<mark>◂ الفقرة المعروضة</mark> ' : '') + esc(x.t) + '</div>' : ''; }).join('');
+      hold.appendChild(dv); return;
+    }
     var i = parseInt(b.getAttribute('data-i'), 10), j = a === 'fq-prev' ? i - 1 : i + 1;
     if (j < 0 || j >= D.passages.length) return;
     var holder = b.closest('.fq-card'); if (!holder) return;
-    holder.outerHTML = card(j, st.q);
+    holder.outerHTML = card(j, st.q, null);
   });
 })();
 
