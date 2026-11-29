@@ -3161,7 +3161,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
   /* the build the device is actually running, shown on About and Credits so a stale
      copy is easy to spot */
-  MIH.VERSION = 'v114';
+  MIH.VERSION = 'v115';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -12647,7 +12647,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     /* a mushaf page always opens from its top: the page header and the first ayah
        are what he is looking for when he turns back a page */
     if (view === 'mushaf') { try { window.scrollTo(0, 0); } catch (e) { } }
-    if (view === 'qibla') qiblaPaint();
+    if (view === 'qibla') { qiblaPaint(); qiblaAuto(); }
     else stopCompass();
     if (MIH.aiMount) MIH.aiMount(view);
     if (MIH.abMount) MIH.abMount();
@@ -13246,6 +13246,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   }
 
   /* ---------- qibla: the phone's compass + its position ---------- */
+  var qSensorMsg = '';
   var compassHandler = null, qHeading = null, qAcc = null, qNoEvents = null;
 
   function qSetHint(msg) {
@@ -13303,7 +13304,24 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       }
     }
   }
+  /* the Android app reads the rotation sensor natively (no permission needed, works in the WebView) */
+  MIH.compassNative = function (h, acc) {
+    qAcc = acc != null && acc < 2 ? 30 : null;   /* low sensor accuracy: ask to calibrate */
+    if (qHeading == null) qHeading = h;
+    else { var d = ((h - qHeading + 540) % 360) - 180; qHeading = (qHeading + d * 0.35 + 360) % 360; }
+    clearTimeout(qNoEvents);
+    qiblaPaint();
+  };
   function qiblaEnable() {
+    var NB = window.MihrabiNative;
+    if (NB && typeof NB.startCompass === 'function') {
+      if (NB.startCompass()) {
+        qSetHint(t('qiblaCalibrate8'));
+        clearTimeout(qNoEvents);
+        qNoEvents = setTimeout(function () { if (qHeading == null) qSetHint(t('qiblaNoEvents')); }, 3000);
+      } else { qSensorMsg = t('qiblaNoSensor'); qSetHint(qSensorMsg); }
+      return;
+    }
     var DOE = window.DeviceOrientationEvent;
     if (!DOE) { qSetHint(t('qiblaNoSensor')); return; }
     function attach() {
@@ -13343,18 +13361,33 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
         label: t('qiblaMyPos'), src: 'gps', acc: Math.round(p.coords.accuracy || 0)
       };
       render();
+      if (qSensorMsg && qHeading == null) qSetHint(qSensorMsg);
     }, function (err) {
       if (err && err.code === 1) { MIH.qiblaBlocked = true; render(); }
       qSetHint(err && err.code === 1 ? t('qiblaLocDenied') : t('qiblaLocFail'));
     }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
   }
+  /* opening the compass asks for the position and starts the compass straight away.
+     iOS only lets a sensor start from a tap, so there the button stays and says so. */
+  var qAuto = false;
+  function qiblaAuto() {
+    if (qAuto) return;
+    qAuto = true;
+    var needTap = !(window.MihrabiNative && typeof window.MihrabiNative.startCompass === 'function') && window.DeviceOrientationEvent && typeof window.DeviceOrientationEvent.requestPermission === 'function';
+    if (!needTap) qiblaEnable();
+    else qSetHint(t('qiblaAskAgain'));
+    if (!MIH.qiblaPos || MIH.qiblaPos.src !== 'gps') qiblaLocate();
+  }
   function stopCompass() {
+    qAuto = false; qHeading = null; qSensorMsg = '';
+    try { if (window.MihrabiNative && window.MihrabiNative.stopCompass) window.MihrabiNative.stopCompass(); } catch (e) { }
     clearTimeout(qNoEvents);
     if (!compassHandler) return;
     window.removeEventListener('deviceorientationabsolute', compassHandler, true);
     window.removeEventListener('deviceorientation', compassHandler, true);
     compassHandler = null;
   }
+  MIH.qiblaResume = function () { if (qAuto && !compassHandler) qiblaEnable(); };
   MIH.qiblaEnable = qiblaEnable;
   MIH.qiblaLocate = qiblaLocate;
 
