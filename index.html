@@ -3383,7 +3383,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
      copy is easy to spot */
   /* the app's name in one place: the splash reads it */
   MIH.BRAND = { ar: 'مِحرابي', en: 'MIHRABI', by: 'بواسطة أحمد سعد سالم' };
-  MIH.VERSION = 'v135';
+  MIH.VERSION = 'v136';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -8125,6 +8125,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     var letters = toks.filter(function (t) { return t.length === 1; });
     var LN = { الهمزة: 'ا', الالف: 'ا', الباء: 'ب', التاء: 'ت', الثاء: 'ث', الجيم: 'ج', الحاء: 'ح', الخاء: 'خ', الدال: 'د', الذال: 'ذ', الراء: 'ر', الزاي: 'ز', السين: 'س', الشين: 'ش', الصاد: 'ص', الضاد: 'ض', الطاء: 'ط', الظاء: 'ظ', العين: 'ع', الغين: 'غ', الفاء: 'ف', القاف: 'ق', الكاف: 'ك', اللام: 'ل', الميم: 'م', النون: 'ن', الهاء: 'ه', الواو: 'و', الياء: 'ي' };
     var nounCtx = /(نون|تنوين)/.test(n) && /ساكن|تنوين/.test(n);
+    var meemCtx = /ميم/.test(n) && /ساكن/.test(n) && !/(نون|تنوين)/.test(n);
     var nameLetters = toks.filter(function (t) { return LN[t] && t !== 'النون'; }).map(function (t) { return LN[t]; });
     var res = [];
     D().rules.forEach(function (r) {
@@ -8138,6 +8139,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       });
       if (nounCtx && /^N0/.test(r.id) && r.letters) nameLetters.forEach(function (l) { if (r.letters.map(norm).indexOf(l) >= 0) sc += 8; });
       if (nounCtx && nameLetters.length && !/^N0/.test(r.id)) sc -= 4;
+      if (meemCtx) { if (/^M0/.test(r.id)) { sc += 4; nameLetters.forEach(function (l) { if (r.letters && r.letters.map(norm).indexOf(l) >= 0) sc += 6; }); } else sc -= 3; }
       if (r.letters && /^(N|M|Q)/.test(r.id)) letters.forEach(function (l) {
         if (r.letters.map(norm).indexOf(l) >= 0) sc += 4;
       });
