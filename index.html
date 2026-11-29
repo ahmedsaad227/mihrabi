@@ -2682,7 +2682,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     showTranslation: true,
     translation: 'pickthall',
     adhan: { sound: 'makkah', on: true, per: {} },
-    cdNotif: false,
+    cdNotif: true,
     alertsBeta: { on: false, pre: 10, post: 0, vib: true, from: '', to: '' },
     onboarded: false,
     notes: {},
@@ -3131,7 +3131,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
   /* the build the device is actually running, shown on About and Credits so a stale
      copy is easy to spot */
-  MIH.VERSION = 'v110';
+  MIH.VERSION = 'v111';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -3494,10 +3494,11 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
 
   /* beta: reminders before/after prayer, vibration, do-not-disturb. Off by default; the Android app is the only place it can fire. */
   function countdownCard() {
+    if (MIH.cdMigrate) MIH.cdMigrate();
     return '<div class="section-head"><h2 class="h2">' + (MIH.isAr() ? 'إشعار الصلاة الجاية' : 'Next-prayer notification') + '</h2></div><div class="card" id="cd-card">' +
       '<div class="field"><span class="field-label">' + (MIH.isAr() ? 'إشعار ثابت بالصلاة الجاية والوقت المتبقي' : 'Keep a notification with the next prayer and time left') + '</span>' +
       '<label class="switch"><input type="checkbox" id="cd-on" data-action="cd-switch"' + (MIH.state.cdNotif ? ' checked' : '') + '><span></span></label></div>' +
-      '<p class="sub" style="margin:8px 4px 0">' + (MIH.isAr() ? 'يعمل في تطبيق أندرويد فقط، ويحتاج إذن الإشعارات. مغلق افتراضيًا ولم يُجرَّب على جهاز حقيقي بعد.' : 'Android app only; needs notification permission. Off by default and not yet tried on a real device.') + '</p></div>';
+      '<p class="sub" style="margin:8px 4px 0">' + (MIH.isAr() ? 'يعمل في تطبيق أندرويد فقط، ويحتاج إذن الإشعارات. مفعّل افتراضيًا (تقدر توقفه) ولم يُجرَّب على جهاز حقيقي بعد.' : 'Android app only; needs notification permission. On by default (you can turn it off) and not yet tried on a real device.') + '</p></div>';
   }
   function alertsBetaCard() {
     var ab = MIH.state.alertsBeta || {}, on = !!ab.on;
@@ -12622,7 +12623,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     if (a === 'lang-sel') { MIH.state.lang = el.value; saveAndRender(); }
     if (a === 'ab-switch') { var ab3 = MIH.state.alertsBeta = MIH.state.alertsBeta || {}; ab3.on = el.checked; MIH.save(); MIH.writePlan && MIH.writePlan(); render(); return; }
     if (a === 'ab-set') { var ab4 = MIH.state.alertsBeta = MIH.state.alertsBeta || {}; var kk = el.getAttribute('data-k'); ab4[kk] = (kk === 'pre' || kk === 'post') ? (parseInt(el.value, 10) || 0) : (kk === 'vib' ? !!el.checked : String(el.value || '')); MIH.save(); MIH.writePlan && MIH.writePlan(); return; }
-    if (a === 'cd-switch') { MIH.state.cdNotif = el.checked; MIH.save(); try { if (window.MihrabiNative && window.MihrabiNative.setCountdown) window.MihrabiNative.setCountdown(el.checked ? 1 : 0); } catch (e) {} return; }
+    if (a === 'cd-switch') { MIH.state.cdMig = true; MIH.state.cdNotif = el.checked; MIH.save(); try { if (window.MihrabiNative && window.MihrabiNative.setCountdown) window.MihrabiNative.setCountdown(el.checked ? 1 : 0); } catch (e) {} return; }
     if (a === 'adhan-on') { MIH.state.adhan.on = el.checked; MIH.save(); MIH.syncAdhanNative(); if (el.checked && !MIH.isNative) MIH.play(MIH.audioById(MIH.state.adhan.sound)); }
     if (a === 'set-translation') { MIH.state.translation = el.value; MIH.state.showTranslation = true; saveAndRender(); }
     if (a === 'city') {
@@ -13090,7 +13091,12 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     } catch (e) {}
   };
 
+  /* v111: the next-prayer notification became on-by-default (Ahmed said yes); a saved 'false' from the old default is lifted once */
+  MIH.cdMigrate = function () {
+    if (!MIH.state.cdMig) { MIH.state.cdMig = true; MIH.state.cdNotif = true; MIH.save(); }
+  };
   MIH.syncAdhanNative = function () {
+    MIH.cdMigrate();
     if (!MIH.isNative) return;
     var N = window.MihrabiNative;
     function fileOf(snd) {
