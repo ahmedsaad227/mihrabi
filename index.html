@@ -1999,6 +1999,12 @@ select option { background: var(--surface); color: var(--ink); }
 .mp-cn.bl{bottom:-3px;left:-3px;transform:scaleY(-1)}
 .mp-cn.br{bottom:-3px;right:-3px;transform:scale(-1,-1)}
 .mp-orn .mp-med{width:40px;height:40px;flex:0 0 40px}
+.adhan-row { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line, rgba(128,128,128,.2)); }
+.adhan-row:last-child { border-bottom: 0; }
+.adhan-row .row-main { width: 100%; flex: none; }
+.adhan-row .row-title, .adhan-row .row-sub { white-space: normal; overflow-wrap: anywhere; }
+.adhan-row .my-adhan-actions { width: 100%; justify-content: flex-start; flex: none; }
+.adhan-picker { width: 100%; }
 
 </style>
 </head>
@@ -3121,7 +3127,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
   /* the build the device is actually running, shown on About and Credits so a stale
      copy is easy to spot */
-  MIH.VERSION = 'v106';
+  MIH.VERSION = 'v107';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
