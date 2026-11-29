@@ -2923,6 +2923,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     translation: 'pickthall',
     adhan: { sound: 'makkah', on: true, per: {} },
     cdNotif: true,
+    announce: { on: false, min: 5, p: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true } },
     alertsBeta: { on: false, pre: 10, post: 0, vib: true, from: '', to: '' },
     onboarded: false,
     notes: {},
@@ -3375,7 +3376,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
      copy is easy to spot */
   /* the app's name in one place: the splash reads it */
   MIH.BRAND = { ar: 'مِحرابي', en: 'MIHRABI', by: 'بواسطة أحمد سعد سالم' };
-  MIH.VERSION = 'v125';
+  MIH.VERSION = 'v126';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -3744,6 +3745,15 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       '<label class="switch"><input type="checkbox" id="cd-on" data-action="cd-switch"' + (MIH.state.cdNotif ? ' checked' : '') + '><span></span></label></div>' +
       '<p class="sub" style="margin:8px 4px 0">' + (MIH.isAr() ? 'يعمل في تطبيق أندرويد فقط، ويحتاج إذن الإشعارات. مفعّل افتراضيًا (تقدر توقفه) ولم يُجرَّب على جهاز حقيقي بعد.' : 'Android app only; needs notification permission. On by default (you can turn it off) and not yet tried on a real device.') + '</p></div>';
   }
+  function announceCard() {
+    var an = MIH.state.announce || { on: false, min: 5, p: {} }, on = !!an.on;
+    var names = [['fajr', 'الفجر'], ['dhuhr', 'الظهر'], ['asr', 'العصر'], ['maghrib', 'المغرب'], ['isha', 'العشاء']];
+    return '<div class="section-head"><h2 class="h2">إعلان قرب الصلاة</h2></div><div class="card" id="ann-card">' +
+      '<div class="field"><span class="field-label">نطق «اقتربت صلاة…» قبل الأذان</span><label class="switch"><input type="checkbox" data-action="ann-switch"' + (on ? ' checked' : '') + '><span></span></label></div>' +
+      '<div class="field"><span class="field-label">قبل الأذان بـ</span><select data-action="ann-min"' + (on ? '' : ' disabled') + '>' + [3, 5, 10, 15].map(function (v) { return '<option value="' + v + '"' + ((an.min || 5) === v ? ' selected' : '') + '>' + v + ' د</option>'; }).join('') + '</select></div>' +
+      names.map(function (n) { return '<div class="field"><span class="field-label">' + n[1] + '</span><label class="switch"><input type="checkbox" data-action="ann-p" data-k="' + n[0] + '"' + (!an.p || an.p[n[0]] !== false ? ' checked' : '') + (on ? '' : ' disabled') + '><span></span></label></div>'; }).join('') +
+      '<p class="sub" style="margin:8px 4px 0">إشعار قبل الأذان ينطق الجملة بصوت الهاتف نفسه (محرّك النطق في أندرويد). يعمل في تطبيق أندرويد فقط. لم يُجرَّب على جهاز حقيقي بعد، ويحتاج وجود صوت عربي في محرك النطق بالهاتف، وإلا يظهر الإشعار بدون نطق.</p></div>';
+  }
   function alertsBetaCard() {
     var ab = MIH.state.alertsBeta || {}, on = !!ab.on;
     function sel(k, vals, unit) {
@@ -3838,7 +3848,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
           '<label class="switch"><input type="checkbox" data-action="notif" data-key="wird"' + (MIH.state.notif.wird ? ' checked' : '') + '><span></span></label></div>' +
       '</div>' +
       '<div class="note mt-16"><svg><use href="#i-bell"/></svg><span>' + esc(t('notifNote')) + '</span></div>' +
-      countdownCard() + alertsBetaCard() +
+      countdownCard() + announceCard() + alertsBetaCard() +
       '<div class="section-head"><h2 class="h2">' + esc(t('adhanTitle')) + '</h2>' +
         '<button class="btn btn-sm btn-ghost" data-action="nav" data-to="#/audio">' + esc(t('audioLibrary')) + '</button></div>' +
       '<div class="card">' +
@@ -7693,6 +7703,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     return el && el.closest ? el.closest('.mp-aya') : null;
   }
   document.addEventListener('click', function (e) {
+    if (MIH._abOn) return; /* a tap during auto-browse only pauses it */
     var body = e.target.closest ? e.target.closest('.mp-body') : null;
     if (!body || (e.target.closest && e.target.closest('[data-action]'))) return;
     var span = ayahUnderPoint(e.clientX, e.clientY);
@@ -13935,6 +13946,9 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     if (a === 'adhan-per-sound') { MIH.adhanSetPerSound(el.getAttribute('data-p'), el.value); }
     if (a === 'lang-sel') { MIH.state.lang = el.value; saveAndRender(); }
     if (a === 'ab-switch') { var ab3 = MIH.state.alertsBeta = MIH.state.alertsBeta || {}; ab3.on = el.checked; MIH.save(); MIH.writePlan && MIH.writePlan(); render(); return; }
+    if (a === 'ann-switch') { var an1 = MIH.state.announce = MIH.state.announce || { on: false, min: 5, p: {} }; an1.on = el.checked; MIH.save(); Array.prototype.forEach.call(document.querySelectorAll('#ann-card select, #ann-card [data-action=ann-p]'), function (x) { x.disabled = !an1.on; }); MIH.writePlan && MIH.writePlan(); return; }
+    if (a === 'ann-p') { var an2 = MIH.state.announce = MIH.state.announce || { on: false, min: 5, p: {} }; an2.p = an2.p || {}; an2.p[el.getAttribute('data-k')] = !!el.checked; MIH.save(); MIH.writePlan && MIH.writePlan(); return; }
+    if (a === 'ann-min') { var an3 = MIH.state.announce = MIH.state.announce || { on: false, min: 5, p: {} }; an3.min = parseInt(el.value, 10) || 5; MIH.save(); MIH.writePlan && MIH.writePlan(); return; }
     if (a === 'ab-set') { var ab4 = MIH.state.alertsBeta = MIH.state.alertsBeta || {}; var kk = el.getAttribute('data-k'); ab4[kk] = (kk === 'pre' || kk === 'post') ? (parseInt(el.value, 10) || 0) : (kk === 'vib' ? !!el.checked : String(el.value || '')); MIH.save(); MIH.writePlan && MIH.writePlan(); return; }
     if (a === 'cd-switch') { MIH.state.cdMig = true; MIH.state.cdNotif = el.checked; MIH.save(); try { if (window.MihrabiNative && window.MihrabiNative.setCountdown) window.MihrabiNative.setCountdown(el.checked ? 1 : 0); } catch (e) {} return; }
     if (a === 'adhan-on') { MIH.state.adhan.on = el.checked; MIH.save(); MIH.syncAdhanNative(); if (el.checked && !MIH.isNative) MIH.play(MIH.audioById(MIH.state.adhan.sound)); }
@@ -14404,6 +14418,8 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
         var naive = Date.UTC(d.y, d.m - 1, d.d, hh, mm);
         var at = naive - MIH.tzOffsetHours(new Date(naive), MIH.state.city.tz) * 3600000;
         out.push({ date: d.y + '-' + d.m + '-' + d.d, key: k, label: t(k), timeLabel: MIH.fmt(tm[k]), at: at });
+        var an = MIH.state.announce; /* spoken "اقتربت صلاة" a few minutes before; the native side speaks it with the phone's own voice */
+        if (an && an.on && k !== 'sunrise' && (!an.p || an.p[k] !== false)) out.push({ date: d.y + '-' + d.m + '-' + d.d, key: 'say_' + k, label: t(k), timeLabel: MIH.fmt(tm[k]), at: at - (an.min || 5) * 60000 });
         var ab = MIH.state.alertsBeta; /* beta: only when the switch is on, so the normal plan is unchanged otherwise */
         if (ab && ab.on) {
           if (ab.pre > 0) out.push({ date: d.y + '-' + d.m + '-' + d.d, key: 'pre_' + k, label: t(k), timeLabel: MIH.fmt(tm[k]), at: at - ab.pre * 60000 });
@@ -14432,7 +14448,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     if (!('caches' in window) || location.protocol === 'file:') return;
     try {
       caches.open('mihrabi-plan').then(function (c) {
-        return c.put('/plan.json', new Response(JSON.stringify({ times: times.slice(0, 10), city: MIH.state.city.en, updated: Date.now() })));
+        return c.put('/plan.json', new Response(JSON.stringify({ times: times.filter(function (p) { return !/^say_/.test(p.key); }).slice(0, 10), city: MIH.state.city.en, updated: Date.now() })));
       }).catch(function () {});
     } catch (e) {}
   };
@@ -14467,6 +14483,14 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   applyTheme();
   applyLang();
   if (!window.location.hash) window.location.hash = '#/home';
+  /* every launch starts on Home, not wherever the last visit ended (a shared #/share link and automated tests are left alone) */
+  try {
+    if (!navigator.webdriver && !sessionStorage.getItem('mih.launched')) {
+      sessionStorage.setItem('mih.launched', '1');
+      var lh = window.location.hash || '';
+      if (lh && !/^#\/(home|share)/.test(lh)) window.location.replace('#/home');
+    }
+  } catch (e) { }
   render();
 
   initBgSync();
