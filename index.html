@@ -2923,7 +2923,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     fontStep: 0,
     showTranslation: true,
     translation: 'pickthall',
-    adhan: { sound: 'makkah', on: true, per: {} },
+    adhan: { sound: 'haramvoice', on: true, per: {} },
     cdNotif: true,
     announce: { on: false, min: 5, p: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true } },
     alertsBeta: { on: false, pre: 10, post: 0, vib: true, from: '', to: '' },
@@ -2954,9 +2954,14 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     if (!raw) return clone(DEFAULTS);
     try {
       var st = merge(DEFAULTS, JSON.parse(raw));
-      /* the default adhan is now the Masjid al-Haram recording; a device still on the old
-         default (and that never picked one) moves over, a deliberate choice is kept */
-      if (st.adhan && st.adhan.sound === 'aqib' && !st.adhan.chosen) st.adhan.sound = 'makkah';
+      /* only the four supplied adhans remain: any other saved choice (an old built-in one, or one
+         that no longer exists) falls back to the Al-Haram recording, for the general pick and each prayer */
+      var okIds = { haramvoice: 1, qatami: 1, sobhi: 1, tarek: 1 };
+      function okSnd(v) { return typeof v === 'string' && (okIds[v] || v.indexOf('my:') === 0); }
+      if (st.adhan) {
+        if (!okSnd(st.adhan.sound)) st.adhan.sound = 'haramvoice';
+        if (st.adhan.perSound) Object.keys(st.adhan.perSound).forEach(function (k) { if (!okSnd(st.adhan.perSound[k])) delete st.adhan.perSound[k]; });
+      }
       return st;
     } catch (e) { return clone(DEFAULTS); }
   };
@@ -3378,7 +3383,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
      copy is easy to spot */
   /* the app's name in one place: the splash reads it */
   MIH.BRAND = { ar: 'مِحرابي', en: 'MIHRABI', by: 'بواسطة أحمد سعد سالم' };
-  MIH.VERSION = 'v133';
+  MIH.VERSION = 'v134';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -3449,20 +3454,6 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   MIH.go = function (hash) { window.location.hash = hash; };
   /* ---------- media library (all openly licensed) ---------- */
   MIH.audio = [
-    { id: 'aqib', file: 'audio/adhan-aqib.mp3', kind: 'adhan', titleAr: 'أذان كامل', titleEn: 'Full adhan',
-      who: 'Aaqib Azeez', license: 'CC BY-SA 4.0', url: 'https://commons.wikimedia.org/wiki/File:The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3', secs: 87 },
-    { id: 'wiki', file: 'audio/adhan-wiki.mp3', kind: 'adhan', titleAr: 'أذان قصير', titleEn: 'Short adhan',
-      who: 'Jarih (volume raised)', license: 'CC BY-SA 3.0', url: 'https://commons.wikimedia.org/wiki/File:Adhan_wiki.oga', secs: 27 },
-    { id: 'makkah', file: 'audio/adhan-makkah.mp3', kind: 'adhan', titleAr: 'أذان الحرم المكي', titleEn: 'Makkah, Masjid al-Haram',
-      who: 'Seyfula Islam', license: 'CC BY 3.0', url: 'https://commons.wikimedia.org/wiki/File:Adhan,_Great_Mosque_of_Mecca_-_Jan_21,_2013.webm', secs: 197 },
-    { id: 'madinah', file: 'audio/adhan-madinah.mp3', kind: 'adhan', titleAr: 'أذان المسجد النبوي', titleEn: 'Madinah, the Prophet\'s Mosque',
-      who: 'ejaz215 (Freesound 33937)', license: 'CC BY 3.0', url: 'https://commons.wikimedia.org/wiki/File:33937_ejaz215_call-to-prayer-from-the-prophet-s-mo.ogg', secs: 187 },
-    { id: 'cc0', file: 'audio/adhan-cc0.mp3', kind: 'adhan', titleAr: 'أذان (ملكية عامة)', titleEn: 'Adhan (public domain)',
-      who: 'Adam-synagda', license: 'CC0 1.0', url: 'https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg', secs: 154 },
-    { id: 'istanbul', file: 'audio/adhan-istanbul.mp3', kind: 'adhan', titleAr: 'أذان إسطنبول (مؤذن غير معروف)', titleEn: 'Istanbul (unnamed muezzin)',
-      who: 'Viceskeeni2 (volume raised)', license: 'CC0 1.0', url: 'https://commons.wikimedia.org/wiki/File:Adhan_in_Istanbul.webm', secs: 50 },
-    { id: 'harammaghrib', file: 'audio/adhan-haram-maghrib.mp3', kind: 'adhan', titleAr: 'مغرب الحرم المكي (مؤذن غير معروف)', titleEn: 'Maghrib at Masjid al-Haram (unnamed muezzin)',
-      who: '3omar Faruq (volume raised)', license: 'CC BY 3.0', url: 'https://commons.wikimedia.org/wiki/File:Maghrib_Adhan_at_the_Masjid_al_Haram,_Mecca_-_25_Feb,_2012.webm', secs: 301 },
     { id: 'haramvoice', file: 'audio/adhan-alharam-makki.mp3', kind: 'adhan', titleAr: 'صوت الحرم المكي', titleEn: 'Voice of Al-Haram Al-Makki',
       who: 'Al-Haram Al-Makki', license: 'Supplied by the app owner, rights per his word', url: '', secs: 211 },
     { id: 'qatami', file: 'audio/adhan-nasser-alqatami.mp3', kind: 'adhan', titleAr: 'أذان ناصر القطامي', titleEn: 'Nasser Al-Qatami',
@@ -8986,7 +8977,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
 
   /* ---------- background voice reminder: APK only ---------- */
   /* the audio files that ship inside the app, so nothing has to be downloaded */
-  var SOUNDS = [['surah-qadr.mp3', 'rmSndQadr'], ['surah-ala.mp3', 'rmSndAla'], ['adhan-madinah.mp3', 'rmSndAdhan']];
+  var SOUNDS = [['surah-qadr.mp3', 'rmSndQadr'], ['surah-ala.mp3', 'rmSndAla'], ['adhan-alharam-makki.mp3', 'rmSndAdhan']];
 
   function native() { return (typeof window.MihrabiNative !== 'undefined') ? window.MihrabiNative : null; }
   function voice() {
@@ -14910,9 +14901,9 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       return trk ? trk.file.split('/').pop() : '';
     }
     try { if (N.setCountdown) N.setCountdown(MIH.state.cdNotif ? 1 : 0); } catch (e) {}
-    var def = fileOf(MIH.state.adhan.sound) || 'adhan-makkah.mp3';
+    var def = fileOf(MIH.state.adhan.sound) || 'adhan-alharam-makki.mp3';
     try { if (MIH.adhanVolSync) MIH.adhanVolSync(); } catch (e) {}
-    try { N.setAdhan(MIH.state.adhan.on ? 1 : 0, def.indexOf('own:') === 0 ? 'adhan-makkah.mp3' : def); } catch (e) {}
+    try { N.setAdhan(MIH.state.adhan.on ? 1 : 0, def.indexOf('own:') === 0 ? 'adhan-alharam-makki.mp3' : def); } catch (e) {}
     /* per prayer: key=mode:file;  (file empty = the general one) */
     try {
       if (N.setAdhanPer) N.setAdhanPer(MIH.PRAYER_KEYS.map(function (k) {
