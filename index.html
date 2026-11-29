@@ -3387,7 +3387,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
      copy is easy to spot */
   /* the app's name in one place: the splash reads it */
   MIH.BRAND = { ar: 'مِحرابي', en: 'MIHRABI', by: 'بواسطة أحمد سعد سالم' };
-  MIH.VERSION = 'v140';
+  MIH.VERSION = 'v141';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -10865,9 +10865,24 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       }).join('') + (g.dropped ? '<div class="sub">حُذفت ' + g.dropped + ' نقطة لم يمكن التحقق منها في النص.</div>' : '');
     return h + '</div></div><div class="ai-acts"><button class="ai-act" data-ai="speak" title="استمع">🔊</button><button class="ai-act" data-ai="copy" title="نسخ">⧉</button></div></div>';
   }
+  /* question words ("ما", "هل", "كيف"...) never occur in the book text and make the word search fail: try the full question, then
+     the question without them, then without one word at a time, then the partial-word search */
+  var STOP = 'ما ماذا هل كيف لماذا متى اين أين من في عن على الى إلى هو هي هذا هذه ذلك التي الذي يجوز مقدار اذكر اشرح بين لي لو اذا إذا'.split(' ');
+  MIH.aiRetrieve = function (q) {
+    var S = function (x, rel) { return MIH.fiqhSearch ? MIH.fiqhSearch(x, rel) : []; };
+    var h = S(q); if (h.length) return h;
+    var toks = String(q).replace(/[؟?!،,.]/g, ' ').split(/\s+/).filter(Boolean);
+    var core = toks.filter(function (w) { return STOP.indexOf(w) < 0; });
+    var tries = [];
+    if (core.length && core.length < toks.length) tries.push(core.join(' '));
+    for (var i = 0; core.length > 2 && i < core.length; i++) tries.push(core.filter(function (_, j) { return j !== i; }).join(' '));
+    for (var k = 0; k < tries.length; k++) { h = S(tries[k]); if (h.length) return h; }
+    var base = core.length ? core.join(' ') : q;
+    return S(base, true);
+  };
   function remote(q, worker) {
     var s0 = load(), c0 = conv(s0); if (!c0) return;
-    var hits = MIH.fiqhSearch ? MIH.fiqhSearch(q) : []; if (!hits.length && MIH.fiqhSearch) hits = MIH.fiqhSearch(q, true); hits = hits.slice(0, 5); var sent = [];
+    var hits = MIH.aiRetrieve(q).slice(0, 5); var sent = [];
     hits.forEach(function (r) { var x = MIH.fiqhRaw && MIH.fiqhRaw(r.i); if (x) sent.push({ id: x.id, source: x.source, text: String(x.text).slice(0, 1400) }); });
     if (!sent.length) return;
     var msg = { r: 'a', g: { state: 'pending' }, t: '' };
