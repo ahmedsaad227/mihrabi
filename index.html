@@ -3378,7 +3378,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
      copy is easy to spot */
   /* the app's name in one place: the splash reads it */
   MIH.BRAND = { ar: 'مِحرابي', en: 'MIHRABI', by: 'بواسطة أحمد سعد سالم' };
-  MIH.VERSION = 'v131';
+  MIH.VERSION = 'v132';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -3688,7 +3688,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
         '<button class="quick-btn" data-action="nav" data-to="#/tasbih"><svg><use href="#i-beads"/></svg><span>' + esc(t('quickTasbih')) + '</span></button>' +
         '<button class="quick-btn" data-action="nav" data-to="#/tracker"><svg><use href="#i-check"/></svg><span>' + esc(t('trkTitle')) + '</span></button>' +
         '<button class="quick-btn" data-action="nav" data-to="#/qada"><svg><use href="#i-ribbon"/></svg><span>' + esc(t('qadaTitle')) + '</span></button>' +
-        '<button class="quick-btn" data-action="nav" data-to="#/mushaf/' + (MIH.state.lastRead && MIH.state.lastRead.at ? MIH.pageForAyah(MIH.state.lastRead.s, MIH.state.lastRead.a) : 1) + '"><svg><use href="#i-book"/></svg><span>' + esc(t('lrShort')) + '</span></button>' +
+        '<button class="quick-btn" data-action="nav" data-to="#/tajweed"><svg><use href="#i-book"/></svg><span>' + esc(MIH.isAr() ? 'التجويد' : 'Tajweed') + '</span></button>' +
         '<button class="quick-btn" data-action="home-jump" data-to="zikr-home-card"><svg><use href="#i-bell"/></svg><span>' + esc(t('zikrShort')) + '</span></button>' +
       '</div>' +
 
@@ -4146,6 +4146,10 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
         '<div class="sub" style="margin-top:2px">' + esc(MIH.isAr() ? MIH.quran.s[lr.s - 1][2] : MIH.quran.s[lr.s - 1][2]) + '</div>' +
         '<button class="btn btn-gold mt-16" data-action="nav" data-to="#/quran/' + lr.s + '/' + lr.a + '">' + esc(t('wirdContinue')) + '</button>' +
       '</div>' +
+
+      '<div class="card" style="padding:6px 16px;margin-top:12px"><button class="row" data-action="nav" data-to="#/mushaf/' + (lr && lr.at ? MIH.pageForAyah(lr.s, lr.a) : 1) + '">' +
+        '<span class="row-main"><span class="row-title">' + esc(t('mushafPages')) + '</span><span class="row-sub">' + esc(t('mushafPagesSub')) + '</span></span>' +
+        '<svg class="chev"><use href="#i-chev"/></svg></button></div>' +
 
       '<div class="mt-16" style="position:relative">' +
         '<input type="search" aria-label="' + esc(t('searchQuran')) + '" placeholder="' + esc(t('searchQuran')) + '" value="' + esc(q) + '" data-action="quran-search">' +
@@ -5785,7 +5789,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
           '<div class="seg"><button data-action="time24" data-v="0" aria-pressed="' + (!MIH.state.time24) + '">' + esc(t('h12')) + '</button>' +
           '<button data-action="time24" data-v="1" aria-pressed="' + (MIH.state.time24) + '">' + esc(t('h24')) + '</button></div></div>' +
       '</div>' +
-      '<div class="section-head"><h2 class="h2">' + esc(t('adhanTitle')) + '</h2></div>' +
+      '<div class="section-head" id="adhan-settings"><h2 class="h2">' + esc(t('adhanTitle')) + '</h2></div>' +
       '<div class="card">' +
         '<div class="field" style="display:block"><span class="field-label">' + esc(t('adhanPick')) + '</span>' + MIH.adhanPicker() + '</div>' +
         '<div class="field"><span class="field-label">' + esc(t('adhanOn')) + '</span>' +
@@ -13553,17 +13557,19 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     ai: '<path d="M16 4l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="' + I + '"/><circle cx="25" cy="7" r="2.200" fill="' + G + '"/><circle cx="7" cy="25" r="1.800" fill="' + G + '"/>',
     qada: '<path d="M10 4h12v14l-6 -3-6 3z" fill="' + I + '"/><circle cx="16" cy="22" r="5" fill="' + G + '"/><path d="M13.500 22l2 2 3-4" fill="none" stroke="' + D + '" stroke-width="1.800" stroke-linecap="round"/>',
     tracker: '<circle cx="16" cy="16" r="11" fill="' + I + '"/><circle cx="16" cy="16" r="7" fill="none" stroke="' + Gd + '" stroke-width="2.600" stroke-dasharray="30 14" stroke-linecap="round"/><path d="M16 11v5l3 2" fill="none" stroke="' + D + '" stroke-width="1.800" stroke-linecap="round"/>',
+    tajweed: '<path d="M5 8c4-2 8-2 11 1v17c-3-3-7-3-11-1z" fill="' + I + '"/><path d="M27 8c-4-2-8-2-11 1v17c3-3 7-3 11-1z" fill="' + G + '"/><path d="M9 13h4M19 13h4" stroke="' + D + '" stroke-width="1.500" stroke-linecap="round"/>',
+    muezzin: '<rect x="13" y="10" width="6" height="18" fill="' + I + '"/><path d="M13 10l3-6 3 6z" fill="' + G + '"/><rect x="11" y="16" width="10" height="2.500" fill="' + Gd + '"/><path d="M6 12c-1.500 2-1.500 5 0 7M26 12c1.500 2 1.500 5 0 7" fill="none" stroke="' + G + '" stroke-width="1.800" stroke-linecap="round"/>',
     bell: '<path d="M16 5a7 7 0 0 0-7 7v5l-2 4h18l-2-4v-5a7 7 0 0 0-7-7z" fill="' + I + '"/><path d="M13 24a3 3 0 0 0 6 0z" fill="' + G + '"/>'
   };
   var BG = ['#14513C', '#B8912F', '#0F3D2E', '#1B6449', '#A67C1E', '#0B2E23'];
   function tile(i, key, to, ar, en, action) {
     var bg = BG[i % BG.length];
-    return '<button class="quick-btn tile" style="--i:' + i + '" ' + (action ? 'data-action="home-jump" data-to="zikr-home-card"' : 'data-action="nav" data-to="' + to + '"') + '>' +
+    return '<button class="quick-btn tile" style="--i:' + i + '" ' + (action === 2 ? 'data-action="nav-jump" data-to="#/settings" data-jump="adhan-settings"' : action ? 'data-action="home-jump" data-to="zikr-home-card"' : 'data-action="nav" data-to="' + to + '"') + '>' +
       '<span class="tile-disc" style="background:' + bg + '"><svg viewBox="0 0 32 32" aria-hidden="true">' + glyph[key] + '</svg></span><span>' + (MIH.isAr() ? ar : en) + '</span></button>';
   }
   function grid() {
     var lr = MIH.state.lastRead && MIH.state.lastRead.at ? MIH.pageForAyah(MIH.state.lastRead.s, MIH.state.lastRead.a) : 1;
-    var T = [['quran', '#/quran', 'القرآن', 'Quran'], ['mushaf', '#/mushaf/' + lr, MIH.state.lastRead && MIH.state.lastRead.at ? 'كمّل القراءة' : 'المصحف', MIH.state.lastRead && MIH.state.lastRead.at ? 'Continue' : 'Mushaf'], ['azkar', '#/azkar', 'الأذكار', 'Adhkar'], ['tasbih', '#/tasbih', 'السبحة', 'Tasbih'],
+    var T = [['quran', '#/quran', 'القرآن', 'Quran'], ['muezzin', '#/settings', 'المؤذّن', 'Muezzin', 2], ['tajweed', '#/tajweed', 'التجويد', 'Tajweed'], ['azkar', '#/azkar', 'الأذكار', 'Adhkar'], ['tasbih', '#/tasbih', 'السبحة', 'Tasbih'],
       ['qibla', '#/qibla', 'القبلة', 'Qibla'], ['dua', '#/dua', 'الدعاء', 'Dua'], ['khatma', '#/khatma', 'الختمة', 'Khatma'], ['zakat', '#/zakat', 'الزكاة', 'Zakat'],
       ['hifz', '#/hifz', 'الحفظ', 'Hifz'], ['calendar', '#/calendar', 'التقويم', 'Calendar'], ['deeds', '#/deeds', 'عمل اليوم', 'Daily deeds'], ['sadaqat', '#/sadaqat', 'الصدقات', 'Charity'],
       ['imsakiyya', '#/imsakiyya', 'إمساكية رمضان', 'Ramadan'], ['progress', '#/progress', 'تقدّمي', 'Progress'], ['fiqh', '#/fiqh', 'بحث فقهي', 'Fiqh search'], ['mawarith', '#/mawarith', 'المواريث', 'Inheritance'],
@@ -14872,6 +14878,15 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
         MIH.writePlan();
         /* look for a new build now and again, and say so when one is waiting */
         try { reg.update(); } catch (e) { }
+        /* second opinion that does not depend on the worker: ask the server which version is live; if it is newer than this page, say so */
+        setTimeout(function () {
+          try {
+            fetch('sw.js', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
+              var m = /CACHE = 'mihrabi-(v\d+)'/.exec(t);
+              if (m && MIH.VERSION && m[1] !== MIH.VERSION && Number(m[1].slice(1)) > Number(String(MIH.VERSION).slice(1))) { try { reg.update(); } catch (e) { } MIH.showUpdateBar(); }
+            }).catch(function () { });
+          } catch (e) { }
+        }, 5000);
         setInterval(function () { try { reg.update(); } catch (e) { } }, 30 * 60 * 1000);
         reg.addEventListener('updatefound', function () {
           var nw = reg.installing;
