@@ -2039,6 +2039,25 @@ select option { background: var(--surface); color: var(--ink); }
 .tsm-msg{color:#B03434;text-align:center}
 @media (prefers-reduced-motion:reduce){.tsm-w.ok,.tsm-w.wrong,.tsm-w.missed,.tsm-mic.on{animation:none}}
 
+/* plan */
+.pl-head{display:flex;gap:16px;align-items:center}
+.pl-ring{width:96px;height:96px;flex:none}
+.pl-pct{font-size:30px;font-weight:700}
+.pl-seg{display:flex;gap:6px;margin-bottom:12px}
+.pl-seg button{flex:1;border:1px solid rgba(15,61,46,.2);background:var(--surface);color:inherit;border-radius:12px;padding:10px;font:inherit;cursor:pointer}
+.pl-seg button.on{background:var(--green-700,#14513C);color:#fff;border-color:transparent}
+.pl-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.pl-chip{border:1px solid var(--gold-600);background:transparent;color:inherit;border-radius:99px;min-width:48px;padding:8px 12px;font:inherit;cursor:pointer}
+.pl-chip.on{background:var(--gold-600);color:#fff}
+.pl-range{font-size:18px;margin:8px 0;line-height:1.7}
+.pl-today-bar{height:8px;border-radius:99px;background:rgba(15,61,46,.12);overflow:hidden}
+.pl-today-bar span{display:block;height:100%;background:var(--green-700,#14513C);transition:width .3s}
+.pl-actions{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.pl-bars{display:flex;gap:5px;align-items:flex-end;height:44px}
+.pl-bar{width:12px;height:44px;border-radius:4px;background:rgba(15,61,46,.1);display:flex;align-items:flex-end;overflow:hidden}
+.pl-bar i{display:block;width:100%;background:var(--gold-600)}
+.pl-bar.met i{background:var(--green-700,#14513C)}
+
 </style>
 </head>
 <body>
@@ -3161,7 +3180,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
   /* the build the device is actually running, shown on About and Credits so a stale
      copy is easy to spot */
-  MIH.VERSION = 'v115';
+  MIH.VERSION = 'v116';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -5119,6 +5138,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
         ['#/tasmee', 'i-check', MIH.isAr() ? 'التسميع' : 'Tasmee\u02BF (recite from memory)'],
         ['#/quran', 'i-quran', t('quran')],
         ['#/notes', 'i-note', MIH.tx('mpNotesTitle')],
+        ['#/plan', 'i-bookmark', MIH.isAr() ? 'خطة الختمة والورد' : 'Khatma & wird plan'],
         ['#/khatma', 'i-bookmark', t('khatmaTitle')],
         ['#/hifz', 'i-check', t('hifzTitle')],
         ['#/daily', 'i-star', MIH.tx('mxDaily')],
@@ -11138,6 +11158,192 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   if (MIH.voice && !MIH.voice.stop) MIH.voice.stop = function () {};
 })();
 
+/* plans.js */
+/* MIHRABI — خطة الختمة والورد: a Quran reading plan that works out each day's share from the app's own
+   Quran data (6236 ayahs, 604 mushaf pages). Two kinds: finish the Quran in N days, or read a fixed
+   number of ayahs a day. It tracks where you are, shows if you are ahead or behind and recomputes the
+   daily share, marks the day done, counts finished khatmas and the streak of days the goal was met.
+   Local to the device. No text is written here: ranges are shown as surah/ayah/page from MIH.quran. */
+(function () {
+  'use strict';
+  var MIH = window.MIH; if (!MIH) return;
+  var esc = MIH.esc;
+  function ar() { return MIH.isAr(); }
+  function L(a, e) { return ar() ? a : e; }
+  function num(n) { return String(n); } /* Western digits: this font draws the Arabic zero as a dot */
+  var P = MIH.plan = {};
+
+  function total() { return MIH.quran.a.length; }
+  function sname(n) { var m = MIH.quran.s[n - 1] || []; return ar() ? m[0] : (m[2] || m[1]); }
+  function plan() { var p = MIH.state.plan; return p && typeof p === 'object' && p.mode ? p : null; }
+  function dnum(d) { return Date.UTC(d.y, d.m - 1, d.d) / 86400000; }
+  function today() { return MIH.cityNow(); }
+  function dkey(d) { return d.y + '-' + d.m + '-' + d.d; }
+  function elapsed(p) { return Math.max(0, Math.round(dnum(today()) - dnum(p.start))); }
+
+  /* the day's share is fixed at the first look each day, so the range does not move while he reads */
+  function roll(p) {
+    var k = dkey(today());
+    if (!p.day || p.day.k !== k) {
+      p.day = { k: k, d0: p.done };
+      MIH.save();
+    }
+    var e = elapsed(p), left = total() - p.day.d0, q;
+    if (p.mode === 'days') q = Math.ceil(left / Math.max(1, p.n - e));
+    else q = p.n;
+    q = Math.max(1, Math.min(q, left));
+    p.day.q = q;
+    p.day.end = Math.min(total(), p.day.d0 + q);
+    return p;
+  }
+  P.today = function () { var p = plan(); return p ? roll(p) : null; };
+
+  function ref(i) { return MIH.quran.a[Math.min(Math.max(i, 0), total() - 1)]; }
+  function pageOf(i) { var v = ref(i); return MIH.pageForAyah ? MIH.pageForAyah(v[1], v[2]) : null; }
+  function rangeText(from, to) {
+    var a = ref(from), b = ref(to - 1);
+    var t = sname(a[1]) + ' ' + num(a[2]) + ' ← ' + sname(b[1]) + ' ' + num(b[2]);
+    if (a[1] === b[1]) t = sname(a[1]) + ' ' + num(a[2]) + ' – ' + num(b[2]);
+    var pa = pageOf(from), pb = pageOf(to - 1);
+    return t + (pa ? '  ·  ' + L('ص ', 'p. ') + num(pa) + (pb && pb !== pa ? '–' + num(pb) : '') : '');
+  }
+  function streak(p) {
+    var n = 0, d = today();
+    var cur = (p.log || {})[dkey(d)];
+    if (!(cur && cur.met)) d = MIH.addDays(d, -1);
+    while (true) {
+      var r = (p.log || {})[dkey(d)];
+      if (r && r.met) { n++; d = MIH.addDays(d, -1); } else break;
+      if (n > 4000) break;
+    }
+    return n;
+  }
+  function logToday(p) {
+    p.log = p.log || {};
+    var read = p.done - p.day.d0;
+    p.log[p.day.k] = { n: read, met: p.done >= p.day.end };
+    var ks = Object.keys(p.log).sort();
+    while (ks.length > 120) delete p.log[ks.shift()];
+  }
+
+  function ring(pct) {
+    var r = 46, c = 2 * Math.PI * r, off = c * (1 - pct / 100);
+    return '<svg class="pl-ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="' + r + '" fill="none" stroke="rgba(15,61,46,.12)" stroke-width="9"/>' +
+      '<circle cx="60" cy="60" r="' + r + '" fill="none" stroke="var(--gold-600,#A67C1E)" stroke-width="9" stroke-linecap="round" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '" transform="rotate(-90 60 60)"/>' +
+      '<path d="M60 40l3.6 9 9.4.7-7.2 6.1 2.3 9.2L60 60.4 51.9 65l2.3-9.2L47 49.7l9.4-.7z" fill="var(--gold-600,#A67C1E)" opacity=".85"/></svg>';
+  }
+
+  function setup() {
+    var mode = MIH._plMode || 'days';
+    var n = MIH._plN || (mode === 'days' ? 30 : 20);
+    var presets = mode === 'days' ? [15, 30, 60, 90, 180] : [5, 10, 20, 40, 60];
+    var q = mode === 'days' ? Math.ceil(total() / n) : n;
+    var d = mode === 'days' ? n : Math.ceil(total() / n);
+    return '<div class="view pl"><div class="section-head" style="margin-top:14px"><div><h1 class="h1">' + esc(L('خطة الختمة والورد', 'Khatma and daily wird plan')) + '</h1>' +
+      '<p class="sub">' + esc(L('اختر خطة، والتطبيق يحسب لك نصيب كل يوم من القرآن ويتابع تقدّمك.', 'Pick a plan. The app works out each day\u2019s share of the Quran and tracks you.')) + '</p></div></div>' +
+      '<div class="card"><div class="pl-seg"><button class="' + (mode === 'days' ? 'on' : '') + '" data-pl="mode" data-v="days">' + esc(L('أختم في عدد أيام', 'Finish in N days')) + '</button>' +
+      '<button class="' + (mode === 'perday' ? 'on' : '') + '" data-pl="mode" data-v="perday">' + esc(L('عدد آيات يوميًا', 'Ayahs per day')) + '</button></div>' +
+      '<div class="pl-chips">' + presets.map(function (x) { return '<button class="pl-chip' + (x === n ? ' on' : '') + '" data-pl="n" data-v="' + x + '">' + num(x) + '</button>'; }).join('') + '</div>' +
+      '<div class="field"><span class="field-label">' + esc(mode === 'days' ? L('عدد الأيام', 'Days') : L('آيات في اليوم', 'Ayahs a day')) + '</span>' +
+      '<input id="pl-n" type="number" inputmode="numeric" min="1" max="' + (mode === 'days' ? 1000 : total()) + '" value="' + n + '" data-pl="nin"></div>' +
+      '<p class="sub num" id="pl-pre">' + esc(L('النصيب اليومي ≈ ', 'Daily share ≈ ') + num(q) + L(' آية', ' ayahs') + ' (≈ ' + num(Math.max(1, Math.round(q / (total() / 604) * 10) / 10)) + L(' صفحة', ' pages') + ') · ' + num(d) + L(' يوم', ' days')) + '</p>' +
+      '<button class="btn btn-primary" style="width:100%;margin-top:6px" data-pl="start">' + esc(L('ابدأ الخطة من اليوم', 'Start today')) + '</button></div>' +
+      '<div class="footer-note">' + esc(L('الحساب من بيانات المصحف في التطبيق (٦٢٣٦ آية، ٦٠٤ صفحة). محفوظ على جهازك فقط.', 'Computed from the app\u2019s own mushaf data (6236 ayahs, 604 pages). Saved on your device only.')) + '</div></div>';
+  }
+
+  MIH.views.plan = function () {
+    var p = plan();
+    if (!p) return setup();
+    roll(p);
+    var T = total(), pct = Math.floor(p.done * 100 / T), e = elapsed(p);
+    var read = p.done - p.day.d0, goal = p.day.end - p.day.d0, doneToday = p.done >= p.day.end;
+    var finished = p.done >= T;
+    var status = '';
+    if (p.mode === 'days' && !finished) {
+      var exp = Math.ceil(T * e / p.n), diff = p.day.d0 - exp, left = p.n - e;
+      if (left <= 0) status = L('انتهت مدة الخطة. باقي ', 'The plan period is over. Remaining ') + num(T - p.done) + L(' آية.', ' ayahs.');
+      else if (diff < -5) status = L('متأخر ', 'Behind by ') + num(-diff) + L(' آية. تم تعديل نصيب اليوم ليلحق بالموعد.', ' ayahs. Today\u2019s share was raised to catch up.');
+      else if (diff > 5) status = L('متقدم ', 'Ahead by ') + num(diff) + L(' آية.', ' ayahs.');
+      else status = L('على الجدول.', 'On schedule.');
+      status += ' ' + L('باقي ', 'Days left: ') + num(Math.max(0, left)) + L(' يوم.', '');
+    } else if (!finished) {
+      status = L('باقي ', 'Ayahs left: ') + num(T - p.done) + L(' آية، ويكفي ≈ ', ', about ') + num(Math.ceil((T - p.done) / p.n)) + L(' يوم بهذا الورد.', ' days at this wird.');
+    }
+    var st = streak(p);
+    /* last 7 days */
+    var bars = '', d = today(), i;
+    for (i = 6; i >= 0; i--) {
+      var dd = MIH.addDays(d, -i), r = (p.log || {})[dkey(dd)] || {};
+      var h = r.n ? Math.min(100, Math.max(8, Math.round(r.n * 100 / Math.max(goal, r.n)))) : 0;
+      bars += '<span class="pl-bar' + (r.met ? ' met' : '') + '" title="' + esc(dkey(dd)) + '"><i style="height:' + h + '%"></i></span>';
+    }
+    var body;
+    if (finished) {
+      body = '<div class="card pl-today"><h2 class="h2">' + esc(L('ما شاء الله، أتممت الختمة', 'Khatma complete')) + '</h2>' +
+        '<p class="sub">' + esc(L('عدد ختماتك: ', 'Khatmas finished: ')) + num(p.khatmas || 0) + '</p>' +
+        '<button class="btn btn-primary" data-pl="again">' + esc(L('ابدأ ختمة جديدة بنفس الخطة', 'Start a new khatma, same plan')) + '</button></div>';
+    } else {
+      body = '<div class="card pl-today"><div class="row-title">' + esc(L('ورد اليوم', 'Today\u2019s wird')) + ' · ' + num(goal) + L(' آية', ' ayahs') + '</div>' +
+        '<div class="pl-range" dir="rtl">' + esc(rangeText(p.day.d0, p.day.end)) + '</div>' +
+        '<div class="pl-today-bar"><span style="width:' + Math.min(100, Math.round(read * 100 / goal)) + '%"></span></div>' +
+        '<div class="row-sub num">' + num(Math.max(0, read)) + ' / ' + num(goal) + '</div>' +
+        '<div class="pl-actions">' +
+        '<button class="btn btn-primary" data-pl="open">' + esc(L('افتح المصحف من موضعك', 'Open the mushaf at my place')) + '</button>' +
+        (doneToday ? '<button class="btn btn-ghost" data-pl="undo">' + esc(L('تراجع عن إكمال اليوم', 'Undo today')) + '</button>'
+          : '<button class="btn" data-pl="mark">' + esc(L('أتممت ورد اليوم', 'Mark today done')) + '</button>') +
+        '<button class="btn btn-ghost" data-pl="pos">' + esc(L('وصلت إلى علامتي في المصحف', 'I read up to my bookmark')) + '</button></div>' +
+        (MIH._plMsg ? '<p class="sub">' + esc(MIH._plMsg) + '</p>' : '') + '</div>';
+    }
+    return '<div class="view pl"><div class="section-head" style="margin-top:14px"><div><h1 class="h1">' + esc(L('خطة الختمة والورد', 'Khatma and daily wird plan')) + '</h1>' +
+      '<p class="sub">' + esc(p.mode === 'days' ? L('ختمة في ', 'Finish in ') + num(p.n) + L(' يوم', ' days') : num(p.n) + L(' آية يوميًا', ' ayahs a day')) + '</p></div></div>' +
+      '<div class="card pl-head">' + ring(pct) + '<div><div class="pl-pct num">' + num(pct) + '%</div><div class="row-sub num">' + num(p.done) + ' / ' + num(T) + L(' آية', ' ayahs') + '</div>' +
+      '<div class="row-sub">' + esc(status) + '</div></div></div>' + body +
+      '<div class="card"><div class="rowflex" style="justify-content:space-between"><div><div class="row-title">' + esc(L('آخر ٧ أيام', 'Last 7 days')) + '</div>' +
+      '<div class="row-sub num">' + esc(L('أيام متتالية: ', 'Streak: ')) + num(st) + ' · ' + esc(L('ختمات: ', 'Khatmas: ')) + num(p.khatmas || 0) + '</div></div><div class="pl-bars">' + bars + '</div></div></div>' +
+      '<div class="rowflex" style="justify-content:flex-end;margin-top:8px"><button class="btn btn-sm btn-ghost" data-pl="reset">' + esc(L('إلغاء الخطة', 'Delete plan')) + '</button></div>' +
+      '<div class="footer-note">' + esc(L('محفوظ على جهازك فقط.', 'Saved on your device only.')) + '</div></div>';
+  };
+
+  function setDone(p, v) {
+    p.done = Math.max(0, Math.min(total(), v));
+    if (p.done >= total() && !p.finishedCounted) { p.khatmas = (p.khatmas || 0) + 1; p.finishedCounted = true; }
+    logToday(p); MIH.save();
+  }
+  document.addEventListener('input', function (e) {
+    var el = e.target; if (!el || el.getAttribute('data-pl') !== 'nin') return;
+    MIH._plN = Math.max(1, parseInt(el.value, 10) || 1);
+    var q = (MIH._plMode || 'days') === 'days' ? Math.ceil(total() / MIH._plN) : MIH._plN;
+    var pre = document.getElementById('pl-pre'); if (pre) pre.textContent = L('النصيب اليومي ≈ ', 'Daily share ≈ ') + num(Math.min(q, total())) + L(' آية', ' ayahs');
+  });
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest && e.target.closest('[data-pl]'); if (!el || el.tagName === 'INPUT') return;
+    var w = el.getAttribute('data-pl'), p = plan();
+    MIH._plMsg = '';
+    if (w === 'mode') { MIH._plMode = el.getAttribute('data-v'); MIH._plN = null; MIH.render(); }
+    else if (w === 'n') { MIH._plN = parseInt(el.getAttribute('data-v'), 10); MIH.render(); }
+    else if (w === 'start') {
+      var inp = document.getElementById('pl-n'), n = Math.max(1, parseInt(inp && inp.value, 10) || MIH._plN || 30);
+      var mode = MIH._plMode || 'days'; n = Math.min(n, mode === 'days' ? 1000 : total());
+      MIH.state.plan = { mode: mode, n: n, start: today(), done: 0, khatmas: 0, log: {} };
+      MIH.save(); MIH.render();
+    }
+    else if (!p) return;
+    else if (w === 'mark') { roll(p); setDone(p, p.day.end); MIH.render(); }
+    else if (w === 'undo') { roll(p); setDone(p, p.day.d0); MIH.render(); }
+    else if (w === 'pos') {
+      var lr = MIH.state.lastRead || { s: 1, a: 1 }, idx = -1, q = MIH.quran.a, i;
+      for (i = 0; i < q.length; i++) if (q[i][1] === lr.s && q[i][2] === lr.a) { idx = i; break; }
+      if (idx < 0) { MIH._plMsg = L('لم أجد علامتك.', 'Could not find your bookmark.'); MIH.render(); return; }
+      roll(p); setDone(p, idx + 1);
+      MIH._plMsg = L('تم تحديد تقدّمك عند ', 'Progress set to ') + sname(lr.s) + ' ' + num(lr.a) + '.';
+      MIH.render();
+    }
+    else if (w === 'open') { var v = ref(Math.min(p.done, total() - 1)); window.location.hash = '#/quran/' + v[1] + '/' + v[2]; }
+    else if (w === 'again') { p.done = 0; p.start = today(); p.day = null; p.finishedCounted = false; p.log = p.log || {}; MIH.save(); MIH.render(); }
+    else if (w === 'reset') { if (window.confirm(L('حذف الخطة وتقدّمها؟', 'Delete the plan and its progress?'))) { MIH.state.plan = null; MIH.save(); MIH.render(); } }
+  });
+})();
+
 /* faraid.js */
 /* MIHRABI faraid engine (Shafi'i textbook rules). Exact fractions (BigInt), no floats.
    Status: UNREVIEWED by a scholar. Rule names only, no evidence text is written here.
@@ -12540,6 +12746,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     else if (parts[0] === 'ai') { view = 'ai'; html = MIH.views.ai(); }
     else if (parts[0] === 'zikr-set') { view = 'zikrSet'; html = MIH.views.zikrSet(); }
     else if (parts[0] === 'reminder') { view = 'reminder'; html = MIH.views.reminder(); }
+    else if (parts[0] === 'plan') { view = 'plan'; html = MIH.views.plan(); }
     else if (parts[0] === 'tasmee') { view = 'tasmee'; html = MIH.views.tasmee(); }
     else if (parts[0] === 'mosques') { view = 'mosques'; html = MIH.views.mosques(); }
     else if (parts[0] === 'qibla') { view = 'qibla'; html = MIH.views.qibla(); }
