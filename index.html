@@ -3082,7 +3082,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
   /* the build the device is actually running, shown on About and Credits so a stale
      copy is easy to spot */
-  MIH.VERSION = 'v102';
+  MIH.VERSION = 'v103';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -11459,9 +11459,9 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
 
   function note(msg) { var n = document.getElementById('ai-vnote'); if (n && msg) { n.textContent = msg; n.hidden = false; } else if (n) n.hidden = true; if (msg) MIH.toast(msg); }
   var MSG = {
-    noListen: 'التعرف على الصوت غير متاح على هذا المتصفح أو الجهاز (مثل Firefox أو بعض إصدارات iOS). اكتب سؤالك.',
+    noListen: 'التعرف على الصوت غير متاح هنا. على أندرويد ثبّت أو فعّل تطبيق Google (الكتابة الصوتية)، وعلى الآيفون استخدم زر الميكروفون في لوحة المفاتيح. أو اكتب سؤالك.',
     noVoice: 'لا يوجد صوت عربي مثبّت على جهازك للقراءة. ثبّت صوتًا عربيًا من إعدادات النظام (تحويل النص إلى كلام) ثم أعد المحاولة.',
-    denied: 'لم يُسمح بالميكروفون. اسمح به من إعدادات المتصفح أو الجهاز.',
+    denied: 'الميكروفون أو خدمة الإملاء غير مسموحة هنا. اسمح بها من إعدادات المتصفح أو الجهاز. وعلى الآيفون (خصوصًا بعد إضافة التطبيق للشاشة الرئيسية) اضغط زر الميكروفون في لوحة المفاتيح بدل الزر هنا، وفعّل الإملاء من الإعدادات.',
     nospeech: 'لم أسمع شيئًا. حاول مرة أخرى.',
     err: 'تعذّر التعرف على الصوت. حاول مرة أخرى أو اكتب سؤالك.'
   };
