@@ -2096,6 +2096,12 @@ body.car-on #nav,body.car-on .topbar{display:none}
 .car-note{font-size:14px;margin-top:16px;text-align:center}
 @media (orientation:landscape) and (max-height:520px){.car-grid{grid-template-columns:repeat(4,1fr)}.car-name{font-size:44px}.car-time{font-size:34px}.car-cd{font-size:38px}}
 
+.rv-head{display:flex;gap:16px;align-items:center}
+.rv-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.rv-dots{display:inline-flex;gap:4px;align-items:center}
+.rv-dot{width:9px;height:9px;border-radius:50%;background:rgba(15,61,46,.18);display:block}
+.rv-dot.on{background:var(--gold-600,#A67C1E)}
+
 </style>
 </head>
 <body>
@@ -3220,7 +3226,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
   /* the build the device is actually running, shown on About and Credits so a stale
      copy is easy to spot */
-  MIH.VERSION = 'v119';
+  MIH.VERSION = 'v120';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -5182,6 +5188,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
         ['#/plan', 'i-bookmark', MIH.isAr() ? 'خطة الختمة والورد' : 'Khatma & wird plan'],
         ['#/khatma', 'i-bookmark', t('khatmaTitle')],
         ['#/hifz', 'i-check', t('hifzTitle')],
+        ['#/review', 'i-check', MIH.isAr() ? 'مراجعة الحفظ' : 'Memorisation review'],
         ['#/daily', 'i-star', MIH.tx('mxDaily')],
         ['#/search', 'i-search', MIH.tx('mxSearch')]
       ] },
@@ -7782,6 +7789,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     return out;
   }
 
+  MIH.hifzDone = function () { return read().done.slice(); };
   MIH.hifzToggle = function (n) {
     var s = read(); var i = s.done.indexOf(n);
     if (i === -1) s.done.push(n); else s.done.splice(i, 1);
@@ -7808,7 +7816,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
         '<div style="height:8px;border-radius:99px;background:rgba(20,81,60,.12);overflow:hidden">' +
           '<div style="height:100%;width:' + pct + '%;background:var(--green-700);transition:width .25s"></div></div>' +
         '<div class="row-sub" style="margin-top:10px">' + esc(t('hifzCount')) + ' <span id="hifz-done">' + s.done.length + '</span> / 114</div>' +
-        '<div class="rowflex" style="margin-top:12px"><button class="btn btn-sm btn-primary" data-action="nav" data-to="#/hifz/1">' + esc(t('hifzTest')) + '</button> <button class="btn btn-sm btn-primary" data-action="nav" data-to="#/tasmee">' + esc(MIH.isAr() ? 'التسميع بالصوت' : 'Tasmee\u02BF by voice') + '</button></div>' +
+        '<div class="rowflex" style="margin-top:12px"><button class="btn btn-sm btn-primary" data-action="nav" data-to="#/hifz/1">' + esc(t('hifzTest')) + '</button> <button class="btn btn-sm btn-primary" data-action="nav" data-to="#/tasmee">' + esc(MIH.isAr() ? 'التسميع بالصوت' : 'Tasmee\u02BF by voice') + '</button> <button class="btn btn-sm btn-ghost" data-action="nav" data-to="#/review">' + esc(MIH.isAr() ? 'مراجعة اليوم' : 'Review due') + '</button></div>' +
       '</div>' +
       '<div id="hifz-list" style="margin-top:12px">' + rows + '</div>' +
       '<div class="footer-note">' + esc(t('hifzLocal')) + '</div>' +
@@ -11561,6 +11569,13 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
 
   async function wake() {
+    var NB = window.MihrabiNative;
+    if (NB && typeof NB.keepScreenOn === 'function') {
+      try { NB.keepScreenOn(true); lockMsg = L('الشاشة تبقى مضاءة ما دمت هنا.', 'The screen stays on while you are here.'); } catch (e) { lockMsg = L('تعذّر إبقاء الشاشة مضاءة.', 'Could not keep the screen on.'); }
+      lock = { release: function () { try { NB.keepScreenOn(false); } catch (e) { } } };
+      var n0 = document.getElementById('car-note'); if (n0) n0.textContent = L('للمحة سريعة فقط. لا تستخدم الهاتف أثناء القيادة.', 'For a quick glance only. Do not use the phone while driving.') + ' ' + lockMsg;
+      return;
+    }
     try {
       if (!navigator.wakeLock) { lockMsg = L('لا يمكن إبقاء الشاشة مضاءة في هذا المتصفح. اضبط مهلة الشاشة من إعدادات الهاتف.', 'This browser cannot keep the screen on. Set the screen timeout in the phone settings.'); return; }
       lock = await navigator.wakeLock.request('screen');
@@ -11591,6 +11606,77 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   window.addEventListener('hashchange', sync);
   document.addEventListener('visibilitychange', function () { if (!document.hidden && /^#\/car/.test(window.location.hash) && !lock) wake(); });
   if (document.readyState !== 'loading') setTimeout(sync, 0); else document.addEventListener('DOMContentLoaded', sync);
+})();
+
+/* review.js */
+/* MIHRABI — مراجعة الحفظ: spaced review of the surahs he marked as memorised (Hifz page).
+   Each surah sits in a box (1 day, 3, 7, 14, 30, 60). "Reviewed easily" moves it up a box; "I stumbled" sends
+   it back to the first box and it comes up again tomorrow; "Tomorrow" postpones it a day. The test itself is the
+   tasmee' screen. Ayahs he stumbled on in tasmee' are listed with a shortcut. Local to the device; the schedule
+   is arithmetic only and makes no claim about the quality of anyone's memorisation. */
+(function () {
+  'use strict';
+  var MIH = window.MIH; if (!MIH) return;
+  var esc = MIH.esc;
+  function ar() { return MIH.isAr(); }
+  function L(a, e) { return ar() ? a : e; }
+  var INT = [1, 3, 7, 14, 30, 60];
+  function dn() { var d = MIH.cityNow(); return Math.round(Date.UTC(d.y, d.m - 1, d.d) / 86400000); }
+  function srs() { if (!MIH.state.srs || typeof MIH.state.srs !== 'object') MIH.state.srs = {}; return MIH.state.srs; }
+  function sname(n) { var m = MIH.quran.s[n - 1] || []; return ar() ? m[0] : (m[2] || m[1]); }
+  function acount(n) { return (MIH.quran.s[n - 1] || [0, 0, 0, 0, 0])[4]; }
+  function items() {
+    var done = MIH.hifzDone ? MIH.hifzDone() : [], S = srs(), today = dn();
+    return done.map(function (n) {
+      var e = S[n] || { box: 0, due: today, fresh: true };
+      return { n: n, box: e.box || 0, due: e.due == null ? today : e.due, fresh: !S[n], last: e.last || 0 };
+    }).sort(function (a, b) { return a.due - b.due || a.n - b.n; });
+  }
+  MIH.reviewDue = function () { var t = dn(); return items().filter(function (i) { return i.due <= t; }).length; };
+
+  MIH.views.review = function () {
+    var all = items(), today = dn();
+    var due = all.filter(function (i) { return i.due <= today; }), soon = all.filter(function (i) { return i.due > today; });
+    var weak = {};
+    var mist = (MIH.state.tasmee && MIH.state.tasmee.mist) || {};
+    Object.keys(mist).forEach(function (k) { if (mist[k].n > 0) { var p = k.split(':'); weak[p[0]] = (weak[p[0]] || 0) + 1; } });
+    var wkeys = Object.keys(weak);
+    function dots(b) { var s = ''; for (var i = 0; i < 6; i++) s += '<i class="rv-dot' + (i <= b - 1 ? ' on' : '') + '"></i>'; return '<span class="rv-dots" aria-label="' + (b) + '/6">' + s + '</span>'; }
+    function card(i) {
+      return '<div class="card rv-card" data-n="' + i.n + '"><div class="rowflex" style="justify-content:space-between"><div><div class="row-title">' + esc(sname(i.n)) + '</div>' +
+        '<div class="row-sub">' + esc(acount(i.n) + L(' آية', ' ayahs')) + (i.fresh ? ' · ' + esc(L('جديدة في المراجعة', 'new in review')) : '') + '</div></div>' + dots(i.box) + '</div>' +
+        '<div class="rv-actions"><button class="btn btn-primary" data-rv="test" data-n="' + i.n + '">' + esc(L('اختبرني (تسميع)', 'Test me (tasmee\u02BF)')) + '</button>' +
+        '<button class="btn" data-rv="easy" data-n="' + i.n + '">' + esc(L('راجعتها بسهولة', 'Reviewed easily')) + '</button>' +
+        '<button class="btn btn-ghost" data-rv="hard" data-n="' + i.n + '">' + esc(L('تعثّرت', 'I stumbled')) + '</button>' +
+        '<button class="btn btn-ghost" data-rv="later" data-n="' + i.n + '">' + esc(L('غدًا', 'Tomorrow')) + '</button></div></div>';
+    }
+    var body;
+    if (!all.length) body = '<div class="card"><p>' + esc(L('لم تحدّد سورًا محفوظة بعد. علّم السور التي حفظتها في صفحة الحفظ، وسأجدول مراجعتها.', 'You have not marked any memorised surahs yet. Mark them on the Hifz page and I will schedule their review.')) + '</p>' +
+      '<button class="btn btn-primary" data-action="nav" data-to="#/hifz">' + esc(L('افتح صفحة الحفظ', 'Open Hifz')) + '</button></div>';
+    else body = '<div class="card rv-head"><div class="pl-pct num" id="rv-due">' + due.length + '</div><div><div class="row-title">' + esc(L('للمراجعة اليوم', 'Due today')) + '</div><div class="row-sub num">' + esc(L('المحفوظ: ', 'Memorised: ') + all.length + L(' سورة', ' surahs')) + '</div></div></div>' +
+      (due.length ? due.map(card).join('') : '<div class="card"><p>' + esc(L('أتممت مراجعة اليوم.', 'Today\u2019s review is done.')) + '</p></div>') +
+      (soon.length ? '<div class="section-head"><h2 class="h2">' + esc(L('قادمًا', 'Coming up')) + '</h2></div><div class="card">' + soon.slice(0, 8).map(function (i) {
+        var d = i.due - today; return '<div class="rowflex" style="justify-content:space-between;margin:6px 0"><span>' + esc(sname(i.n)) + '</span><span class="num">' + esc(L('بعد ' + d + ' يوم', 'in ' + d + ' d')) + '</span></div>'; }).join('') + '</div>' : '');
+    return '<div class="view rv"><div class="section-head" style="margin-top:14px"><div><h1 class="h1">' + esc(L('مراجعة الحفظ', 'Memorisation review')) + '</h1>' +
+      '<p class="sub">' + esc(L('جدولة مراجعة السور المحفوظة بتكرار متباعد.', 'Spaced review of your memorised surahs.')) + '</p></div></div>' + body +
+      (wkeys.length ? '<div class="card"><div class="row-title">' + esc(L('كلمات تعثّرت فيها في التسميع', 'Words you stumbled on in tasmee\u02BF')) + '</div><div class="row-sub num">' + esc(wkeys.length + L(' آية', ' ayahs')) + '</div>' +
+        '<button class="btn" style="margin-top:8px" data-action="nav" data-to="#/tasmee">' + esc(L('راجع أخطائي', 'Review my mistakes')) + '</button></div>' : '') +
+      '<div class="footer-note">' + esc(L('محفوظ على جهازك فقط. الفترات: ١، ٣، ٧، ١٤، ٣٠، ٦٠ يومًا.', 'Saved on your device only. Intervals: 1, 3, 7, 14, 30, 60 days.')) + '</div></div>';
+  };
+
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest && e.target.closest('[data-rv]'); if (!el) return;
+    var w = el.getAttribute('data-rv'), n = parseInt(el.getAttribute('data-n'), 10), S = srs(), today = dn();
+    var cur = S[n] || { box: 0 };
+    if (w === 'test') {
+      MIH.state.tsmS = n; MIH.state.tsmFrom = 1; MIH.state.tsmTo = Math.min(acount(n), 5); MIH.save(); window.location.hash = '#/tasmee'; return;
+    }
+    if (w === 'easy') { var b = Math.min(5, (cur.box || 0) + 1); S[n] = { box: b, due: today + INT[b], last: today }; }
+    else if (w === 'hard') S[n] = { box: 0, due: today + 1, last: today };
+    else if (w === 'later') S[n] = { box: cur.box || 0, due: today + 1, last: cur.last || 0 };
+    else return;
+    MIH.save(); MIH.render();
+  });
 })();
 
 /* faraid.js */
@@ -12996,6 +13082,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     else if (parts[0] === 'ai') { view = 'ai'; html = MIH.views.ai(); }
     else if (parts[0] === 'zikr-set') { view = 'zikrSet'; html = MIH.views.zikrSet(); }
     else if (parts[0] === 'reminder') { view = 'reminder'; html = MIH.views.reminder(); }
+    else if (parts[0] === 'review') { view = 'review'; html = MIH.views.review(); }
     else if (parts[0] === 'car') { view = 'car'; html = MIH.views.car(); }
     else if (parts[0] === 'plan') { view = 'plan'; html = MIH.views.plan(); }
     else if (parts[0] === 'tasmee') { view = 'tasmee'; html = MIH.views.tasmee(); }
