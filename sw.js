@@ -1,5 +1,5 @@
 /* MIHRABI service worker — offline app shell + prayer plan for background sync */
-const CACHE = 'mihrabi-v124';
+const CACHE = 'mihrabi-v125';
 const PLAN = 'mihrabi-plan';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest',
@@ -12,11 +12,32 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== PLAN && k !== PAGES_CACHE && k !== 'mihrabi-fiqh-pdf' && k !== 'mihrabi-audio').map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== PLAN && k !== PAGES_CACHE && k !== 'mihrabi-fiqh-pdf' && k !== 'mihrabi-audio' && k !== 'mihrabi-audio-core').map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 const PAGES_CACHE = 'mihrabi-pages';
+/* the bundled adhans and tilawa are separate files now (the page no longer carries 12 MB of them); they are fetched
+   in the background once the app is open, then play offline */
+const AUDIO_CORE = ['adhan-aqib','adhan-wiki','adhan-makkah','adhan-madinah','adhan-cc0','adhan-istanbul','adhan-haram-maghrib','surah-ala','surah-qadr','surah-nisa'].map(n => './audio/' + n + '.mp3');
+async function audioResponse(req) {
+  const hit = (await caches.open('mihrabi-audio').then(c => c.match(req, { ignoreSearch: true }))) || (await caches.open('mihrabi-audio-core').then(c => c.match(req, { ignoreSearch: true })));
+  if (!hit) return fetch(req);
+  const range = req.headers.get('range');
+  if (!range) return hit;
+  /* Safari asks for byte ranges: answer them from the cached file */
+  const buf = await hit.clone().arrayBuffer();
+  const m = /bytes=(\d*)-(\d*)/.exec(range) || [];
+  const start = m[1] ? parseInt(m[1], 10) : 0;
+  const end = m[2] ? Math.min(parseInt(m[2], 10), buf.byteLength - 1) : buf.byteLength - 1;
+  return new Response(buf.slice(start, end + 1), { status: 206, headers: { 'Content-Type': 'audio/mpeg', 'Content-Range': 'bytes ' + start + '-' + end + '/' + buf.byteLength, 'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes' } });
+}
+self.addEventListener('message', e => {
+  if (e.data !== 'warm-audio') return;
+  e.waitUntil(caches.open('mihrabi-audio-core').then(async c => {
+    for (const u of AUDIO_CORE) { try { if (!(await c.match(u))) await c.add(u); } catch (x) { } }
+  }));
+});
 const PAGES_MAX = 150;
 
 self.addEventListener('fetch', e => {
@@ -43,16 +64,17 @@ self.addEventListener('fetch', e => {
   const isPage = e.request.mode === 'navigate' || /\/(index\.html)?$/.test(u.pathname);
   /* a surah the reader downloaded lives in the audio cache: play it from there first */
   const isAudio = /\.mp3($|\?)/.test(u.pathname);
-  if (isAudio) {
-    e.respondWith(caches.open('mihrabi-audio').then(c => c.match(e.request)).then(hit => hit || fetch(e.request)));
-    return;
-  }
+  if (isAudio) { e.respondWith(audioResponse(e.request)); return; }
   if (isPage) {
-    e.respondWith(fetch(e.request, { cache: 'no-store' }).then(res => {
-      const copy = res.clone();
-      caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
-      return res;
-    }).catch(() => caches.match(e.request).then(hit => hit || caches.match('./index.html'))));
+    /* fast open: show the cached page at once and refresh it in the background (a new deploy shows on the next open) */
+    e.respondWith(caches.open(CACHE).then(c => c.match('./index.html')).then(hit => {
+      const net = fetch(e.request).then(res => {
+        if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)).catch(() => {}); }
+        return res;
+      });
+      if (hit) { net.catch(() => {}); return hit; }
+      return net.catch(() => caches.match('./index.html'));
+    }));
     return;
   }
   e.respondWith(
