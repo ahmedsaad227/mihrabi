@@ -3376,7 +3376,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
      copy is easy to spot */
   /* the app's name in one place: the splash reads it */
   MIH.BRAND = { ar: 'مِحرابي', en: 'MIHRABI', by: 'بواسطة أحمد سعد سالم' };
-  MIH.VERSION = 'v126';
+  MIH.VERSION = 'v127';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -3461,6 +3461,14 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       who: 'Viceskeeni2 (volume raised)', license: 'CC0 1.0', url: 'https://commons.wikimedia.org/wiki/File:Adhan_in_Istanbul.webm', secs: 50 },
     { id: 'harammaghrib', file: 'audio/adhan-haram-maghrib.mp3', kind: 'adhan', titleAr: 'مغرب الحرم المكي (مؤذن غير معروف)', titleEn: 'Maghrib at Masjid al-Haram (unnamed muezzin)',
       who: '3omar Faruq (volume raised)', license: 'CC BY 3.0', url: 'https://commons.wikimedia.org/wiki/File:Maghrib_Adhan_at_the_Masjid_al_Haram,_Mecca_-_25_Feb,_2012.webm', secs: 301 },
+    { id: 'haramvoice', file: 'audio/adhan-alharam-makki.mp3', kind: 'adhan', titleAr: 'صوت الحرم المكي', titleEn: 'Voice of Al-Haram Al-Makki',
+      who: 'Al-Haram Al-Makki', license: 'Supplied by the app owner, rights per his word', url: '', secs: 211 },
+    { id: 'qatami', file: 'audio/adhan-nasser-alqatami.mp3', kind: 'adhan', titleAr: 'أذان ناصر القطامي', titleEn: 'Nasser Al-Qatami',
+      who: 'Nasser Al-Qatami', license: 'Supplied by the app owner, rights per his word', url: '', secs: 127 },
+    { id: 'sobhi', file: 'audio/adhan-islam-sobhi.mp3', kind: 'adhan', titleAr: 'أذان إسلام صبحي', titleEn: 'Islam Sobhi',
+      who: 'Islam Sobhi', license: 'Supplied by the app owner, rights per his word', url: '', secs: 172 },
+    { id: 'tarek', file: 'audio/adhan-mohamed-tarek.mp3', kind: 'adhan', titleAr: 'أذان محمد طارق', titleEn: 'Mohamed Tarek',
+      who: 'Mohamed Tarek', license: 'Supplied by the app owner, rights per his word', url: '', secs: 151 },
     { id: 'ala', file: 'audio/surah-ala.mp3', kind: 'tilawa', surah: 87, titleAr: 'سورة الأعلى', titleEn: "Surah Al-A'la",
       who: 'Abdulbari ath-Thubaity', license: 'CC BY-SA 4.0', url: 'https://commons.wikimedia.org/wiki/File:Surah_Ala_-_Abdulbari_ath-Thubaity.wav', secs: 68 },
     { id: 'qadr', file: 'audio/surah-qadr.mp3', kind: 'tilawa', surah: 97, titleAr: 'سورة القدر', titleEn: 'Surah Al-Qadr',
@@ -5989,7 +5997,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       return '<div class="row" style="cursor:default;align-items:flex-start">' +
         '<span class="row-main"><span class="row-title">' + esc(MIH.isAr() ? a.titleAr : a.titleEn) + '</span>' +
         '<span class="row-sub">' + esc(a.who) + ' · ' + esc(a.license) + '</span></span>' +
-        '<a class="btn btn-sm btn-ghost" href="' + esc(a.url) + '" target="_blank" rel="noopener">' + esc(t('source')) + '</a></div>';
+        (a.url ? '<a class="btn btn-sm btn-ghost" href="' + esc(a.url) + '" target="_blank" rel="noopener">' + esc(t('source')) + '</a>' : '') + '</div>';
     }).join('');
     return '<div class="view">' +
       '<div class="section-head" style="margin-top:14px"><div><h1 class="h1">' + esc(t('credits')) + '</h1>' +
