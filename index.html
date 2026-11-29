@@ -3132,7 +3132,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
   /* the build the device is actually running, shown on About and Credits so a stale
      copy is easy to spot */
-  MIH.VERSION = 'v112';
+  MIH.VERSION = 'v113';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -8956,6 +8956,12 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
 
   function rerender() { MIH.render(); }
+  /* a different dhikr opens at its top, not at the scroll position the last one was left at */
+  function rerenderTop() {
+    MIH.render();
+    function top() { try { window.scrollTo(0, 0); var m = document.querySelector('main'); if (m) m.scrollTop = 0; } catch (e) {} }
+    top(); requestAnimationFrame(function () { top(); requestAnimationFrame(top); });
+  }
 
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-az]');
@@ -8986,8 +8992,9 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       if (counts[p] <= 0) counts[p] = cat.i[p].c;
       if (counts[p] > 0) { counts[p] -= 1; MIH.tick(counts[p] <= 0); }
       MIH.save();
-      if (counts[p] <= 0 && p < cat.i.length - 1) { setPos(idx, p + 1); }
-      rerender();
+      var moved = counts[p] <= 0 && p < cat.i.length - 1;
+      if (moved) setPos(idx, p + 1);
+      rerenderTop(); /* Ahmed: every button press brings the view back to the top of the dhikr */
       return;
     }
     if (what === 'ev') {
@@ -8999,11 +9006,11 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     if (what === 'tab') {
       MIH.state.azkarView = b.getAttribute('data-v') === 'short' ? 'short' : 'full';
       MIH.save();
-      rerender();
+      rerenderTop();
       return;
     }
-    if (what === 'next') { setPos(idx, Math.min(cat.i.length - 1, p + 1)); rerender(); return; }
-    if (what === 'prev') { setPos(idx, Math.max(0, p - 1)); rerender(); return; }
+    if (what === 'next') { setPos(idx, Math.min(cat.i.length - 1, p + 1)); rerenderTop(); return; }
+    if (what === 'prev') { setPos(idx, Math.max(0, p - 1)); rerenderTop(); return; }
     if (what === 'reset') {
       if (b.getAttribute('data-arm') !== '1') {
         b.setAttribute('data-arm', '1');
@@ -9012,7 +9019,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       }
       MIH.state.azkarCounts[idx] = cat.i.map(function (x) { return x.c; });
       setPos(idx, 0);
-      rerender();
+      rerenderTop();
       return;
     }
     if (what === 'copy') {
