@@ -3383,7 +3383,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
      copy is easy to spot */
   /* the app's name in one place: the splash reads it */
   MIH.BRAND = { ar: 'مِحرابي', en: 'MIHRABI', by: 'بواسطة أحمد سعد سالم' };
-  MIH.VERSION = 'v134';
+  MIH.VERSION = 'v135';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -8099,6 +8099,11 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     h += r.simple ? '<p><b>شرح مبسّط (مسودة):</b> ' + esc(r.simple) + '</p>' : '<p><i>لا شرح مبسّط بعد.</i></p>';
     h += '<p><b>التعريف (من مسودة صاحب التطبيق):</b> ' + esc(r.sci) + '</p>';
     if (r.letters && r.letters.length) h += '<p><b>الحروف:</b> ' + r.letters.map(function (x) { return '<span class="badge" style="margin:2px">' + esc(x) + '</span>'; }).join('') + '</p>';
+    if (r.reason) h += '<p><b>السبب:</b> ' + esc(r.reason) + '</p>';
+    if (Array.isArray(r.cond) && r.cond.length) h += '<p><b>الشروط:</b></p><ul style="margin:0 0 8px;padding-inline-start:20px">' + r.cond.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+    if (r.pron) h += '<p><b>كيف تنطقه:</b> ' + esc(r.pron) + '</p>';
+    if (Array.isArray(r.det) && r.det.length) h += '<p><b>تفصيل:</b></p><ul style="margin:0 0 8px;padding-inline-start:20px">' + r.det.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+    if (Array.isArray(r.mist) && r.mist.length) h += '<p><b>أخطاء شائعة:</b></p><ul style="margin:0 0 8px;padding-inline-start:20px">' + r.mist.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
     if (r.measure) h += '<p><b>المقدار:</b> ' + esc(r.measure) + (r.flags.indexOf('validation_required') >= 0 ? ' <small>(يحتاج تحققًا من متخصص قبل الاعتماد)</small>' : '') + '</p>';
     if (r.exc) h += '<p><b>استثناء:</b> ' + esc(r.exc) + '</p>';
     if (r.ex.length) h += '<div><b>أمثلة من القرآن (النص من مصحف التطبيق، والتلاوة للآية كاملة بصوت مشاري العفاسي من الإنترنت):</b>' + r.ex.map(exBlock).join('') + '</div>';
@@ -8118,6 +8123,9 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     if (!n) return [];
     var words = toks.filter(function (t) { return t.length > 1 && !STOP[t]; });
     var letters = toks.filter(function (t) { return t.length === 1; });
+    var LN = { الهمزة: 'ا', الالف: 'ا', الباء: 'ب', التاء: 'ت', الثاء: 'ث', الجيم: 'ج', الحاء: 'ح', الخاء: 'خ', الدال: 'د', الذال: 'ذ', الراء: 'ر', الزاي: 'ز', السين: 'س', الشين: 'ش', الصاد: 'ص', الضاد: 'ض', الطاء: 'ط', الظاء: 'ظ', العين: 'ع', الغين: 'غ', الفاء: 'ف', القاف: 'ق', الكاف: 'ك', اللام: 'ل', الميم: 'م', النون: 'ن', الهاء: 'ه', الواو: 'و', الياء: 'ي' };
+    var nounCtx = /(نون|تنوين)/.test(n) && /ساكن|تنوين/.test(n);
+    var nameLetters = toks.filter(function (t) { return LN[t] && t !== 'النون'; }).map(function (t) { return LN[t]; });
     var res = [];
     D().rules.forEach(function (r) {
       var nm = norm(r.name), sc = 0;
@@ -8126,7 +8134,10 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
         var w2 = w.replace(/^ال/, ''); if (w2.length < 2) w2 = w;
         if (nm.indexOf(w2) >= 0) sc += 3; else if (cn.indexOf(w2) >= 0) sc += 1;
         else if (norm(r.sci).indexOf(w2) >= 0) sc += 1;
+        else if (norm([r.simple, r.reason, r.pron].join(' ')).indexOf(w2) >= 0) sc += 1;
       });
+      if (nounCtx && /^N0/.test(r.id) && r.letters) nameLetters.forEach(function (l) { if (r.letters.map(norm).indexOf(l) >= 0) sc += 8; });
+      if (nounCtx && nameLetters.length && !/^N0/.test(r.id)) sc -= 4;
       if (r.letters && /^(N|M|Q)/.test(r.id)) letters.forEach(function (l) {
         if (r.letters.map(norm).indexOf(l) >= 0) sc += 4;
       });
@@ -8216,6 +8227,40 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     return h + '</div>';
   }
 
+  /* ---- chapter quiz: questions stored with the chapter (examples verified against the app's Quran text) ---- */
+  var cq = null;
+  function cqText(q) { return String(q).replace(/SURAH(\d+)/g, function (m, n) { return surahName(+n); }); }
+  function cqNew(ch) {
+    var pool = (D().qz || []).filter(function (x) { return x.ch === ch; }).slice();
+    for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+    return { ch: ch, q: pool.slice(0, 10).map(function (x) { return { q: x.q, opts: x.opts, ans: x.ans, why: x.why }; }), i: 0, score: 0 };
+  }
+  function cqHtml(ch) {
+    var n = (D().qz || []).filter(function (x) { return x.ch === ch; }).length;
+    if (!n) return '';
+    var h = '<h2 class="h2" style="margin:16px 0 6px">اختبر نفسك</h2><div id="tj-cq" data-ch="' + ch + '">';
+    if (!cq || cq.ch !== ch) return h + '<button class="btn" data-action="tj-cq-new" data-ch="' + ch + '">ابدأ اختبار الباب</button><p class="row-sub">عشرة أسئلة من ' + num(n) + ' سؤالًا مخزنًا. الأمثلة القرآنية في الأسئلة مطابقة لنص المصحف في التطبيق.</p></div>';
+    if (cq.i >= cq.q.length) return h + '<div class="card"><b>النتيجة: ' + num(cq.score) + ' من ' + num(cq.q.length) + '</b></div><button class="btn" data-action="tj-cq-new" data-ch="' + ch + '">اختبار جديد</button></div>';
+    var c = cq.q[cq.i];
+    h += '<div class="card"><div class="row-sub">سؤال ' + num(cq.i + 1) + ' من ' + num(cq.q.length) + '</div><div class="h2" style="margin:6px 0">' + esc(cqText(c.q)) + '</div>';
+    c.opts.forEach(function (o, i) {
+      var st = '';
+      if (c.done) st = i === c.ans ? ' style="background:#DCEBD2"' : (i === c.pick ? ' style="background:#F6D9D2"' : '');
+      h += '<button class="btn btn-ghost" data-action="tj-cq-pick" data-i="' + i + '"' + st + ' style="display:block;margin:6px 0;width:100%">' + esc(o) + '</button>';
+    });
+    if (c.done) h += '<p class="row-sub">' + (c.pick === c.ans ? 'صحيح. ' : 'الصحيح: ' + esc(c.opts[c.ans]) + '. ') + esc(c.why || '') + '</p><button class="btn" data-action="tj-cq-next">' + (cq.i + 1 >= cq.q.length ? 'النتيجة' : 'التالي') + '</button>';
+    return h + '</div></div>';
+  }
+  function cqRedo() { var b = document.getElementById('tj-cq'); if (!b) return; var d = document.createElement('div'); d.innerHTML = cqHtml(b.getAttribute('data-ch')); var n = d.querySelector('#tj-cq'); if (n) b.innerHTML = n.innerHTML; }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-action^="tj-cq-"]') : null; if (!b) return;
+    var a = b.getAttribute('data-action');
+    if (a === 'tj-cq-new') cq = cqNew(b.getAttribute('data-ch'));
+    else if (a === 'tj-cq-pick' && cq) { var c = cq.q[cq.i]; if (c.done) return; c.done = true; c.pick = +b.getAttribute('data-i'); if (c.pick === c.ans) cq.score++; }
+    else if (a === 'tj-cq-next' && cq) cq.i++;
+    cqRedo();
+  });
+
   /* ---- pages ---- */
   function home() {
     var d = D();
@@ -8241,6 +8286,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     var rs = rulesOf(id);
     var h = head(c.title, 'مسودة') + '<p><button class="btn btn-sm btn-ghost" data-action="nav" data-to="#/tajweed">‹ الموسوعة</button></p>' + banner();
     h += rs.length ? rs.map(function (r, i) { return ruleCard(r, i === 0); }).join('') : '<div class="card"><b>لم تُكتب أحكام هذا الباب بعد.</b><p class="row-sub">لن أضع فيه شيئًا قبل أن يكون له مرجع.</p></div>';
+    h += cqHtml(id);
     if (c.topics && c.topics.length) h += '<h2 class="h2" style="margin:16px 0 6px">محاور الباب (من مخطط صاحب التطبيق، لم تُكتب بعد)</h2><div class="card"><ul style="margin:0;padding-inline-start:18px">' + c.topics.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>';
     if (c.book_sections && c.book_sections.length) h += '<h2 class="h2" style="margin:16px 0 6px">أين يُقرأ في «التجويد الميسر»</h2><div class="card"><p class="row-sub">الصفحات المطبوعة (ط4، 1442هـ). تحققتُ من العناوين في فهرس الكتاب. للاطلاع فقط، دون نسخ نصه.</p><ul style="margin:0;padding-inline-start:18px">' +
       c.book_sections.map(function (s) { return '<li>' + esc(s.title) + ': ص ' + num(s.page) + '</li>'; }).join('') + '</ul></div>';
