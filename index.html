@@ -1588,7 +1588,7 @@ html[dir="ltr"] .ab-fill { transform-origin: left center; }
 
 
 /* ---------- أذكار: one dhikr at a time (views-azkar-reader.js) ---------- */
-.az-reader{padding:0 14px 96px}
+.az-reader{padding:0 14px calc(130px + env(safe-area-inset-bottom,0px))}
 .az-top{display:flex;align-items:center;gap:8px;padding:10px 0 8px}
 .az-top-mid{flex:1;text-align:center}
 .az-title{font-weight:700;font-size:17px}
@@ -1690,7 +1690,7 @@ html[dir="ltr"] .ab-fill { transform-origin: left center; }
 .wx-search input{flex:1;min-width:0;border:1px solid rgba(15,61,46,.18);border-radius:12px;padding:8px 12px;font:inherit;font-size:14px;background:var(--surface,#fff);color:inherit}
 .wx-results{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:12px}
 .wx-actions{gap:8px;flex-wrap:wrap}
-.az-card{max-height:calc(100vh - 470px);min-height:150px;overflow-y:auto}
+.az-card{min-height:150px;max-height:none;overflow:visible}
 
 .ts-list{display:flex;flex-direction:column;gap:8px}
 .ts-item{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:start;width:100%;border:1px solid rgba(15,61,46,.14);background:var(--surface,#fff);color:inherit;border-radius:14px;padding:12px 14px;font:inherit;cursor:pointer}
@@ -3127,7 +3127,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
   /* the build the device is actually running, shown on About and Credits so a stale
      copy is easy to spot */
-  MIH.VERSION = 'v108';
+  MIH.VERSION = 'v109';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -8762,6 +8762,8 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
    (data/azkar.js) or from his own lists. Counts are the same ones the list view uses, so
    the two screens never disagree. */
 (function () {
+  /* the source marks a quoted dhikr with (( )); show proper quotation marks so the brackets do not flip under right-to-left */
+  function azQ(t) { return String(t || '').replace(/\(\(/g, '\u00AB').replace(/\)\)/g, '\u00BB'); }
   'use strict';
   var MIH = window.MIH;
   if (!MIH) return;
@@ -8832,7 +8834,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       : 'A selection of the most commonly recited adhkar, taken unchanged from the Hisn al-Muslim text. Not a scholar\'s abridgment.') + '</div></div>';
     picks.forEach(function (j) {
       var z = cat.i[j]; if (!z) return; var left = counts[j];
-      h += '<div class="az-card az-short-item"><div class="az-text">' + esc(z.t) + '</div>' +
+      h += '<div class="az-card az-short-item"><div class="az-text">' + esc(azQ(z.t)) + '</div>' +
         (z.s ? '<div class="az-src">' + esc(z.s) + '</div>' : '') +
         '<div class="az-short-count"><div class="az-side-l">' + esc(isAr ? 'عدد المرات' : 'Count') + ': <span class="num" data-sleft="' + j + '">' + ar(z.c - Math.max(0, left)) + '/' + ar(z.c) + '</span></div>' +
         '<button class="az-tap az-tap-s' + (left <= 0 ? ' is-done' : '') + '" data-az="stap" data-j="' + j + '" aria-label="' + esc(isAr ? 'اضغط للعد' : 'Tap to count') + '"><span class="az-tap-n num">' + (left <= 0 ? '✓' : ar(z.c - left)) + '</span></button></div>' +
@@ -8879,7 +8881,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
 
       (view === 'short' ? '' :
       '<div class="az-card">' +
-        '<div class="az-text">' + esc(z.t) + '</div>' +
+        '<div class="az-text">' + esc(azQ(z.t)) + '</div>' +
         (z.s ? '<div class="az-src">' + esc(z.s) + '</div>' : '') +
         evidenceBlock(idx, p, isAr) +
         '<div class="az-progress"><span class="az-bar" style="width:' + Math.round(((p + 1) / cat.i.length) * 100) + '%"></span></div>' +
@@ -8899,7 +8901,6 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       '</div>' +
 
       '<div class="az-actions">' +
-        '<button class="az-act" data-az="listen"><span class="az-act-i" dir="ltr">🔊</span><span>' + esc(isAr ? 'استماع' : 'Listen') + '</span></button>' +
         '<button class="az-act" data-az="copy"><span class="az-act-i" dir="ltr">⧉</span><span>' + esc(isAr ? 'نسخ' : 'Copy') + '</span></button>' +
         '<button class="az-act" data-az="share"><span class="az-act-i" dir="ltr">↗</span><span>' + esc(isAr ? 'مشاركة' : 'Share') + '</span></button>' +
         '<button class="az-act" data-az="reset"><span class="az-act-i" dir="ltr">↺</span><span>' + esc(isAr ? 'تصفير' : 'Reset') + '</span></button>' +
@@ -8940,6 +8941,8 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       return;
     }
     if (what === 'tap') {
+      /* a finished dhikr starts again from zero when it is tapped, so a returning reader can count it again */
+      if (counts[p] <= 0) counts[p] = cat.i[p].c;
       if (counts[p] > 0) { counts[p] -= 1; MIH.tick(counts[p] <= 0); }
       MIH.save();
       if (counts[p] <= 0 && p < cat.i.length - 1) { setPos(idx, p + 1); }
