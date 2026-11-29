@@ -2010,6 +2010,35 @@ select option { background: var(--surface); color: var(--ink); }
 #np-bar .np-t{font-weight:600;font-size:14px}
 .az-tap{flex-direction:column}.az-tap-h{display:block;font-size:13px;opacity:.8;margin-top:2px}
 
+/* tasmee' */
+.tsm{padding-bottom:90px}
+.tsm-hero{display:flex;gap:14px;align-items:center;margin:8px 0 14px}
+.tsm-art{width:84px;height:68px;flex:none;color:var(--ink)}
+.tsm-top{display:flex;align-items:center;gap:10px;margin:6px 0}
+.tsm-title{flex:1;font-weight:700}
+.tsm-count{opacity:.7}
+.tsm-bar{height:6px;border-radius:6px;background:rgba(15,61,46,.12);overflow:hidden;margin-bottom:12px}
+.tsm-bar span{display:block;height:100%;background:var(--gold-600);transition:width .4s}
+.tsm-card{padding:18px 12px}
+.tsm-words{display:flex;flex-wrap:wrap;gap:8px 6px;justify-content:center;direction:rtl}
+.tsm-w{font:inherit;border:1px solid rgba(15,61,46,.18);background:var(--surface-2);color:var(--ink);border-radius:14px;padding:6px 10px;min-height:44px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:transform .35s,background .3s,border-color .3s}
+.tsm-wt{font-family:'KFGQPC Hafs','Amiri Quran','Amiri',serif;font-size:24px;line-height:1.7}
+.tsm-w.hid{background:repeating-linear-gradient(135deg,rgba(166,124,30,.10) 0 6px,transparent 6px 12px);cursor:default}
+.tsm-blank{display:inline-block;height:3px;border-radius:3px;background:var(--gold-600);opacity:.55;min-width:28px}
+.tsm-w.shown{border-color:var(--gold-600)}
+.tsm-w.ok{background:rgba(31,122,76,.14);border-color:#1F7A4C;animation:tsmflip .45s}
+.tsm-w.wrong,.tsm-w.missed{background:rgba(176,52,52,.14);border-color:#B03434;animation:tsmflip .45s}
+.tsm-w.missed{border-style:dashed}
+.tsm-heard{font-size:12px;opacity:.8;direction:rtl}
+@keyframes tsmflip{0%{transform:rotateX(90deg)}100%{transform:none}}
+.tsm-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:14px 0}
+.tsm-mic{width:68px;height:68px;border-radius:50%;border:2px solid var(--gold-600);background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.tsm-mic.on{background:var(--gold-600);color:#fff;animation:tsmpulse 1.2s infinite}
+@keyframes tsmpulse{0%{box-shadow:0 0 0 0 rgba(166,124,30,.5)}100%{box-shadow:0 0 0 18px rgba(166,124,30,0)}}
+.tsm-score{text-align:center;font-size:18px;margin-top:10px}
+.tsm-msg{color:#B03434;text-align:center}
+@media (prefers-reduced-motion:reduce){.tsm-w.ok,.tsm-w.wrong,.tsm-w.missed,.tsm-mic.on{animation:none}}
+
 </style>
 </head>
 <body>
@@ -3132,7 +3161,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
   /* the build the device is actually running, shown on About and Credits so a stale
      copy is easy to spot */
-  MIH.VERSION = 'v113';
+  MIH.VERSION = 'v114';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -5082,10 +5111,12 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
         ['#/qada', 'i-ribbon', t('qadaTitle')],
         ['#/wird', 'i-check', t('wirdTitle')],
         ['#/qibla', 'i-compass', t('qiblaTitle')],
+        ['#/mosques', 'i-compass', MIH.isAr() ? 'المساجد القريبة' : 'Nearby mosques'],
         ['#/calendar', 'i-calendar', t('calendarTitle')],
         ['#/settings', 'i-settings', t('settings')]
       ] },
       { k: 'secQuran', items: [
+        ['#/tasmee', 'i-check', MIH.isAr() ? 'التسميع' : 'Tasmee\u02BF (recite from memory)'],
         ['#/quran', 'i-quran', t('quran')],
         ['#/notes', 'i-note', MIH.tx('mpNotesTitle')],
         ['#/khatma', 'i-bookmark', t('khatmaTitle')],
@@ -5678,6 +5709,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     { whatAr: 'مرجع فقهي تأسيسي (قراءة وبحث نصي فقط)', whatEn: 'Foundational fiqh reference (reading and text search only)', who: 'نص كتبه الذكاء الاصطناعي بطلب من أحمد سعد، 28 نوفمبر 2026', lic: 'AI-written, no per-ruling sources, not reviewed by any scholar. Shown with a warning. It is never used to generate answers.', url: '' },
     { whatAr: 'روابط الموسوعة الفقهية الكويتية (روابط فقط، لا نص مضمَّن)', whatEn: 'Kuwaiti Fiqh Encyclopedia (links only, no text included)', who: 'وزارة الأوقاف والشؤون الإسلامية، الكويت. عبر IslamHouse', lic: 'IslamHouse states no licence on the book page. Its FAQ says it publishes open-rights works that may be shared unchanged with credit. The app only links to the PDFs on IslamHouse and does not store or reproduce any text.', url: 'https://islamhouse.com/ar/books/191979/' },
     { whatAr: 'نص منهاج الطالبين (بحث مِحراب AI الفقهي)', whatEn: 'Minhaj al-Talibin text (fiqh search)', who: 'يحيى بن شرف النووي (ت 676 هـ). نسخة رقمية من OpenITI، ملف JK001168 المنقّى من الحواشي', lic: 'OpenITI states that texts dated 1900 or earlier are in the public domain. The GitHub repository has no licence file. The text is unproofread and was not reviewed by a scholar. Only page, paragraph and quote markers were removed.', url: 'https://github.com/OpenITI/0700AH/tree/master/data/0676Nawawi/0676Nawawi.MinhajTalibin' },
+    { whatAr: 'المساجد القريبة (خريطة)', whatEn: 'Nearby mosques (map data)', who: 'OpenStreetMap contributors via Overpass API', lic: 'ODbL 1.0', url: 'https://www.openstreetmap.org/copyright' },
     { whatAr: 'النص القرآني (الرسم العثماني)', whatEn: 'Quran text (Uthmani)', who: 'Tanzil Project', lic: 'Free use with attribution', url: 'https://tanzil.net' },
     { whatAr: 'الترجمة الإنجليزية ١', whatEn: 'English translation 1', who: 'M. M. Pickthall (1930)', lic: 'Public domain', url: 'https://api.alquran.cloud/edition/en.pickthall' },
     { whatAr: 'الترجمة الإنجليزية ٢', whatEn: 'English translation 2', who: 'Abdullah Yusuf Ali (1934)', lic: 'Public domain', url: 'https://api.alquran.cloud/edition/en.yusufali' },
@@ -7666,7 +7698,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
         '<div style="height:8px;border-radius:99px;background:rgba(20,81,60,.12);overflow:hidden">' +
           '<div style="height:100%;width:' + pct + '%;background:var(--green-700);transition:width .25s"></div></div>' +
         '<div class="row-sub" style="margin-top:10px">' + esc(t('hifzCount')) + ' <span id="hifz-done">' + s.done.length + '</span> / 114</div>' +
-        '<div class="rowflex" style="margin-top:12px"><button class="btn btn-sm btn-primary" data-action="nav" data-to="#/hifz/1">' + esc(t('hifzTest')) + '</button></div>' +
+        '<div class="rowflex" style="margin-top:12px"><button class="btn btn-sm btn-primary" data-action="nav" data-to="#/hifz/1">' + esc(t('hifzTest')) + '</button> <button class="btn btn-sm btn-primary" data-action="nav" data-to="#/tasmee">' + esc(MIH.isAr() ? 'التسميع بالصوت' : 'Tasmee\u02BF by voice') + '</button></div>' +
       '</div>' +
       '<div id="hifz-list" style="margin-top:12px">' + rows + '</div>' +
       '<div class="footer-note">' + esc(t('hifzLocal')) + '</div>' +
@@ -10717,6 +10749,395 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   });
 })();
 
+/* views-mosques.js */
+/* MIHRABI — nearby mosques.
+   Data: OpenStreetMap contributors (ODbL), asked from the public Overpass API only when the reader taps
+   "search". The location is sent to that server as a search area and is never stored by us. OSM entries are
+   volunteer-edited, so they are shown as "not verified". Favourite mosques are saved on this device and open offline. */
+(function () {
+  'use strict';
+  var MIH = window.MIH;
+  if (!MIH) return;
+  var esc = MIH.esc;
+  function ar() { return MIH.isAr(); }
+  function L(a, e) { return ar() ? a : e; }
+  function favs() { if (!Array.isArray(MIH.state.favMosques)) MIH.state.favMosques = []; return MIH.state.favMosques; }
+  function isFav(id) { return favs().some(function (f) { return f.id === id; }); }
+  function km(m) { return m < 1000 ? Math.round(m / 10) * 10 + (ar() ? ' م' : ' m') : (m / 1000).toFixed(1) + (ar() ? ' كم' : ' km'); }
+  function dist(a, b, c, d) {
+    var R = 6371000, r = Math.PI / 180, dLa = (c - a) * r, dLo = (d - b) * r;
+    var h = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(a * r) * Math.cos(c * r) * Math.sin(dLo / 2) * Math.sin(dLo / 2);
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+  function navUrl(m) { return 'https://www.google.com/maps/dir/?api=1&destination=' + m.lat + ',' + m.lon; }
+  function mapUrl(m) { return 'https://www.openstreetmap.org/?mlat=' + m.lat + '&mlon=' + m.lon + '#map=18/' + m.lat + '/' + m.lon; }
+
+  function row(m) {
+    var fav = isFav(m.id);
+    return '<div class="card mq-row" data-id="' + esc(m.id) + '">' +
+      '<div class="row-title">' + esc(m.name) + '</div>' +
+      '<div class="row-sub">' + (m.d != null ? esc(km(m.d)) + ' · ' : '') + esc(L('غير مُتحقَّق منه (OpenStreetMap)', 'not verified (OpenStreetMap)')) + '</div>' +
+      '<div class="rowflex" style="gap:8px;margin-top:8px;flex-wrap:wrap">' +
+        '<a class="btn btn-sm" href="' + esc(navUrl(m)) + '" target="_blank" rel="noopener">' + esc(L('الاتجاهات', 'Directions')) + '</a>' +
+        '<a class="btn btn-sm btn-ghost" href="' + esc(mapUrl(m)) + '" target="_blank" rel="noopener">' + esc(L('على الخريطة', 'On the map')) + '</a>' +
+        '<button class="btn btn-sm btn-ghost" data-mq="fav" data-id="' + esc(m.id) + '" aria-pressed="' + fav + '">' + esc(fav ? L('إزالة من المفضلة', 'Remove favourite') : L('أضف للمفضلة', 'Add favourite')) + '</button>' +
+      '</div></div>';
+  }
+
+  MIH.views.mosques = function () {
+    var q = MIH._mq || {};
+    var f = favs();
+    var h = '<div class="view"><div class="section-head" style="margin-top:14px"><div><h1 class="h1">' + esc(L('المساجد القريبة', 'Nearby mosques')) + '</h1>' +
+      '<p class="sub">' + esc(L('بيانات خرائط OpenStreetMap، يحتاج إنترنت. الموقع يُرسل للبحث فقط ولا نحفظه.', 'OpenStreetMap data, needs internet. Your location is sent only for the search and never stored.')) + '</p></div></div>' +
+      '<div class="card"><div class="field"><span class="field-label">' + esc(L('نطاق البحث', 'Search radius')) + '</span>' +
+      '<select data-mq="radius">' + [1000, 2000, 5000].map(function (r) { return '<option value="' + r + '"' + ((MIH.state.mqRadius || 2000) === r ? ' selected' : '') + '>' + (r / 1000) + (ar() ? ' كم' : ' km') + '</option>'; }).join('') + '</select></div>' +
+      '<div class="rowflex" style="gap:8px;flex-wrap:wrap;margin-top:8px">' +
+      '<button class="btn" data-mq="here"' + (q.busy ? ' disabled' : '') + '>' + esc(L('ابحث حول موقعي', 'Search around me')) + '</button>' +
+      '<button class="btn btn-ghost" data-mq="city"' + (q.busy ? ' disabled' : '') + '>' + esc(L('ابحث حول مدينتي', 'Search around my city')) + '</button></div>' +
+      (q.busy ? '<p class="sub" style="margin-top:8px">' + esc(L('جارٍ البحث…', 'Searching…')) + '</p>' : '') +
+      (q.err ? '<p class="sub" style="margin-top:8px;color:var(--danger,#b3261e)">' + esc(q.err) + '</p>' : '') + '</div>';
+    if (q.list) {
+      h += '<div class="section-head"><h2 class="h2">' + esc(L('النتائج', 'Results')) + ' (' + q.list.length + ')</h2></div>' +
+        (q.list.length ? q.list.map(row).join('') : '<p class="sub">' + esc(L('لا توجد مساجد مسجَّلة في هذا النطاق على OpenStreetMap. جرّب نطاقًا أكبر.', 'No mosques are recorded in this area on OpenStreetMap. Try a larger radius.')) + '</p>');
+    }
+    h += '<div class="section-head"><h2 class="h2">' + esc(L('المفضلة (بدون إنترنت)', 'Favourites (work offline)')) + '</h2></div>' +
+      (f.length ? f.map(row).join('') : '<p class="sub">' + esc(L('لا توجد مساجد مفضلة بعد.', 'No favourite mosques yet.')) + '</p>') +
+      '<p class="sub" style="margin-top:14px">' + esc(L('المصدر: © مساهمو OpenStreetMap، رخصة ODbL. قد تكون البيانات ناقصة أو قديمة.', 'Source: © OpenStreetMap contributors, ODbL. Data can be incomplete or out of date.')) + '</p></div>';
+    return h;
+  };
+
+  function search(lat, lon) {
+    var q = MIH._mq = MIH._mq || {};
+    var r = MIH.state.mqRadius || 2000;
+    q.busy = true; q.err = ''; MIH.render();
+    var body = 'data=' + encodeURIComponent('[out:json][timeout:25];(node(around:' + r + ',' + lat + ',' + lon + ')["amenity"="place_of_worship"]["religion"="muslim"];way(around:' + r + ',' + lat + ',' + lon + ')["amenity"="place_of_worship"]["religion"="muslim"];);out center 60;');
+    var ctl = window.AbortController ? new AbortController() : null;
+    var to = setTimeout(function () { if (ctl) ctl.abort(); }, 25000);
+    fetch('https://overpass-api.de/api/interpreter', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body, signal: ctl ? ctl.signal : undefined })
+      .then(function (res) { if (!res.ok) throw new Error('http-' + res.status); return res.json(); })
+      .then(function (d) {
+        var seen = {};
+        var list = (d.elements || []).map(function (e) {
+          var la = e.lat != null ? e.lat : (e.center && e.center.lat), lo = e.lon != null ? e.lon : (e.center && e.center.lon);
+          var t = e.tags || {};
+          if (la == null || lo == null) return null;
+          var nm = (ar() ? (t['name:ar'] || t.name) : (t['name:en'] || t.name || t['name:ar'])) || L('مسجد (بدون اسم مسجَّل)', 'Mosque (no name recorded)');
+          return { id: e.type + e.id, name: nm, lat: la, lon: lo, d: dist(lat, lon, la, lo) };
+        }).filter(function (m) { if (!m || seen[m.id]) return false; seen[m.id] = 1; return true; });
+        list.sort(function (a, b) { return a.d - b.d; });
+        q.list = list.slice(0, 40); q.busy = false; MIH.render();
+      })
+      .catch(function () { q.busy = false; q.err = L('تعذّر الاتصال بخدمة الخرائط. تأكد من الإنترنت وحاول مرة أخرى.', 'Could not reach the map service. Check your internet and try again.'); MIH.render(); })
+      .then(function () { clearTimeout(to); });
+  }
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-mq]');
+    if (!b) return;
+    var w = b.getAttribute('data-mq');
+    if (w === 'here') {
+      if (!navigator.geolocation) { (MIH._mq = MIH._mq || {}).err = L('الموقع غير متاح على هذا الجهاز.', 'Location is not available on this device.'); MIH.render(); return; }
+      navigator.geolocation.getCurrentPosition(function (p) { search(p.coords.latitude, p.coords.longitude); },
+        function () { (MIH._mq = MIH._mq || {}).err = L('لم تُمنح صلاحية الموقع. يمكنك البحث حول مدينتك بدلًا من ذلك.', 'Location permission was not given. You can search around your city instead.'); MIH.render(); },
+        { enableHighAccuracy: false, timeout: 15000, maximumAge: 120000 });
+    } else if (w === 'city') {
+      search(MIH.state.city.lat, MIH.state.city.lon);
+    } else if (w === 'fav') {
+      var id = b.getAttribute('data-id'), f = favs();
+      if (isFav(id)) MIH.state.favMosques = f.filter(function (x) { return x.id !== id; });
+      else {
+        var m = ((MIH._mq || {}).list || []).filter(function (x) { return x.id === id; })[0];
+        if (m) f.push({ id: m.id, name: m.name, lat: m.lat, lon: m.lon });
+      }
+      MIH.save(); MIH.render();
+    }
+  });
+  document.addEventListener('change', function (e) {
+    var s = e.target.closest && e.target.closest('[data-mq="radius"]');
+    if (s) { MIH.state.mqRadius = parseInt(s.value, 10) || 2000; MIH.save(); }
+  });
+})();
+
+/* tasmee.js */
+/* MIHRABI — تسميع: reciting from memory before a "teacher".
+   Pick a surah and a range; the ayahs are hidden as blank word-pills. Recite (microphone where the device
+   has a recogniser), type from memory, or reveal word by word. Each word is marked right, wrong or missed,
+   the reader can correct any mark by tapping it, and every wrong word is remembered and revisited.
+   All text shown comes from MIH.quran (the app's own Tanzil data); nothing is written here by hand.
+   Microphone results come from the phone's/browser's speech recogniser and are an estimate: they are
+   never presented as a ruling, and the reader can always override a mark. */
+(function () {
+  'use strict';
+  var MIH = window.MIH;
+  if (!MIH) return;
+  var esc = MIH.esc;
+  function ar() { return MIH.isAr(); }
+  function L(a, e) { return ar() ? a : e; }
+  function num(n) { return MIH.arNum && ar() ? MIH.arNum(n) : String(n); }
+  var T = MIH.tasmee = {};
+
+  /* ---------- words and comparison ---------- */
+  var LETTER = /[\u0621-\u063A\u0641-\u064A\u0671]/;
+  T.words = function (text) {
+    return String(text || '').split(/\s+/).filter(function (w) { return LETTER.test(w); });
+  };
+  T.norm = function (w) {
+    return String(w || '')
+      .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u200C\u200D]/g, '')
+      .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627')
+      .replace(/\u0649/g, '\u064A').replace(/\u0629/g, '\u0647')
+      .replace(/\u0624/g, '\u0648').replace(/\u0626/g, '\u064A')
+      .replace(/[^\u0621-\u063A\u0641-\u064A]/g, '');
+  };
+  function lev(a, b) {
+    var m = a.length, n = b.length, d = [], i, j;
+    for (i = 0; i <= m; i++) { d[i] = [i]; }
+    for (j = 1; j <= n; j++) d[0][j] = j;
+    for (i = 1; i <= m; i++) for (j = 1; j <= n; j++)
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[m][n];
+  }
+  /* a recogniser spells some Quranic words differently from the Uthmani script (e.g. الصلاة), so one letter of
+     difference in a word of 4+ letters still counts as the same word */
+  function same(e, h) {
+    if (e === h) return true;
+    return e.length >= 4 && h.length >= 4 && lev(e, h) <= 1;
+  }
+  /* expected: array of words; heard: free text. Returns [{st:'ok'|'wrong'|'missed', heard:''}] per expected word */
+  T.compare = function (expected, heardText) {
+    var E = expected.map(T.norm);
+    var H = String(heardText || '').split(/\s+/).map(T.norm).filter(Boolean);
+    var m = E.length, n = H.length, d = [], i, j;
+    for (i = 0; i <= m; i++) { d[i] = []; for (j = 0; j <= n; j++) d[i][j] = 0; }
+    for (i = 1; i <= m; i++) d[i][0] = i;
+    for (j = 1; j <= n; j++) d[0][j] = j;
+    for (i = 1; i <= m; i++) for (j = 1; j <= n; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (same(E[i - 1], H[j - 1]) ? 0 : 1));
+    }
+    var res = [], k;
+    for (k = 0; k < m; k++) res.push({ st: 'missed', heard: '' });
+    i = m; j = n;
+    while (i > 0 || j > 0) {
+      if (i > 0 && j > 0 && d[i][j] === d[i - 1][j - 1] + (same(E[i - 1], H[j - 1]) ? 0 : 1)) {
+        res[i - 1] = same(E[i - 1], H[j - 1]) ? { st: 'ok', heard: H[j - 1] } : { st: 'wrong', heard: H[j - 1] };
+        i--; j--;
+      } else if (i > 0 && d[i][j] === d[i - 1][j] + 1) { i--; }
+      else { j--; }
+    }
+    return res;
+  };
+
+  /* ---------- state ---------- */
+  function st() {
+    var s = MIH.state.tasmee;
+    if (!s || typeof s !== 'object') s = MIH.state.tasmee = {};
+    if (!s.mist || typeof s.mist !== 'object') s.mist = {};
+    if (!Array.isArray(s.log)) s.log = [];
+    return s;
+  }
+  function key(s, a, i) { return s + ':' + a + ':' + i; }
+  T.mistakeCount = function () { var m = st().mist, c = 0; Object.keys(m).forEach(function (k) { if (m[k].n > 0) c++; }); return c; };
+  function weakAyahs() {
+    var seen = {}, out = [];
+    Object.keys(st().mist).forEach(function (k) {
+      if (st().mist[k].n <= 0) return;
+      var p = k.split(':'), ak = p[0] + ':' + p[1];
+      if (!seen[ak]) { seen[ak] = 1; out.push([parseInt(p[0], 10), parseInt(p[1], 10)]); }
+    });
+    return out;
+  }
+  function ayah(s, a) {
+    var q = MIH.quran.a;
+    for (var i = 0; i < q.length; i++) if (q[i][1] === s && q[i][2] === a) return q[i];
+    return null;
+  }
+  function surahName(n) { var m = MIH.quran.s[n - 1] || []; return ar() ? m[0] : (m[2] || m[1]); }
+
+  var S = MIH._ts = null; /* the running session */
+
+  function begin(list) {
+    S = MIH._ts = { list: list, i: 0, shown: 0, res: null, heard: '', done: [], mode: 'hidden', busy: false, msg: '' };
+    load();
+  }
+  function load() {
+    var ref = S.list[S.i], v = ayah(ref[0], ref[1]);
+    S.ref = ref; S.words = v ? T.words(v[0]) : []; S.shown = 0; S.res = null; S.heard = ''; S.msg = ''; S.typed = false; S.busy = false;
+  }
+
+  /* ---------- views ---------- */
+  function art() {
+    /* original line art: a mihrab arch holding an eight-point star */
+    return '<svg class="tsm-art" viewBox="0 0 120 96" aria-hidden="true" focusable="false">' +
+      '<path d="M14 92V44C14 20 36 6 60 6s46 14 46 38v48" fill="none" stroke="var(--gold-600,#B8912F)" stroke-width="2.2" stroke-linecap="round"/>' +
+      '<path d="M26 92V46C26 28 42 17 60 17s34 11 34 29v46" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="1.4"/>' +
+      '<g transform="translate(60 50)" fill="none" stroke="var(--gold-600,#B8912F)" stroke-width="1.8" stroke-linejoin="round">' +
+      '<path d="M0-17L5.2-12.6 12-12 12.6-5.2 17 0 12.6 5.2 12 12 5.2 12.6 0 17-5.2 12.6-12 12-12.6 5.2-17 0-12.6-5.2-12-12-5.2-12.6Z"/>' +
+      '<circle r="5" fill="var(--gold-600,#B8912F)" fill-opacity=".25"/></g></svg>';
+  }
+
+  function setup() {
+    var sel = parseInt(MIH.state.tsmS, 10) || 1;
+    var n = (MIH.quran.s[sel - 1] || [0, 0, 0, 0, 7])[4];
+    var from = Math.min(parseInt(MIH.state.tsmFrom, 10) || 1, n), to = Math.min(Math.max(parseInt(MIH.state.tsmTo, 10) || Math.min(n, 3), from), n);
+    var sOpts = '', aOpts = function (cur) { var o = ''; for (var i = 1; i <= n; i++) o += '<option value="' + i + '"' + (i === cur ? ' selected' : '') + '>' + num(i) + '</option>'; return o; };
+    for (var i = 1; i <= 114; i++) sOpts += '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + num(i) + ' · ' + esc(surahName(i)) + '</option>';
+    var weak = weakAyahs();
+    var log = st().log.slice(-3).reverse();
+    return '<div class="view tsm"><div class="tsm-hero">' + art() +
+      '<div><h1 class="h1">' + esc(L('التسميع', 'Tasmee\u02BF')) + '</h1>' +
+      '<p class="sub">' + esc(L('اختر المدى، تُخفى الآيات، وسمّعها من حفظك. تُعلَّم الكلمات الخاطئة وتُراجَع.', 'Pick a range, the ayahs are hidden, recite from memory. Wrong words are flagged and revisited.')) + '</p></div></div>' +
+      '<div class="card"><div class="field"><span class="field-label">' + esc(L('السورة', 'Surah')) + '</span><select data-tsm="s">' + sOpts + '</select></div>' +
+      '<div class="field"><span class="field-label">' + esc(L('من الآية', 'From ayah')) + '</span><select data-tsm="from">' + aOpts(from) + '</select></div>' +
+      '<div class="field"><span class="field-label">' + esc(L('إلى الآية', 'To ayah')) + '</span><select data-tsm="to">' + aOpts(to) + '</select></div>' +
+      '<button class="btn btn-primary" style="width:100%;margin-top:10px" data-tsm="start">' + esc(L('ابدأ التسميع', 'Start')) + '</button></div>' +
+      '<div class="card tsm-weak"><div class="row-title">' + esc(L('مراجعة أخطائي', 'Review my mistakes')) + '</div>' +
+      (weak.length
+        ? '<div class="row-sub">' + esc(L('كلمات تحتاج مراجعة في ', 'Words to review in ')) + num(weak.length) + esc(L(' آية', ' ayah(s)')) + ' · ' + num(T.mistakeCount()) + esc(L(' كلمة', ' word(s)')) + '</div>' +
+          '<button class="btn" style="margin-top:8px" data-tsm="review">' + esc(L('راجع الآن', 'Review now')) + '</button>'
+        : '<div class="row-sub">' + esc(L('لا توجد أخطاء محفوظة بعد.', 'No saved mistakes yet.')) + '</div>') + '</div>' +
+      (log.length ? '<div class="card"><div class="row-title">' + esc(L('آخر الجلسات', 'Recent sessions')) + '</div>' + log.map(function (g) {
+        return '<div class="row-sub">' + esc(surahName(g.s)) + ' ' + num(g.f) + '–' + num(g.t) + ' · ' + num(g.ok) + '/' + num(g.n) + esc(L(' كلمة صحيحة', ' words right')) + '</div>'; }).join('') + '</div>' : '') +
+      '<div class="footer-note">' + esc(L('الحفظ على جهازك فقط. التعرف على الصوت تقدير تقريبي وليس حكمًا، وأنت تصحّح أي علامة بالضغط عليها. هذا ليس بديلًا عن معلّم.', 'Saved on your device only. Voice recognition is an estimate, not a ruling, and you can correct any mark by tapping it. It does not replace a teacher.')) + '</div></div>';
+  }
+
+  function session() {
+    var v = ayah(S.ref[0], S.ref[1]);
+    if (!v) return setup();
+    var total = S.list.length, k = S.i + 1;
+    var pills = S.words.map(function (w, idx) {
+      var r = S.res && S.res[idx];
+      var cls = 'tsm-w', body;
+      var shown = S.res || idx < S.shown;
+      if (shown) {
+        body = w.indexOf('\u06DF') >= 0 ? '<span class="q-am">' + esc(w) + '</span>' : esc(w);
+        if (r) cls += ' ' + r.st;
+        else cls += ' shown';
+      } else {
+        body = '<span class="tsm-blank" style="width:' + Math.max(2.2, T.norm(w).length * 0.62) + 'ch"></span>';
+        cls += ' hid';
+      }
+      var extra = r && r.st === 'wrong' && r.heard ? '<small class="tsm-heard">' + esc(L('سُمع: ', 'heard: ') + r.heard) + '</small>' : '';
+      return '<button class="' + cls + '" data-tsm="mark" data-i="' + idx + '"' + (S.res ? '' : ' tabindex="-1"') + '><span class="tsm-wt">' + body + '</span>' + extra + '</button>';
+    }).join('');
+    var okN = S.res ? S.res.filter(function (r) { return r.st === 'ok'; }).length : 0;
+    var canMic = MIH.voice && MIH.voice.canListen && MIH.voice.canListen();
+    var controls = '';
+    if (!S.res) {
+      controls = '<div class="tsm-actions">' +
+        (canMic ? '<button class="tsm-mic' + (S.busy ? ' on' : '') + '" data-tsm="mic" aria-label="' + esc(L('سمّع بالميكروفون', 'Recite with the microphone')) + '"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>' : '') +
+        '<button class="btn" data-tsm="type">' + esc(L('اكتب من حفظك', 'Type it')) + '</button>' +
+        '<button class="btn btn-ghost" data-tsm="hint"' + (S.shown >= S.words.length ? ' disabled' : '') + '>' + esc(L('كلمة تلميح', 'Hint word')) + '</button>' +
+        '<button class="btn btn-ghost" data-tsm="reveal">' + esc(L('أظهر الآية وصحّح بنفسك', 'Reveal and self-check')) + '</button></div>' +
+        (canMic ? '' : '<p class="sub">' + esc(L('الميكروفون غير متاح هنا. استخدم الكتابة أو التلميح أو التصحيح الذاتي.', 'Microphone checking is not available here. Use typing, hints or self-check.')) + '</p>') +
+        (S.typed ? '<div class="card"><textarea id="tsm-typed" dir="rtl" rows="3" placeholder="' + esc(L('اكتب الآية من حفظك', 'Type the ayah from memory')) + '" style="width:100%;font:inherit;font-size:18px"></textarea><button class="btn btn-primary" style="margin-top:8px" data-tsm="check-typed">' + esc(L('صحّح', 'Check')) + '</button></div>' : '') +
+        (S.busy ? '<p class="sub">' + esc(L('أسمعك… اقرأ الآية الآن', 'Listening… recite the ayah now')) + '</p><p class="sub" id="tsm-live" dir="rtl"></p>' : '') +
+        (S.msg ? '<p class="sub tsm-msg">' + esc(S.msg) + '</p>' : '');
+    } else {
+      controls = '<div class="tsm-score"><b>' + num(okN) + '/' + num(S.words.length) + '</b> ' + esc(L('كلمة صحيحة', 'words right')) + '</div>' +
+        '<p class="sub">' + esc(L('اضغط أي كلمة لتغيير علامتها بين صحيحة وخاطئة.', 'Tap any word to flip its mark between right and wrong.')) + '</p>' +
+        '<div class="tsm-actions"><button class="btn btn-ghost" data-tsm="retry">' + esc(L('أعد المحاولة', 'Try again')) + '</button>' +
+        '<button class="btn btn-primary" data-tsm="next">' + esc(S.i + 1 < total ? L('الآية التالية', 'Next ayah') : L('إنهاء', 'Finish')) + '</button></div>';
+    }
+    var ring = Math.round(((k - 1) / total) * 100);
+    return '<div class="view tsm"><div class="tsm-top"><button class="az-icon" data-tsm="exit" aria-label="' + esc(L('رجوع', 'Back')) + '">‹</button>' +
+      '<div class="tsm-title">' + esc(surahName(S.ref[0])) + ' · ' + esc(L('الآية ', 'Ayah ')) + num(S.ref[1]) + '</div><div class="tsm-count num">' + num(k) + '/' + num(total) + '</div></div>' +
+      '<div class="tsm-bar"><span style="width:' + ring + '%"></span></div>' +
+      '<div class="card tsm-card"><div class="tsm-words" dir="rtl">' + pills + '</div></div>' + controls + '</div>';
+  }
+
+  function summary() {
+    var tot = 0, ok = 0, wrongs = [];
+    S.done.forEach(function (d) { d.res.forEach(function (r, i) { tot++; if (r.st === 'ok') ok++; else wrongs.push(d.words[i]); }); });
+    var pct = tot ? Math.round(ok * 100 / tot) : 0;
+    var wrongAy = S.done.filter(function (d) { return d.res.some(function (r) { return r.st !== 'ok'; }); });
+    return '<div class="view tsm"><div class="tsm-hero">' + art() + '<div><h1 class="h1">' + esc(L('انتهى التسميع', 'Session finished')) + '</h1>' +
+      '<p class="sub num">' + num(ok) + '/' + num(tot) + ' · ' + num(pct) + '%</p></div></div>' +
+      (wrongs.length ? '<div class="card"><div class="row-title">' + esc(L('كلمات تحتاج مراجعة', 'Words to review')) + '</div><div class="tsm-words" dir="rtl" style="margin-top:8px">' +
+        wrongs.map(function (w) { return '<span class="tsm-w wrong"><span class="tsm-wt">' + (w.indexOf('\u06DF') >= 0 ? '<span class="q-am">' + esc(w) + '</span>' : esc(w)) + '</span></span>'; }).join('') + '</div></div>'
+        : '<div class="card"><p>' + esc(L('ما شاء الله، كل الكلمات صحيحة في هذه الجلسة.', 'All words were right in this session.')) + '</p></div>') +
+      '<div class="tsm-actions">' + (wrongAy.length ? '<button class="btn btn-primary" data-tsm="again-wrong">' + esc(L('أعد الآيات التي فيها أخطاء', 'Redo the ayahs with mistakes')) + '</button>' : '') +
+      '<button class="btn btn-ghost" data-tsm="exit">' + esc(L('رجوع', 'Back')) + '</button></div></div>';
+  }
+
+  MIH.views.tasmee = function () {
+    if (!S) return setup();
+    if (S.finished) return summary();
+    return session();
+  };
+
+  /* ---------- actions ---------- */
+  function save(ref, words, res) {
+    var m = st().mist;
+    res.forEach(function (r, i) {
+      var k = key(ref[0], ref[1], i);
+      if (r.st === 'ok') { if (m[k]) { m[k].n -= 1; if (m[k].n <= 0) delete m[k]; } }
+      else { m[k] = { n: ((m[k] && m[k].n) || 0) + 1, at: Date.now() }; }
+    });
+  }
+  function applyHeard(text) {
+    S.heard = text; S.res = T.compare(S.words, text); S.busy = false; MIH.render();
+  }
+  function finish() {
+    var tot = 0, ok = 0;
+    S.done.forEach(function (d) { d.res.forEach(function (r) { tot++; if (r.st === 'ok') ok++; }); });
+    var f = S.list[0], l = S.list[S.list.length - 1];
+    st().log.push({ s: f[0], f: f[1], t: l[1], n: tot, ok: ok, at: Date.now() });
+    if (st().log.length > 30) st().log = st().log.slice(-30);
+    MIH.save(); S.finished = true; MIH.render();
+  }
+
+  document.addEventListener('change', function (e) {
+    var el = e.target.closest && e.target.closest('[data-tsm]'); if (!el) return;
+    var w = el.getAttribute('data-tsm');
+    if (w === 's') { MIH.state.tsmS = parseInt(el.value, 10); MIH.state.tsmFrom = 1; MIH.state.tsmTo = 3; MIH.save(); MIH.render(); }
+    else if (w === 'from') { MIH.state.tsmFrom = parseInt(el.value, 10); if ((MIH.state.tsmTo || 0) < MIH.state.tsmFrom) MIH.state.tsmTo = MIH.state.tsmFrom; MIH.save(); MIH.render(); }
+    else if (w === 'to') { MIH.state.tsmTo = parseInt(el.value, 10); MIH.save(); }
+  });
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest && e.target.closest('[data-tsm]'); if (!el || el.tagName === 'SELECT' || el.tagName === 'OPTION') return;
+    var w = el.getAttribute('data-tsm');
+    if (w === 'start') {
+      var s = parseInt(MIH.state.tsmS, 10) || 1, n = MIH.quran.s[s - 1][4];
+      var f = Math.min(parseInt(MIH.state.tsmFrom, 10) || 1, n), t = Math.min(Math.max(parseInt(MIH.state.tsmTo, 10) || Math.min(n, 3), f), n, f + 19);
+      var list = []; for (var a = f; a <= t; a++) list.push([s, a]);
+      begin(list); MIH.render();
+    } else if (w === 'review') { var wk = weakAyahs().slice(0, 20); if (wk.length) { begin(wk); MIH.render(); } }
+    else if (w === 'exit') { S = MIH._ts = null; MIH.render(); }
+    else if (!S) return;
+    else if (w === 'hint') { S.shown = Math.min(S.words.length, S.shown + 1); MIH.render(); }
+    else if (w === 'reveal') { S.res = S.words.map(function () { return { st: 'ok', heard: '' }; }); S.selfcheck = true; MIH.render(); }
+    else if (w === 'type') { S.typed = !S.typed; MIH.render(); var ta = document.getElementById('tsm-typed'); if (ta) ta.focus(); }
+    else if (w === 'check-typed') { var ta2 = document.getElementById('tsm-typed'); if (ta2 && ta2.value.trim()) applyHeard(ta2.value); }
+    else if (w === 'mic') {
+      if (S.busy) { MIH.voice.stop && MIH.voice.stop(); S.busy = false; MIH.render(); return; }
+      S.busy = true; S.msg = ''; MIH.render();
+      MIH._voiceInterim = function (g) { if (S && S.busy) { var el = document.getElementById('tsm-live'); if (el) el.textContent = g; } };
+      MIH.voice.listen(function (text, err) {
+        MIH._voiceInterim = null;
+        if (!S) return;
+        S.busy = false;
+        if (text) applyHeard(text);
+        else if (err === 'network') { S.msg = L('التعرف على الصوت يحتاج إنترنت (أو حزمة لغة عربية بلا إنترنت من إعدادات Google).', 'Speech recognition needs internet (or an offline Arabic language pack in Google settings).'); MIH.render(); }
+        else { S.msg = (MIH.voice.msg && MIH.voice.msg[err === 'nospeech' ? 'nospeech' : err === 'denied' ? 'denied' : 'err']) || L('تعذّر التعرف على الصوت.', 'Could not recognise speech.'); MIH.render(); }
+      }, { bg: true });
+    }
+    else if (w === 'mark') {
+      var i = parseInt(el.getAttribute('data-i'), 10);
+      if (S.res && S.res[i]) { S.res[i] = { st: S.res[i].st === 'ok' ? 'wrong' : 'ok', heard: S.res[i].st === 'ok' ? '' : '' }; MIH.render(); }
+    }
+    else if (w === 'retry') { var keep = S.i; load(); S.i = keep; MIH.render(); }
+    else if (w === 'next') {
+      save(S.ref, S.words, S.res); S.done.push({ ref: S.ref, words: S.words, res: S.res }); MIH.save();
+      if (S.i + 1 < S.list.length) { S.i++; load(); MIH.render(); try { window.scrollTo(0, 0); } catch (x) {} } else finish();
+    }
+    else if (w === 'again-wrong') {
+      var again = S.done.filter(function (d) { return d.res.some(function (r) { return r.st !== 'ok'; }); }).map(function (d) { return d.ref; });
+      begin(again); MIH.render();
+    }
+  });
+  if (MIH.voice && !MIH.voice.stop) MIH.voice.stop = function () {};
+})();
+
 /* faraid.js */
 /* MIHRABI faraid engine (Shafi'i textbook rules). Exact fractions (BigInt), no floats.
    Status: UNREVIEWED by a scholar. Rule names only, no evidence text is written here.
@@ -11625,12 +12046,15 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   V.msg = MSG;
 
   /* ---- listen ---- */
-  V.listen = function (cb) {
+  V.listen = function (cb, opt) {
     if (!V.canListen()) { note(MSG.noListen); cb(null, 'unsupported'); return; }
     V.stop();
     if (native()) {
       nativeCb = cb;
-      try { window.MihrabiNative.startVoice(lang()); } catch (e) { nativeCb = null; cb(null, 'error'); }
+      try {
+        if (opt && opt.bg && typeof window.MihrabiNative.startVoiceBg === 'function' && window.MihrabiNative.hasVoiceBg()) window.MihrabiNative.startVoiceBg(lang());
+        else window.MihrabiNative.startVoice(lang());
+      } catch (e) { nativeCb = null; cb(null, 'error'); }
       return;
     }
     var r = new SR(), got = '', fin = false;
@@ -11657,6 +12081,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
   V.stop = function () {
     if (cur) { try { cur.abort(); } catch (e) { } cur = null; }
+    if (native() && typeof window.MihrabiNative.stopVoiceBg === 'function') { try { window.MihrabiNative.stopVoiceBg(); } catch (e) { } }
     if (window.speechSynthesis) { try { speechSynthesis.cancel(); } catch (e) { } }
   };
   function clean(t) { return String(t || '').replace(/[*_`#>]+/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\s+/g, ' ').trim(); }
@@ -12115,6 +12540,8 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     else if (parts[0] === 'ai') { view = 'ai'; html = MIH.views.ai(); }
     else if (parts[0] === 'zikr-set') { view = 'zikrSet'; html = MIH.views.zikrSet(); }
     else if (parts[0] === 'reminder') { view = 'reminder'; html = MIH.views.reminder(); }
+    else if (parts[0] === 'tasmee') { view = 'tasmee'; html = MIH.views.tasmee(); }
+    else if (parts[0] === 'mosques') { view = 'mosques'; html = MIH.views.mosques(); }
     else if (parts[0] === 'qibla') { view = 'qibla'; html = MIH.views.qibla(); }
     else if (parts[0] === 'tasbih') { view = 'tasbih'; html = MIH.views.tasbih(); }
     else if (parts[0] === 'calendar') { view = 'calendar'; html = MIH.views.calendar(); }
