@@ -3396,7 +3396,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
      copy is easy to spot */
   /* the app's name in one place: the splash reads it */
   MIH.BRAND = { ar: 'مِحرابي', en: 'MIHRABI', by: 'بواسطة أحمد سعد سالم' };
-  MIH.VERSION = 'v144';
+  MIH.VERSION = 'v145';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -11304,7 +11304,13 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
         .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); });
     }
     function chk(x) { if (x.j && x.j.attempts) { (log.calls = log.calls || []).push({ model: x.j.model, ms: x.j.ms, fb: !!x.j.fallback, att: x.j.attempts.map(function (a) { return a.model + ':' + a.status + ':' + a.ms; }).join(' ') }); } if (x.s === 429) throw { quota: 1 }; if (!x.j || !x.j.ok) throw { bad: 1 }; return x.j; }
-    post('plan').then(chk).then(function (pl) {
+    var prevQ = ''; for (var hi = hist.length - 1; hi >= 0; hi--) { if (hist[hi].role === 'user') { prevQ = hist[hi].content; break; } }
+    post('plan').then(chk).catch(function (e) {
+      if (e && e.quota) throw e; if (e && e.name === 'AbortError') throw e;
+      /* the model could not plan: keep going with the user's own words (plus the previous question when this one is short) */
+      log.plan = { degraded: true };
+      return { type: 'fiqh', reply: '', search_query: q.split(/\s+/).length < 6 && prevQ ? prevQ + ' ' + q : q, follow_ups: [] };
+    }).then(function (pl) {
       log.plan = { type: pl.type, search_query: pl.search_query };
       if (pl.type !== 'fiqh') { log.result = 'محادثة غير فقهية: ' + pl.type; logAdd(log); return fin(pl.reply || NONE, pl.follow_ups); }
       var sq = String(pl.search_query || '').split(/\s+/).slice(0, 9).join(' ');
