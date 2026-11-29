@@ -1924,6 +1924,14 @@ select option { background: var(--surface); color: var(--ink); }
 @media (prefers-reduced-motion:reduce){#splash .sp-logo,#splash .sp-name,#splash .sp-sub,#splash .sp-by,#splash .sp-line{animation:none}#splash{transition:none}}
 #splash .sp-by{display:flex;align-items:center;gap:10px}#splash .sp-mark{width:34px;height:34px;flex:none}
 .by-mark{display:inline-block;width:20px;height:20px;vertical-align:middle;margin-inline-end:6px}
+.az-short-count .az-side-l{font-size:15px;font-weight:700;color:var(--text,#0F3D2E)}
+.az-short-count .az-side-l .num{font-size:18px}
+
+.intent-card{width:100%;text-align:start;margin-bottom:10px;padding:14px;cursor:pointer;display:block;border:2px solid var(--gold,#C9A24B);background:var(--card,#fff);color:var(--text,#0F3D2E)}
+.intent-t{display:block;font-size:18px;color:var(--text,#0F3D2E)}
+.intent-s{display:block;margin-top:2px}
+.intent-v{display:block;margin-top:10px;font-family:'Amiri Quran','KFGQPC Uthmanic Hafs',serif;font-size:22px;line-height:2;color:var(--text,#0F3D2E)}
+.intent-go{float:inline-end;font-size:12px;font-weight:700;color:var(--text,#0F3D2E);border:1px solid currentColor;border-radius:999px;padding:3px 10px}
 
 </style>
 </head>
@@ -3044,7 +3052,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
   /* the build the device is actually running, shown on About and Credits so a stale
      copy is easy to spot */
-  MIH.VERSION = 'v99';
+  MIH.VERSION = 'v100';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -3902,7 +3910,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
         '<div class="zikr-count">' +
           '<button class="counter-btn ' + (done ? 'done' : '') + '" data-action="zikr" data-cat="' + idx + '" data-i="' + i + '">' +
             (done ? '✓ ' + esc(t('done')) : esc(t('count'))) + '</button>' +
-          '<span class="count-badge num">' + (done ? z.c : left) + '/' + z.c + '</span>' +
+          '<span class="count-badge num">' + (z.c - Math.max(0,left)) + '/' + z.c + '</span>' +
         '</div>' +
         '</div>';
     }).join('');
@@ -5824,12 +5832,14 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     var missed = MIH.prayerMissed ? MIH.prayerMissed() : {};
     var leftTotal = 0;
     var rows = PR.map(function (p) {
-      var m = missed[p] || 0, made = q[p] || 0;
+      var ow = (MIH.state.qadaOwed && MIH.state.qadaOwed[p]) || 0, m = (missed[p] || 0) + ow, made = q[p] || 0;
       var left = Math.max(0, m - made);
       leftTotal += left;
       return '<div class="qada-row" data-p="' + p + '">' +
         '<div class="qada-name"><b>' + esc(MIH.t(PK[p])) + '</b>' +
-        '<span class="sub">' + esc(tx('qadaOwed')) + ' <b class="num" data-m="' + p + '">' + m + '</b></span></div>' +
+        '<span class="sub">' + esc(tx('qadaOwed')) + ' <b class="num" data-m="' + p + '">' + m + '</b></span>' +
+        '<span class="rowflex" style="gap:6px;margin-top:4px"><button class="icon-btn" data-action="qada-odec" data-p="' + p + '" aria-label="' + (MIH.isAr() ? 'إنقاص عدد الفائتة' : 'Owed -1') + '"><svg><use href="#i-minus"/></svg></button>' +
+        '<button class="chip" data-action="qada-oinc" data-p="' + p + '">' + (MIH.isAr() ? '+١ فائتة' : '+1 missed') + '</button></span></div>' +
         '<div class="qada-made">' +
         '<button class="icon-btn" data-action="qada-dec" data-p="' + p + '" aria-label="-"><svg><use href="#i-minus"/></svg></button>' +
         '<span class="num" style="min-width:34px;text-align:center" data-q="' + p + '">' + made + '</span>' +
@@ -6045,10 +6055,16 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
 
   function searchResults(raw) {
+    var I = MIH.intent ? MIH.intent(raw) : { items: [], notes: [], clean: '' };
     var r = MIH.mxSearch(raw);
     if (!r) return '<p class="sub">' + esc(tx('mxSearchHint')) + '</p>';
-    var html = '';
-    if (r.ref) html += itemRow('#/quran/' + r.ref.s + '/' + r.ref.a, surahName(r.ref.s) + ' · ' + r.ref.a, snip(MIH.ayahOf(r.ref.s, r.ref.a)[0]));
+    var html = MIH.intentHtml ? MIH.intentHtml(I) : '';
+    var gotVerse = I.items.some(function (x) { return x.k === 'verse'; });
+    if (!I.items.length && I.clean && I.clean !== MIH.norm(String(raw || '')).toLowerCase().trim()) {
+      var r2 = MIH.mxSearch(I.clean);
+      if (r2 && (r2.ayahs.length || r2.azkar.length || r2.hadith.length || r2.names.length || r2.pages.length || r2.surahs.length)) r = r2;
+    }
+    if (r.ref && !gotVerse) html += itemRow('#/quran/' + r.ref.s + '/' + r.ref.a, surahName(r.ref.s) + ' · ' + r.ref.a, snip(MIH.ayahOf(r.ref.s, r.ref.a)[0]));
     var sec = function (title, rows) { return rows ? '<div class="section-head"><h2 class="h2">' + esc(title) + '</h2></div>' + rows : ''; };
     html += sec(tx('mxSurahs'), r.surahs.map(function (x) { return itemRow('#/quran/' + x.s, x.s + '. ' + x.ar, x.en); }).join(''));
     html += sec(tx('mxAyahs'), r.ayahs.map(function (x) { return itemRow('#/quran/' + x.s + '/' + x.a, surahName(x.s) + ' · ' + x.a, snip(MIH.ayahOf(x.s, x.a)[0])); }).join(''));
@@ -6056,7 +6072,8 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     html += sec(tx('mxHadith'), r.hadith.map(function (z) { return itemRow('#/hadith', tx('mxHadithNo') + ' ' + z.n0, snip(z.t)); }).join(''));
     html += sec(tx('mxNames'), r.names.map(function (z) { return itemRow('#/names', z.ar, z.tr + ' · ' + z.en); }).join(''));
     html += sec(tx('mxPages'), r.pages.map(function (z) { return itemRow(z.h, z.t, ''); }).join(''));
-    return html || '<p class="sub">' + esc(tx('mxNoResults')) + '</p>';
+    return html || ('<p class="sub">' + esc(tx('mxNoResults')) + '</p>' +
+      '<p class="sub" style="margin-top:8px">جرّب: «سورة الكهف آية ١٠» · «صفحة ٥٠» · «جزء ٣» · «أذكار الصباح» · «دعاء السفر»</p>');
   }
   MIH.mxSearchResults = searchResults;
 
@@ -6258,6 +6275,293 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       var q = document.getElementById('mx-q');
       if (q && document.activeElement !== q && !lastQuery) q.focus();
     }
+  };
+})();
+
+/* intent.js */
+/* MIHRABI — local natural-language intent layer for the global search and the voice path.
+   Turns a colloquial sentence such as "هات لي سوره ال عمران ايه رقم 50" into a jump
+   (surah + verse, page, juz, hizb), an adhkar category, or an app page.
+   Everything runs on the device from data already in the app (surah names, hizb starts,
+   adhkar titles). It writes no religious text: verse text shown on a result card is read
+   from MIH.quran, and a name or alias here is only a search key. No network. */
+(function () {
+  'use strict';
+  var MIH = window.MIH;
+  if (!MIH) return;
+
+  function digits(s) {
+    return String(s || '')
+      .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x660); })
+      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x6F0); });
+  }
+  function nz(s) {
+    s = digits(s).toLowerCase();
+    s = MIH.norm(s);
+    s = s.replace(/[\u060C\u061B\u061F?!,;"'()\[\]{}«»]/g, ' ').replace(/\.(?!\d)/g, ' ');
+    s = s.replace(/(\d)\s*[\/\-.]\s*(\d)/g, '$1:$2');
+    return s.replace(/\s+/g, ' ').trim();
+  }
+  function stripAl(w) { return w.replace(/^ال/, ''); }
+  function lev1(a, b) {
+    if (a === b) return true;
+    var la = a.length, lb = b.length;
+    if (Math.abs(la - lb) > 1) return false;
+    var i = 0, j = 0, d = 0;
+    while (i < la && j < lb) {
+      if (a[i] === b[j]) { i++; j++; continue; }
+      if (++d > 1) return false;
+      if (la === lb) { i++; j++; } else if (la > lb) i++; else j++;
+    }
+    return d + (la - i) + (lb - j) <= 1;
+  }
+
+  var FILLER = {};
+  ('هات لي هاتلي هاتي عايز عايزه عاوز عاوزه عوز عوزه اريد ابغي ابي ورجعني رجعني ارجعني افتح افتحلي ورني وريني اعرض ' +
+   'اظهر روح اذهب خدني وديني اللي الي ممكن لو سمحت فضلك لوسمحت ده دي هذا هذه عن في الي علي على يا بقي ' +
+   'اقرا اقرالي شغل شغلي ابحث دور دورلي فين وين رقم من نمرة نمره ال و او ثم الى الا ' +
+   'show open go get give find read play me please the to of a an my').split(' ').forEach(function (w) { FILLER[w] = 1; });
+
+  /* ---- number words (Arabic, Egyptian) ---- */
+  var UNITS = { واحد: 1, واحده: 1, اتنين: 2, اثنين: 2, اثنان: 2, ثنتين: 2, تنين: 2, ثلاثه: 3, تلاته: 3, ثلاث: 3, تلات: 3, اربعه: 4, اربع: 4, خمسه: 5, خمس: 5, سته: 6, ست: 6, سبعه: 7, سبع: 7, ثمانيه: 8, تمانيه: 8, ثمان: 8, تمان: 8, تسعه: 9, تسع: 9, عشره: 10, عشر: 10,
+    احدعشر: 11, اتناشر: 12, اثناعشر: 12, تلاتاشر: 13, ثلاثهعشر: 13, اربعتاشر: 14, خمستاشر: 15, ستاشر: 16, سبعتاشر: 17, تمنتاشر: 18, تسعتاشر: 19 };
+  var TENS = { عشرين: 20, ثلاثين: 30, تلاتين: 30, اربعين: 40, خمسين: 50, ستين: 60, سبعين: 70, ثمانين: 80, تمانين: 80, تسعين: 90 };
+  var HUND = { ميه: 100, مئه: 100, مائه: 100, ماءه: 100, ميتين: 200, مئتين: 200, مائتين: 200, ثلاثمائه: 300, تلتميه: 300, ثلاثمئه: 300, اربعمائه: 400, ربعميه: 400, اربعمئه: 400, خمسمائه: 500, خمسميه: 500, خمسمئه: 500, ستمائه: 600, ستميه: 600, ستمئه: 600 };
+  function numWord(w) {
+    var b = w.replace(/^و(?=[ا-ي]{4,})/, '').replace(/^ال(?=[ا-ي]{4,})/, '');
+    if (Object.prototype.hasOwnProperty.call(HUND, b)) return HUND[b];
+    if (Object.prototype.hasOwnProperty.call(TENS, b)) return TENS[b];
+    if (Object.prototype.hasOwnProperty.call(UNITS, w)) return UNITS[w];
+    if (Object.prototype.hasOwnProperty.call(UNITS, b)) return UNITS[b];
+    return null;
+  }
+  function mergeNumbers(tokens) {
+    var out = [], i = 0;
+    while (i < tokens.length) {
+      var v = numWord(tokens[i]);
+      if (v === null) { out.push(tokens[i]); i++; continue; }
+      var sum = 0, j = i, last = 0;
+      while (j < tokens.length) {
+        var x = numWord(tokens[j]);
+        if (x === null) { if (tokens[j] === 'و' ) { j++; continue; } break; }
+        if ((tokens[j] === 'مئه' || tokens[j] === 'ميه' || tokens[j] === 'مائه') && last && last < 10) { sum += last * 99; last = 0; j++; continue; }
+        sum += x; last = x; j++;
+      }
+      out.push(String(sum)); i = j;
+    }
+    return out;
+  }
+
+  /* ---- surah names ---- */
+  var SKEY = null;
+  function keyOf(s) { return stripAl(nz(s).replace(/ /g, '')); }
+  function buildSurahKeys() {
+    SKEY = [];
+    MIH.quran.s.forEach(function (x, i) {
+      var ks = [keyOf(x[0])];
+      [x[1], x[2]].forEach(function (e) { var k = String(e || '').toLowerCase().replace(/[^a-z]/g, ''); if (k) ks.push(k); });
+      ks.forEach(function (k) { if (k) SKEY.push({ k: k, s: i + 1 }); });
+    });
+    [['ياسين', 36], ['طاها', 20], ['عمران', 3], ['ال عمران', 3], ['ال-عمران', 3], ['المومنين', 23], ['الاخلاص', 112], ['المعوذتين', 113], ['تبارك', 67], ['الكرسي', 0]].forEach(function (a) {
+      if (a[1]) SKEY.push({ k: keyOf(a[0]), s: a[1] });
+    });
+  }
+  function findSurah(tokens, flag) {
+    if (!SKEY) buildSurahKeys();
+    var best = null;
+    for (var n = Math.min(3, tokens.length); n >= 1 && !best; n--) {
+      for (var i = 0; i + n <= tokens.length && !best; i++) {
+        var raw = tokens.slice(i, i + n).join('');
+        if (/^\d+$/.test(raw)) continue;
+        var k = stripAl(raw);
+        if (!k) continue;
+        var short = k.length <= 2 && k !== 'يس' && k !== 'طه';
+        if (short && !flag) continue;
+        for (var q = 0; q < SKEY.length; q++) {
+          var e = SKEY[q];
+          if (e.k === k || (k.length >= 5 && e.k.length >= 5 && lev1(e.k, k))) { best = { s: e.s, from: i, to: i + n }; break; }
+        }
+      }
+    }
+    return best;
+  }
+
+  /* ---- adhkar and page aliases ---- */
+  var GENERIC = { اذكار: 1, ذكر: 1, دعاء: 1, ادعيه: 1, اذكر: 1, الاذكار: 1, الدعاء: 1, ادعية: 1, دعوه: 1 };
+  var WEAK = { قبل: 1, بعد: 1, عند: 1, اذا: 1, ما: 1, يقول: 1, الذكر: 1 };
+  var ALIAS = { صحيان: 'استيقاظ', الصحيان: 'استيقاظ', فجر: 'فجر', خلاء: 'خلاء', حمام: 'خلاء', الحمام: 'خلاء', مسجد: 'مسجد', جامع: 'مسجد', ركوب: 'ركوب', مطر: 'مطر', كرب: 'كرب', هم: 'هم', استخاره: 'استخاره', ميت: 'ميت', جنازه: 'جنازه', طعام: 'طعام', اكل: 'طعام', اكله: 'طعام', زواج: 'زواج', حزن: 'حزن', قنوت: 'قنوت', سجود: 'سجود', ركوع: 'ركوع', تشهد: 'تشهد', وضوء: 'وضوء', مساء: 'مساء', صباح: 'صباح', نوم: 'نوم', منام: 'نوم' };
+  var PAGES = [
+    [['تسبيح', 'تسابيح', 'مسبحه', 'سبحه', 'عداد', 'tasbih'], '#/tasbih', 'المسبحة', 'Tasbih'],
+    [['قبله', 'qibla'], '#/qibla', 'اتجاه القبلة', 'Qibla'],
+    [['مواقيت', 'اوقات', 'اذان', 'prayer'], '#/prayer', 'مواقيت الصلاة', 'Prayer times'],
+    [['زكاه', 'zakat'], '#/zakat', 'حاسبة الزكاة', 'Zakat'],
+    [['قضاء', 'فوايت', 'فائته', 'فايته', 'qada'], '#/qada', 'قضاء الصلوات', 'Missed prayers'],
+    [['ختمه', 'khatma'], '#/khatma', 'الختمة', 'Khatma'],
+    [['حفظ', 'hifz'], '#/hifz', 'الحفظ', 'Hifz'],
+    [['تقويم', 'هجري', 'calendar'], '#/calendar', 'التقويم الهجري', 'Hijri calendar'],
+    [['مناسبات', 'events'], '#/events', 'المناسبات القادمة', 'Upcoming dates'],
+    [['احاديث', 'حديث', 'اربعين', 'hadith'], '#/hadith', 'الأحاديث', 'Hadith'],
+    [['اسماء', 'الحسني', 'names'], '#/names', 'أسماء الله الحسنى', '99 Names'],
+    [['اعدادات', 'settings', 'ضبط'], '#/settings', 'الإعدادات', 'Settings'],
+    [['نسخ', 'backup', 'احتياطي'], '#/backup', 'نسخ احتياطي', 'Backup']
+  ];
+
+  function azkarHits(tokens, hasGeneric) {
+    var cats = MIH.azkar || [], res = [];
+    var toks = tokens.filter(function (t) { return t.length >= 3 && !GENERIC[t] && !/^\d+$/.test(t); });
+    if (!toks.length) return res;
+    cats.forEach(function (c, ci) {
+      var cn = nz(c.n), score = 0;
+      toks.forEach(function (t) {
+        var base = stripAl(ALIAS[t] || ALIAS[stripAl(t)] || t);
+        if (base.length < 3) return;
+        var hit = cn.indexOf(base) >= 0 || cn.split(' ').some(function (w) { return base.length >= 4 && lev1(stripAl(w), base); });
+        if (hit) score += WEAK[t] ? 0.3 : 1;
+      });
+      if (score > 0 && hasGeneric && cn.indexOf('اذكار') >= 0) score += 0.2;
+      if (score >= 1 || (score > 0 && hasGeneric && toks.length === 1)) res.push({ c: ci, name: c.n, score: score, len: cn.length });
+    });
+    res.sort(function (a, b) { return b.score - a.score || a.len - b.len; });
+    return res.slice(0, 3);
+  }
+
+  function juzStart(j) {
+    var H = window.MIH_HIZB && window.MIH_HIZB.h;
+    if (!H || j < 1 || j > 30) return null;
+    return H[(j - 1) * 2];
+  }
+  function ayahCount(s) { return MIH.quran.s[s - 1][4]; }
+  function sname(s) { return MIH.surahName ? MIH.surahName(s) : MIH.quran.s[s - 1][0]; }
+
+  /* main entry: returns { items:[{k, href, title, sub, text}], clean:'...', notes:[] } */
+  MIH.intent = function (raw) {
+    var out = { items: [], clean: '', notes: [] };
+    var q = nz(raw);
+    if (!q) return out;
+    var items = out.items;
+
+    /* "2:255" or "2 255" */
+    var ref = q.match(/^(\d{1,3}):(\d{1,3})$/);
+
+    var toks = q.split(' ');
+    /* "ال عمران" -> "العمران": glue a lone ال to the next word */
+    var glued = [];
+    for (var i = 0; i < toks.length; i++) {
+      if (toks[i] === 'ال' && toks[i + 1]) { glued.push('ال' + toks[i + 1]); i++; } else glued.push(toks[i]);
+    }
+    toks = mergeNumbers(glued);
+    var hasAyahWord = false, hasSurahWord = false, hasPageWord = false, hasJuz = false, hasHizb = false, hasGeneric = false;
+    var body = [];
+    toks.forEach(function (t) {
+      var b = t.replace(/^و(?=ايه|صفحه|جزء|حزب|سوره)/, '');
+      if (b === 'ايه' || b === 'اية' || b === 'ايات' || b === 'ايه') hasAyahWord = true;
+      else if (b === 'سوره' || b === 'سور') hasSurahWord = true;
+      else if (b === 'صفحه' || b === 'صفحات') hasPageWord = true;
+      else if (b === 'جزء' || b === 'جز' || b === 'الجزء') hasJuz = true;
+      else if (b === 'حزب' || b === 'الحزب') hasHizb = true;
+      else if (FILLER[t]) { /* dropped */ }
+      else { if (GENERIC[t]) hasGeneric = true; body.push(t); }
+    });
+    /* a lone "ص" before a number is "page", not Surah Sad */
+    var sIdx = body.indexOf('ص');
+    var pageShort = sIdx >= 0 && /^\d+$/.test(body[sIdx + 1] || '') && !hasSurahWord;
+    if (pageShort) { hasPageWord = true; body.splice(sIdx, 1); }
+
+    var nums = body.filter(function (t) { return /^\d+$/.test(t); }).map(Number);
+    var words = body.filter(function (t) { return !/^\d+$/.test(t); });
+    out.clean = body.join(' ');
+
+    /* 1) surah + verse / page / juz / hizb */
+    var pw0 = words.map(stripAl), pageHit = [];
+    if (!ref && !hasSurahWord && !hasGeneric && !nums.length) {
+      PAGES.forEach(function (p) {
+        if (p[0].some(function (a) { var ak = stripAl(a); return pw0.indexOf(ak) >= 0 || words.indexOf(a) >= 0; })) pageHit.push({ k: 'page', href: p[1], title: p[2], sub: '' });
+      });
+    }
+    if (pageHit.length) { pageHit.forEach(function (x) { items.push(x); }); return out; }
+    var sm = ref ? null : findSurah(words, hasSurahWord);
+    if (ref) {
+      var rs = +ref[1], ra = +ref[2];
+      if (rs >= 1 && rs <= 114) {
+        if (ra >= 1 && ra <= ayahCount(rs)) addVerse(rs, ra); else addSurahOnly(rs, ra);
+      }
+    } else if (hasJuz && nums.length) {
+      var jn = nums[0], js = juzStart(jn);
+      if (js) items.push({ k: 'juz', href: '#/quran/' + js[0] + '/' + js[1], title: (MIH.t('juzWord') || 'الجزء') + ' ' + jn, sub: sname(js[0]) + ' · ' + js[1] });
+      else out.notes.push('الأجزاء من ١ إلى ٣٠');
+    } else if (hasHizb && nums.length) {
+      var hn = nums[0], H = window.MIH_HIZB && window.MIH_HIZB.h, hz = H && H[hn - 1];
+      if (hz) items.push({ k: 'hizb', href: '#/quran/' + hz[0] + '/' + hz[1], title: (MIH.t('hizbWord') || 'الحزب') + ' ' + hn, sub: sname(hz[0]) + ' · ' + hz[1] });
+      else out.notes.push('الأحزاب من ١ إلى ٦٠');
+    } else if (hasPageWord && nums.length && !sm) {
+      var pn = nums[0];
+      if (pn >= 1 && pn <= 604) items.push({ k: 'page', href: '#/mushaf/' + pn, title: (MIH.t('pageWord') || 'صفحة') + ' ' + pn, sub: pageSub(pn) });
+      else out.notes.push('المصحف من صفحة ١ إلى ٦٠٤');
+    } else if (sm) {
+      var rest = nums.slice();
+      var vn = rest.length ? rest[0] : 0;
+      var pgn = hasPageWord && rest.length ? rest[0] : 0;
+      if (pgn) { /* "سورة البقرة صفحة 5" -> page */
+        if (pgn >= 1 && pgn <= 604) items.push({ k: 'page', href: '#/mushaf/' + pgn, title: (MIH.t('pageWord') || 'صفحة') + ' ' + pgn, sub: pageSub(pgn) });
+      } else if (vn) {
+        if (vn >= 1 && vn <= ayahCount(sm.s)) addVerse(sm.s, vn); else addSurahOnly(sm.s, vn);
+      } else addSurahOnly(sm.s, 0);
+    } else if (hasSurahWord && nums.length) {
+      var sn = nums[0];
+      if (sn >= 1 && sn <= 114) addSurahOnly(sn, nums[1] || 0);
+    } else if ((hasAyahWord || /^ايه/.test(body.join(' '))) && /(?:^| )(?:ال)?كرسي(?: |$)/.test(q)) {
+      addVerse(2, 255);
+    } else if (hasAyahWord && nums.length && !words.length) {
+      out.notes.push('اكتب اسم السورة مع رقم الآية، مثل: سورة الكهف ايه 10');
+    }
+
+    function addVerse(s, a) {
+      var tx = '';
+      try { tx = MIH.ayahOf(s, a)[0]; } catch (e) { tx = ''; }
+      items.unshift({ k: 'verse', href: '#/quran/' + s + '/' + a, title: sname(s) + ' · آية ' + a, sub: 'سورة رقم ' + s, text: tx });
+    }
+    function addSurahOnly(s, a) {
+      var n = ayahCount(s);
+      if (a) out.notes.push('سورة ' + sname(s) + ' فيها ' + n + ' آية فقط، فتحنا لك السورة');
+      items.push({ k: 'surah', href: '#/quran/' + s, title: 'سورة ' + sname(s), sub: n + ' آية' });
+    }
+    function pageSub(p) {
+      try {
+        var P = MIH.pageStart ? MIH.pageStart(p) : null;
+        return P ? sname(P[0]) + ' · ' + P[1] : '';
+      } catch (e) { return ''; }
+    }
+
+    /* 2) adhkar by name */
+    if (!items.length || hasGeneric) {
+      var az = azkarHits(words, hasGeneric);
+      az.forEach(function (h) { items.push({ k: 'azkar', href: '#/azkar/' + h.c, title: h.name, sub: 'أذكار' }); });
+    }
+    /* 3) app pages and tasbih */
+    if (!items.length) {
+      var pw = words.map(function (w) { return stripAl(w); });
+      PAGES.forEach(function (p) {
+        var hit = p[0].some(function (a) { var ak = stripAl(a); return pw.indexOf(ak) >= 0 || words.indexOf(a) >= 0; });
+        if (hit) items.push({ k: 'page', href: p[1], title: p[2], sub: '' });
+      });
+    }
+    return out;
+  };
+
+  /* paints the intent cards at the top of the global search results */
+  MIH.intentHtml = function (I) {
+    var esc = MIH.esc;
+    if (!I || (!I.items.length && !I.notes.length)) return '';
+    var h = '';
+    I.notes.forEach(function (n) { h += '<p class="sub" style="margin:6px 2px">' + esc(n) + '</p>'; });
+    I.items.forEach(function (it) {
+      h += '<button class="card intent-card" data-action="nav" data-to="' + it.href + '" data-intent="' + it.k + '">' +
+        '<span class="intent-go">' + esc(MIH.t('mxInReader') || 'افتح') + '</span>' +
+        '<b class="intent-t">' + esc(it.title) + '</b>' +
+        (it.sub ? '<span class="sub intent-s">' + esc(it.sub) + '</span>' : '') +
+        (it.text ? '<span class="intent-v">' + esc(it.text) + '</span>' : '') + '</button>';
+    });
+    return h;
   };
 })();
 
@@ -8086,8 +8390,8 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       var z = cat.i[j]; if (!z) return; var left = counts[j];
       h += '<div class="az-card az-short-item"><div class="az-text">' + esc(z.t) + '</div>' +
         (z.s ? '<div class="az-src">' + esc(z.s) + '</div>' : '') +
-        '<div class="az-short-count"><div class="az-side-l">' + esc(isAr ? 'عدد مرات الذكر' : 'Repeats left') + ': <span class="num" data-sleft="' + j + '">' + ar(Math.max(0, left)) + '/' + ar(z.c) + '</span></div>' +
-        '<button class="az-tap az-tap-s' + (left <= 0 ? ' is-done' : '') + '" data-az="stap" data-j="' + j + '" aria-label="' + esc(isAr ? 'اضغط للعد' : 'Tap to count') + '"><span class="az-tap-n num">' + (left <= 0 ? '✓' : ar(left)) + '</span></button></div>' +
+        '<div class="az-short-count"><div class="az-side-l">' + esc(isAr ? 'عدد المرات' : 'Count') + ': <span class="num" data-sleft="' + j + '">' + ar(z.c - Math.max(0, left)) + '/' + ar(z.c) + '</span></div>' +
+        '<button class="az-tap az-tap-s' + (left <= 0 ? ' is-done' : '') + '" data-az="stap" data-j="' + j + '" aria-label="' + esc(isAr ? 'اضغط للعد' : 'Tap to count') + '"><span class="az-tap-n num">' + (left <= 0 ? '✓' : ar(z.c - left)) + '</span></button></div>' +
         '<div class="az-progress"><span class="az-bar" style="width:' + Math.round((1 - Math.max(0, left) / Math.max(1, z.c)) * 100) + '%"></span></div></div>';
     });
     h += '<button class="az-short-back" data-az="tab" data-v="full">' + esc(isAr ? 'ارجع للكاملة' : 'Back to full') + '</button>';
@@ -8141,10 +8445,10 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       /* repeats first, list total last: in an RTL row that puts the repeats on the
          right and the running total on the left, the way his reference lays it out */
       '<div class="az-count-row">' +
-        '<div class="az-side"><div class="az-side-l">' + esc(isAr ? 'عدد مرات الذكر' : 'Repeats left') + '</div>' +
-          '<div class="az-side-v num">' + ar(left > 0 ? left : 0) + '/' + ar(z.c) + '</div></div>' +
+        '<div class="az-side"><div class="az-side-l">' + esc(isAr ? 'عدد المرات' : 'Count') + '</div>' +
+          '<div class="az-side-v num">' + ar(z.c - (left > 0 ? left : 0)) + '/' + ar(z.c) + '</div></div>' +
         '<button class="az-tap' + (left <= 0 ? ' is-done' : '') + '" data-az="tap" aria-label="' + esc(isAr ? 'اضغط للعد' : 'Tap to count') + '">' +
-          '<span class="az-tap-n num">' + (left <= 0 ? '✓' : ar(left)) + '</span>' +
+          '<span class="az-tap-n num">' + (left <= 0 ? '✓' : ar(z.c - left)) + '</span>' +
         '</button>' +
         '<div class="az-side az-side-r"><div class="az-side-l">' + esc(isAr ? 'إجمالي الأذكار' : 'All adhkar') + '</div>' +
           '<div class="az-side-v num">' + ar(done) + '/' + ar(cat.i.length) + '</div></div>' +
@@ -8186,8 +8490,8 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       if (counts[j] > 0) { counts[j] -= 1; MIH.tick(counts[j] <= 0); }
       MIH.save();
       var zc = cat.i[j], card = b.closest('.az-short-item'), L = Math.max(0, counts[j]);
-      b.querySelector('.az-tap-n').textContent = L <= 0 ? '✓' : ar(L); b.classList.toggle('is-done', L <= 0);
-      var sp = card.querySelector('[data-sleft]'); if (sp) sp.textContent = ar(L) + '/' + ar(zc.c);
+      b.querySelector('.az-tap-n').textContent = L <= 0 ? '✓' : ar(zc.c - L); b.classList.toggle('is-done', L <= 0);
+      var sp = card.querySelector('[data-sleft]'); if (sp) sp.textContent = ar(zc.c - L) + '/' + ar(zc.c);
       var bar = card.querySelector('.az-bar'); if (bar) bar.style.width = Math.round((1 - L / Math.max(1, zc.c)) * 100) + '%';
       return;
     }
@@ -11221,6 +11525,12 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       }
     }
     else if (parts[0] === 'azkar') {
+      if (parts.length >= 2 && MIH._azHash !== window.location.hash) {
+        /* a fresh open starts at the first dhikr (counts stay saved) */
+        var azi = parseInt(parts[1], 10);
+        if (!isNaN(azi) && MIH.state.azkarPos && MIH.state.azkarPos[azi]) { MIH.state.azkarPos[azi] = 0; MIH.save(); }
+      }
+      MIH._azHash = window.location.hash;
       if (parts.length >= 3 && parts[2] === 'one') { view = 'azkarOne'; html = MIH.views.azkarOne(parts[1]); }
       else if (parts.length >= 3 && parts[2] === 'all') { view = 'azkarCat'; html = MIH.views.azkarCat(parts[1]); }
       else if (parts.length >= 2) { view = 'azkarOne'; html = MIH.views.azkarOne(parts[1]); }
@@ -11688,13 +11998,12 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       MIH.toast(pv === 'missed' ? t('trkMissed') + ' · ' + t('qadaTitle') : t(pv === 'late' ? 'trkLate' : 'trkOnTime'));
       render(); return;
     }
-    if (a === 'qada-inc' || a === 'qada-dec') {
-      var qp = el.getAttribute('data-p');
-      MIH.state.qada = MIH.state.qada || {};
-      var qMiss = MIH.prayerMissed ? (MIH.prayerMissed()[qp] || 0) : 0;
-      var qNext = Math.max(0, (MIH.state.qada[qp] || 0) + (a === 'qada-inc' ? 1 : -1));
-      /* you cannot have made up more prayers than the log says you missed */
-      MIH.state.qada[qp] = Math.min(qNext, Math.max(qMiss, 0));
+    if (a === 'qada-inc' || a === 'qada-dec' || a === 'qada-oinc' || a === 'qada-odec') {
+      /* both numbers start at 0 and each tap moves them by exactly one; nothing caps them */
+      var qp = el.getAttribute('data-p'), up = (a === 'qada-inc' || a === 'qada-oinc') ? 1 : -1;
+      var key = (a === 'qada-inc' || a === 'qada-dec') ? 'qada' : 'qadaOwed';
+      MIH.state[key] = MIH.state[key] || {};
+      MIH.state[key][qp] = Math.max(0, (MIH.state[key][qp] || 0) + up);
       MIH.save(); render(); return;
     }
     if (a === 'backup-export') { MIH.toast(MIH.backupExport() ? t('bkExported') : t('bkFailed')); return; }
@@ -12237,7 +12546,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
 
   /* ---------- start ---------- */
-  window.addEventListener('hashchange', render);
+  window.addEventListener('hashchange', function () { MIH._azHash = null; render(); });
   applyTheme();
   applyLang();
   if (!window.location.hash) window.location.hash = '#/home';
