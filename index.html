@@ -2257,6 +2257,10 @@ body.car-on #nav,body.car-on .topbar{display:none}
 @keyframes aityp{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
 .ai-fu{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 4px}
 .ai-send.stop{background:#8a3b2e}
+/* chat: compose bar sits above the floating bottom nav, results never hide behind either */
+.ai-compose{bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}
+.ai-thread{padding-bottom:190px!important}
+.ai-foot{margin-bottom:150px}
 
 </style>
 </head>
@@ -3396,7 +3400,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
      copy is easy to spot */
   /* the app's name in one place: the splash reads it */
   MIH.BRAND = { ar: 'مِحرابي', en: 'MIHRABI', by: 'بواسطة أحمد سعد سالم' };
-  MIH.VERSION = 'v145';
+  MIH.VERSION = 'v146';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
