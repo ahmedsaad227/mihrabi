@@ -2058,6 +2058,10 @@ select option { background: var(--surface); color: var(--ink); }
 .pl-bar i{display:block;width:100%;background:var(--gold-600)}
 .pl-bar.met i{background:var(--green-700,#14513C)}
 
+.t12{display:inline-flex;gap:4px;align-items:center}
+.t12 select{font:inherit;padding:6px 4px;border-radius:10px;border:1px solid rgba(15,61,46,.2);background:var(--surface);color:inherit;min-height:38px}
+.t12 b{opacity:.6}
+
 </style>
 </head>
 <body>
@@ -3044,6 +3048,8 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     });
   };
   MIH.fmt = function (h) {
+    /* v117: 12-hour everywhere (Ahmed's request). Anyone still saved on 24-hour is moved once; the switch in Settings stays. */
+    if (!MIH.state.tm12Mig) { MIH.state.time24 = false; MIH.state.tm12Mig = 1; try { MIH.save(); } catch (e) { } }
     return window.PrayerTimes.fmt(h, !MIH.state.time24, MIH.lang());
   };
   MIH.nextPrayer = function () {
@@ -3180,7 +3186,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
   /* the build the device is actually running, shown on About and Credits so a stale
      copy is easy to spot */
-  MIH.VERSION = 'v116';
+  MIH.VERSION = 'v117';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -11342,6 +11348,56 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     else if (w === 'again') { p.done = 0; p.start = today(); p.day = null; p.finishedCounted = false; p.log = p.log || {}; MIH.save(); MIH.render(); }
     else if (w === 'reset') { if (window.confirm(L('حذف الخطة وتقدّمها؟', 'Delete the plan and its progress?'))) { MIH.state.plan = null; MIH.save(); MIH.render(); } }
   });
+})();
+
+/* time12.js */
+/* MIHRABI — 12-hour clock everywhere. Prayer times already go through MIH.fmt (12-hour by default; a
+   one-time migration switches anyone still on 24-hour). Every <input type="time"> (quiet hours, list
+   reminders, dhikr reminder quiet hours) draws the phone's own picker, which can show 24-hour, so it is
+   replaced by an hour / minute / AM-PM picker. The original input stays hidden and keeps the value
+   ("HH:MM"), and a change event is sent to it, so the existing code is untouched. */
+(function () {
+  'use strict';
+  var MIH = window.MIH; if (!MIH) return;
+  try { if (MIH.state && !MIH.state.tm12Mig) { MIH.state.time24 = false; MIH.state.tm12Mig = 1; MIH.save && MIH.save(); } } catch (e) { }
+  function ar() { return MIH.isAr ? MIH.isAr() : true; }
+  function opt(v, label, cur) { return '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + label + '</option>'; }
+  function parse(v) { var m = /^(\d{1,2}):(\d{2})/.exec(v || ''); return m ? { h: +m[1] % 24, m: +m[2] } : null; }
+  function build(inp) {
+    var old = inp.nextSibling;
+    if (old && old.className === 't12') old.parentNode.removeChild(old);
+    var t = parse(inp.value), has = !!t;
+    t = t || { h: 7, m: 0 };
+    var h12 = t.h % 12 === 0 ? 12 : t.h % 12, pm = t.h >= 12;
+    var w = document.createElement('span'); w.className = 't12'; w.setAttribute('dir', 'ltr');
+    var H = '<option value=""' + (has ? '' : ' selected') + '>--</option>', Mi = '', i;
+    for (i = 1; i <= 12; i++) H += opt(String(i), String(i), has ? String(h12) : '');
+    for (i = 0; i < 60; i++) Mi += opt(String(i), (i < 10 ? '0' : '') + i, String(t.m));
+    var dis = inp.disabled ? ' disabled' : '';
+    var lab = inp.getAttribute('aria-label') || '';
+    w.innerHTML = '<select data-t="h"' + dis + ' aria-label="' + lab + ' (' + (ar() ? 'الساعة' : 'hour') + ')">' + H + '</select><b>:</b>' +
+      '<select data-t="m"' + dis + ' aria-label="' + (ar() ? 'الدقيقة' : 'minute') + '">' + Mi + '</select>' +
+      '<select data-t="p"' + dis + ' aria-label="AM/PM"><option value="0"' + (pm ? '' : ' selected') + '>' + (ar() ? 'ص' : 'AM') + '</option><option value="1"' + (pm ? ' selected' : '') + '>' + (ar() ? 'م' : 'PM') + '</option></select>';
+    w.addEventListener('change', function (e) {
+      e.stopPropagation();
+      var s = w.querySelectorAll('select'), hv = s[0].value;
+      var val = '';
+      if (hv !== '') { var hh = (+hv % 12) + (s[2].value === '1' ? 12 : 0); val = (hh < 10 ? '0' : '') + hh + ':' + (+s[1].value < 10 ? '0' : '') + s[1].value; }
+      inp.value = val;
+      inp.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    inp.parentNode.insertBefore(w, inp.nextSibling);
+    inp.style.display = 'none';
+    inp.setAttribute('data-t12', '1');
+  }
+  function scan() {
+    var list = document.querySelectorAll('input[type=time]:not([data-t12])');
+    for (var i = 0; i < list.length; i++) build(list[i]);
+  }
+  MIH.time12Scan = scan;
+  var mo = new MutationObserver(function () { scan(); });
+  function start() { var a = document.getElementById('app'); if (a) mo.observe(a, { childList: true, subtree: true }); scan(); }
+  if (document.readyState !== 'loading') start(); else document.addEventListener('DOMContentLoaded', start);
 })();
 
 /* faraid.js */
