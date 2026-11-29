@@ -3396,7 +3396,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
      copy is easy to spot */
   /* the app's name in one place: the splash reads it */
   MIH.BRAND = { ar: 'مِحرابي', en: 'MIHRABI', by: 'بواسطة أحمد سعد سالم' };
-  MIH.VERSION = 'v143';
+  MIH.VERSION = 'v144';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -10845,7 +10845,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     if (!a.length) h += '<div class="sub">' + (off ? 'حفظ السجل متوقف.' : 'لا توجد سجلات بعد.') + '</div>';
     a.forEach(function (e) {
       h += '<div class="card" style="margin:6px 0"><div><b>' + esc(e.q) + '</b> <span class="sub">' + esc(new Date(e.ts).toLocaleString('ar-EG')) + '</span></div>' +
-        '<div class="sub">النتيجة: ' + esc(e.result) + '</div>' +
+        '<div class="sub">النتيجة: ' + esc(e.result) + (e.ms ? ' · ' + Math.round(e.ms / 100) / 10 + ' ث' : '') + '</div>' + (e.calls ? '<div class="sub"><b>النموذج/المحاولات:</b> ' + e.calls.map(function (c) { return esc((c.fb ? '[بديل] ' : '') + c.model + ' ' + c.att); }).join(' | ') + '</div>' : '') +
         (e.meta ? '<div class="sub"><b>السؤال الأصلي:</b> ' + esc(e.meta.q) + '</div><div class="sub"><b>الموضوع المكتشف:</b> ' + esc((e.meta.topics || []).join('، ') || 'لم يُكتشف') + '</div><div class="sub"><b>مفاتيح التوسعة (للبحث فقط وليست دليلًا):</b> ' + esc((e.meta.exp || []).join('، ') || 'لا شيء') + '</div><div class="sub"><b>عدد ما استُرجع:</b> ' + e.meta.retrieved + ' · <b>أُرسل:</b> ' + e.sent.length + ' · <b>مقبول:</b> ' + e.ok.length + ' · <b>مرفوض (استرجاع):</b> ' + e.meta.rejected.length + (e.meta.relaxed ? ' · بحث مخفف' : '') + '</div>' + (e.meta.rejected.length ? '<div class="sub"><b>سبب رفض الفقرات:</b></div>' + e.meta.rejected.slice(0, 8).map(function (x) { return '<div class="sub">✗ ' + esc(x.id + ' (' + x.src + '): ' + x.why) + '</div>'; }).join('') : '') : '') +
         '<div class="sub"><b>الفقرات المرسلة إلى الخدمة:</b> ' + e.sent.map(function (x) { return esc(x.id + ' (' + x.src + ')'); }).join('، ') + '</div>' +
         e.sent.filter(function (x) { return x.text; }).map(function (x) { return '<details><summary class="sub">نص ' + esc(x.id) + ' كما أُرسل</summary><div class="sub">' + esc(x.text) + '</div></details>'; }).join('') +
@@ -11282,18 +11282,19 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     if (!q) return;
     var hist = c.msgs.slice(0, qi).filter(function (m) { return !m.pending && m.t; }).slice(-6).map(function (m) { return { role: m.r === 'u' ? 'user' : 'assistant', content: m.t.slice(0, 500) }; });
     c.msgs.push({ r: 'a', t: '', pending: true }); save(s); paintThread(); setBusy(true);
-    ctl = new AbortController(); var to = setTimeout(function () { try { ctl.abort(); } catch (e) { } }, 45000);
+    ctl = new AbortController(); var t00 = Date.now(); log0 = t00; var timedOut = false, to = setTimeout(function () { timedOut = true; try { ctl.abort(); } catch (e) { } }, window.MIH_AI_TIMEOUT || 90000);
+    var slowT = setTimeout(function () { var el = document.querySelector('.ai-typing'); if (el && !el.querySelector('i')) { var n = document.createElement('i'); n.style.cssText = 'font-size:12px;color:#8a7a50;margin-inline-start:8px'; n.textContent = 'أحتاج وقتًا أطول قليلًا…'; el.appendChild(n); } }, 12000);
     var base = (worker || RAG_URL).replace(/\/+$/, '');
-    var log = { ts: Date.now(), q: q.slice(0, 120), meta: { q: q.slice(0, 160), topics: [], exp: [], retrieved: 0, rejected: [] }, sent: [], ok: [], rej: [], result: '' };
+    var log0 = 0, log = { ts: Date.now(), q: q.slice(0, 120), meta: { q: q.slice(0, 160), topics: [], exp: [], retrieved: 0, rejected: [] }, sent: [], ok: [], rej: [], result: '' };
     function fin(text, fu) {
-      clearTimeout(to); ctl = null; setBusy(false);
+      clearTimeout(to); clearTimeout(slowT); log.ms = Date.now() - t00; ctl = null; setBusy(false);
       var s2 = load(), c2 = conv(s2); if (!c2) return;
       var m = c2.msgs[c2.msgs.length - 1]; if (!m || !m.pending) return;
       m.pending = false; m.t = text; m.fu = fu || []; save(s2); paintThread();
       if (MIH.voice && MIH.state.aiTalk) MIH.voice.speakAnswer(text, true);
     }
     function post(stage, extra, again) {
-      return postOnce(stage, extra).then(function (x) {
+      return postOnce(stage, extra).catch(function (e) { if (again || (e && e.name === 'AbortError')) throw e; return { s: 599, j: null }; }).then(function (x) {
         if (x.s >= 500 && !again) return new Promise(function (r) { setTimeout(r, 1200); }).then(function () { return post(stage, extra, true); });
         return x;
       });
@@ -11302,7 +11303,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       return fetch(base + '/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: ctl.signal, body: JSON.stringify(Object.assign({ stage: stage, question: q.slice(0, 500), history: hist }, extra || {})) })
         .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); });
     }
-    function chk(x) { if (x.s === 429) throw { quota: 1 }; if (!x.j || !x.j.ok) throw { bad: 1 }; return x.j; }
+    function chk(x) { if (x.j && x.j.attempts) { (log.calls = log.calls || []).push({ model: x.j.model, ms: x.j.ms, fb: !!x.j.fallback, att: x.j.attempts.map(function (a) { return a.model + ':' + a.status + ':' + a.ms; }).join(' ') }); } if (x.s === 429) throw { quota: 1 }; if (!x.j || !x.j.ok) throw { bad: 1 }; return x.j; }
     post('plan').then(chk).then(function (pl) {
       log.plan = { type: pl.type, search_query: pl.search_query };
       if (pl.type !== 'fiqh') { log.result = 'محادثة غير فقهية: ' + pl.type; logAdd(log); return fin(pl.reply || NONE, pl.follow_ups); }
@@ -11323,7 +11324,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       });
     }).catch(function (e) {
       clearTimeout(to);
-      var msg = e && e.quota ? 'مِحراب AI مشغول الآن أو بلغ حدّه اليومي. جرّب بعد قليل.' : (e && e.name === 'AbortError') ? 'تم إيقاف الإجابة.' : navigator.onLine === false ? 'لا يوجد اتصال بالإنترنت الآن. أحتاج إنترنت لأجيبك.' : 'تعذّر الاتصال الآن. حاول مرة أخرى بعد قليل.';
+      var msg = e && e.quota ? 'مِحراب AI مشغول الآن أو بلغ حدّه اليومي. جرّب بعد قليل.' : (e && e.name === 'AbortError' && !timedOut) ? 'تم إيقاف الإجابة.' : (e && e.name === 'AbortError') ? 'الإجابة تأخرت أكثر من المعتاد. جرّب إعادة السؤال بعد قليل، وسؤالك محفوظ في المحادثة.' : navigator.onLine === false ? 'لا يوجد اتصال بالإنترنت الآن. أحتاج إنترنت لأجيبك.' : 'تعذّر الاتصال الآن. حاول مرة أخرى بعد قليل.';
       log.result = 'خطأ: ' + msg; logAdd(log); fin(msg, []);
     });
   }

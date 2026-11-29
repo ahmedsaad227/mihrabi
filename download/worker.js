@@ -121,6 +121,7 @@ async function rag(request, env, h) {
     status = r.status;
     if (r.status === 404 || r.status === 400) continue;
     if (r.status === 429) return json({ error: 'quota' }, 429, h);
+    if (r.status >= 500) continue;
     if (!r.ok) return json({ error: 'upstream', status: r.status }, 502, h);
     let j; try { j = await r.json(); } catch (e) { return json({ error: 'upstream' }, 502, h); }
     let out; try { out = JSON.parse(j.candidates[0].content.parts[0].text); } catch (e) { return json({ error: 'bad_model_output' }, 502, h); }
@@ -184,35 +185,43 @@ async function ask(request, env, h) {
     : { type: 'OBJECT', properties: { insufficient: { type: 'BOOLEAN' }, answer: str, evidence: { type: 'ARRAY', items: { type: 'OBJECT', properties: { passage_id: str, quote: str }, required: ['passage_id', 'quote'] } }, follow_ups: arr }, required: ['insufficient', 'answer'] };
   const user = stage === 'plan' ? { HISTORY: history, MESSAGE: q } : { HISTORY: history, QUESTION: q, PASSAGES: passages };
   const payload = JSON.stringify({ systemInstruction: { parts: [{ text: stage === 'plan' ? PLAN_SYSTEM : ANSWER_SYSTEM }] }, contents: [{ role: 'user', parts: [{ text: JSON.stringify(user) }] }], generationConfig: { temperature: stage === 'plan' ? 0.3 : 0.2, maxOutputTokens: 2048, responseMimeType: 'application/json', responseSchema: schema } });
-  const models = [env.GEMINI_MODEL].concat(GEMINI_FALLBACKS).filter(Boolean);
-  let status = 0, retried = false;
-  for (const m of models) {
+  const models = [env.GEMINI_MODEL].concat(GEMINI_FALLBACKS).filter(Boolean).filter((x, ix, a) => a.indexOf(x) === ix);
+  const attempts = []; const t0 = Date.now(); const perModelMs = parseInt(env.MODEL_TIMEOUT_MS || '22000', 10);
+  let status = 0, any429 = false;
+  for (let mi = 0; mi < models.length; mi++) {
+    const m = models[mi]; const ts = Date.now();
+    const note = (st) => attempts.push({ model: m, status: st, ms: Date.now() - ts });
+    if (body.diag === true && body.fail_first && mi === 0) { note('simulated_503'); continue; }
+    const ac = new AbortController(); const to = setTimeout(() => ac.abort(), perModelMs);
     let r;
-    try { r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(m) + ':generateContent', { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY }, body: payload }); } catch (e) { return json({ error: 'upstream' }, 502, h); }
+    try { r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(m) + ':generateContent', { method: 'POST', signal: ac.signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY }, body: payload }); }
+    catch (e) { clearTimeout(to); note(e && e.name === 'AbortError' ? 'timeout' : 'network'); continue; }
     status = r.status;
-    if (r.status === 404 || r.status === 400) continue;
-    if (r.status === 429) return json({ error: 'quota' }, 429, h);
-    if (!r.ok) return json({ error: 'upstream', status: r.status }, 502, h);
-    let j; try { j = await r.json(); } catch (e) { return json({ error: 'upstream' }, 502, h); }
+    if (r.status === 404 || r.status === 400) { clearTimeout(to); note(r.status); continue; }
+    if (r.status === 429) { clearTimeout(to); any429 = true; note(429); continue; }
+    if (r.status >= 500) { clearTimeout(to); note(r.status); continue; }
+    if (!r.ok) { clearTimeout(to); note(r.status); continue; }
+    let j; try { j = await r.json(); } catch (e) { clearTimeout(to); note('bad_body'); continue; }
+    clearTimeout(to);
     let out; const cand = j && j.candidates && j.candidates[0];
     const rawText = cand && cand.content && cand.content.parts ? cand.content.parts.map((x) => x.text || '').join('') : '';
     try { out = JSON.parse(rawText); } catch (e) {
       try { const mm = rawText.match(/\{[\s\S]*\}/); out = mm ? JSON.parse(mm[0]) : null; } catch (e2) { out = null; }
     }
-    if (!out) {
-      if (!retried) { retried = true; continue; }
-      if (stage === 'plan') return json({ ok: true, model: m, stage, type: 'fiqh', reply: '', search_query: '', follow_ups: [], degraded: 'plan_parse', finishReason: cand && cand.finishReason }, 200, h);
-      return json({ error: 'bad_model_output', finishReason: cand && cand.finishReason, blocked: j && j.promptFeedback && j.promptFeedback.blockReason, len: rawText.length }, 502, h);
-    }
+    if (!out) { note('bad_json:' + (cand && cand.finishReason)); continue; }
+    note(200);
+    const meta = { model: m, attempts, fallback: mi > 0 || attempts.length > 1, ms: Date.now() - t0 };
     if (stage === 'plan') {
       const type = ['fiqh', 'clarify', 'chat', 'general', 'off'].indexOf(out.type) >= 0 ? out.type : 'fiqh';
-      return json({ ok: true, model: m, stage, type, reply: type === 'fiqh' ? '' : String(out.reply || '').slice(0, 900), search_query: String(out.search_query || '').slice(0, 120), follow_ups: cleanFu(out.follow_ups) }, 200, h);
+      return json(Object.assign({ ok: true, stage, type, reply: type === 'fiqh' ? '' : String(out.reply || '').slice(0, 900), search_query: String(out.search_query || '').slice(0, 120), follow_ups: cleanFu(out.follow_ups) }, meta), 200, h);
     }
     const v = validateEvidence(out.evidence, passages);
     const insufficient = !!out.insufficient || !v.ok.length || !String(out.answer || '').trim();
-    return json({ ok: true, model: m, stage, insufficient, answer: insufficient ? '' : String(out.answer).slice(0, 1500), evidence: insufficient ? [] : v.ok, dropped: v.dropped, follow_ups: insufficient ? [] : cleanFu(out.follow_ups) }, 200, h);
+    return json(Object.assign({ ok: true, stage, insufficient, answer: insufficient ? '' : String(out.answer).slice(0, 1500), evidence: insufficient ? [] : v.ok, dropped: v.dropped, follow_ups: insufficient ? [] : cleanFu(out.follow_ups) }, meta), 200, h);
   }
-  return json({ error: 'model_unavailable', status }, 502, h);
+  if (any429 && !attempts.some((a) => a.status !== 429)) return json({ error: 'quota', attempts }, 429, h);
+  if (stage === 'plan' && attempts.length) { /* all models failed: let the app search with the user's own words */ }
+  return json({ error: 'model_unavailable', status, attempts, ms: Date.now() - t0 }, 502, h);
 }
 
 export default {
