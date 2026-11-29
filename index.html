@@ -3383,7 +3383,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
      copy is easy to spot */
   /* the app's name in one place: the splash reads it */
   MIH.BRAND = { ar: 'مِحرابي', en: 'MIHRABI', by: 'بواسطة أحمد سعد سالم' };
-  MIH.VERSION = 'v136';
+  MIH.VERSION = 'v137';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -8087,12 +8087,21 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     if (s.ok && s.p) return esc(name) + '، ص ' + num(s.p) + (s.sec ? ' <small>(' + esc(s.sec) + ')</small>' : '');
     return esc(name) + ': <i>الصفحة لم تُحدَّد بعد</i>';
   }
+  /* colour the place of the rule: the example's own word group, only when it occurs exactly once in the ayah text */
+  function marked(t, w) {
+    if (!t || !w) return esc(t || '');
+    var i = t.indexOf(w);
+    if (i < 0 || t.indexOf(w, i + 1) >= 0) return esc(t);
+    return esc(t.slice(0, i)) + '<mark class="tj-loc" style="background:#F3D98B;color:#3b2a00;border-radius:6px;padding:0 3px">' + esc(w) + '</mark>' + esc(t.slice(i + w.length));
+  }
   function exBlock(e) {
-    var t = ayah(e.s, e.a);
+    var t = ayah(e.s, e.a), key = 'tjrec:' + e.s + ':' + e.a;
     return '<div class="dua-item" style="margin:6px 0;padding:8px;border:1px solid #E3CCA9;border-radius:10px">' +
       '<div><b>' + esc(e.t) + '</b> <small>' + esc(surahName(e.s)) + ' ' + num(e.a) + '</small></div>' +
-      (t ? '<div class="dua-text" style="margin-top:4px">' + esc(t) + '</div>' : '') +
-      '<div style="margin-top:4px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-sm" data-action="tj-play" data-s="' + e.s + '" data-a="' + e.a + '" aria-label="استمع إلى تلاوة الآية">▶ استمع للآية</button><button class="btn btn-sm btn-ghost" data-action="nav" data-to="#/quran/' + e.s + '/' + e.a + '">افتح في المصحف</button></div></div>';
+      (t ? '<div class="dua-text" style="margin-top:4px">' + marked(t, e.t) + '</div>' : '') +
+      '<div style="margin-top:4px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-sm" data-action="tj-play" data-s="' + e.s + '" data-a="' + e.a + '" aria-label="استمع إلى تلاوة الآية">▶ استمع للآية</button><button class="btn btn-sm btn-ghost" data-action="nav" data-to="#/quran/' + e.s + '/' + e.a + '">افتح في المصحف</button>' +
+      '<button class="btn btn-sm btn-ghost" data-action="tj-rec" data-key="' + key + '">🎙 سجّل تلاوتك</button></div>' +
+      '<div class="tj-rec-box row-sub" data-key="' + key + '" style="margin-top:4px"></div></div>';
   }
   function ruleCard(r, open) {
     var h = '<details class="card dua-item"' + (open ? ' open' : '') + '><summary><span class="dua-name">' + esc(r.name) + '</span> ' + badge(r.status) + '</summary>';
@@ -8228,6 +8237,44 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     if (c.done) h += '<p class="row-sub">' + (c.pick === c.ans ? 'صحيح.' : 'الصحيح: ' + esc(c.opts[c.ans]) + '.') + '</p><button class="btn" data-action="tj-next">' + (quiz.i + 1 >= quiz.q.length ? 'النتيجة' : 'التالي') + '</button>';
     return h + '</div>';
   }
+
+  /* ---- learner recording: kept on this phone only, for the learner to compare by ear. The app does not grade it. ---- */
+  var rec = null, recChunks = [], recBtn = null, recAu = null;
+  function recPaint(box) {
+    var key = box.getAttribute('data-key'); if (!MIH.mediaGet) return;
+    MIH.mediaGet(key).then(function (r) {
+      box.innerHTML = r ? '<button class="btn btn-sm btn-ghost" data-action="tj-rec-play" data-key="' + key + '">▶ استمع لتسجيلك</button> <button class="btn btn-sm btn-ghost" data-action="tj-rec-del" data-key="' + key + '">حذف تسجيلي</button> <small>يبقى على جهازك فقط. التطبيق لا يقيّم تلاوتك: قارنها بالتلاوة بأذنك أو اعرضها على معلّم.</small>' : '';
+    }).catch(function () { });
+  }
+  function recPaintAll() { var bs = document.querySelectorAll('.tj-rec-box'); for (var i = 0; i < bs.length; i++) recPaint(bs[i]); }
+  new MutationObserver(function () { var bs = document.querySelectorAll('.tj-rec-box'); for (var i = 0; i < bs.length; i++) if (!bs[i].getAttribute('data-p')) { bs[i].setAttribute('data-p', '1'); recPaint(bs[i]); } }).observe(document.documentElement, { childList: true, subtree: true });
+  function recStop() { if (rec && rec.state !== 'inactive') rec.stop(); }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-action^="tj-rec"]') : null; if (!b) return;
+    var a = b.getAttribute('data-action'), key = b.getAttribute('data-key');
+    var box = document.querySelector('.tj-rec-box[data-key="' + key + '"]');
+    if (a === 'tj-rec-del') { MIH.mediaDel(key).then(function () { if (box) recPaint(box); }); return; }
+    if (a === 'tj-rec-play') {
+      MIH.mediaGet(key).then(function (r) { if (!r || !r.blob) return; if (recAu) { try { recAu.pause(); } catch (x) { } } recAu = new Audio(URL.createObjectURL(r.blob)); recAu.play().catch(function () { if (MIH.toast) MIH.toast('تعذّر تشغيل التسجيل'); }); });
+      return;
+    }
+    if (a === 'tj-rec') {
+      if (rec && rec.state === 'recording') { recStop(); return; }
+      if (!navigator.mediaDevices || !window.MediaRecorder) { if (MIH.toast) MIH.toast('التسجيل غير متاح في هذا المتصفح'); return; }
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+        recChunks = []; rec = new MediaRecorder(stream); recBtn = b; b.textContent = '■ إيقاف التسجيل';
+        rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) recChunks.push(ev.data); };
+        rec.onstop = function () {
+          stream.getTracks().forEach(function (t) { t.stop(); });
+          b.textContent = '🎙 سجّل تلاوتك';
+          var blob = new Blob(recChunks, { type: rec.mimeType || 'audio/webm' });
+          MIH.mediaPut(key, blob, 'تسجيلي').then(function () { if (box) recPaint(box); if (MIH.toast) MIH.toast('حُفظ التسجيل على جهازك فقط'); });
+        };
+        rec.start();
+      }).catch(function () { if (MIH.toast) MIH.toast('لم يُسمح باستخدام الميكروفون'); });
+    }
+  });
+  window.addEventListener('hashchange', function () { recStop(); });
 
   /* ---- chapter quiz: questions stored with the chapter (examples verified against the app's Quran text) ---- */
   var cq = null;
@@ -10158,6 +10205,10 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     });
   }
 
+  /* small on-device blob store for other features (learner recordings); same database, never uploaded */
+  MIH.mediaPut = function (id, blob, name) { return put({ id: id, blob: blob, name: name || '' }); };
+  MIH.mediaGet = function (id) { return get(id); };
+  MIH.mediaDel = function (id) { return del(id); };
   MIH.myAdhan = function () {
     if (!Array.isArray(MIH.state.myAdhan)) MIH.state.myAdhan = [];
     return MIH.state.myAdhan;
