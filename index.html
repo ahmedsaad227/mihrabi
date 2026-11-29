@@ -1859,6 +1859,72 @@ html.dark .fq-text mark,[data-theme="dark"] .fq-text mark{background:#5A4A1E}
 .ad-slot{margin:18px 0;padding:6px;border:1px dashed var(--line);border-radius:12px;max-height:130px;overflow:hidden}
 .ad-lbl{display:block;font-size:10px;color:var(--muted);margin-bottom:2px}
 
+/* voice input */
+.vmic{border:1px solid var(--line,rgba(0,0,0,.15));background:var(--card,#fff);border-radius:12px;min-width:40px;height:40px;font-size:18px;cursor:pointer;margin-inline-start:6px;flex:none;align-self:center}
+.vmic.rec{background:#c0392b;color:#fff;animation:vpulse 1s infinite}
+@keyframes vpulse{50%{opacity:.6}}
+@media (prefers-reduced-motion:reduce){.vmic.rec{animation:none}}
+.ai-vnote{font-size:13px;padding:6px 10px;margin:6px 0;border-radius:10px;background:rgba(192,57,43,.1)}
+.ai-compose{align-items:flex-end}
+
+/* v99: question and search boxes are always black on white, clearly readable in every theme */
+input[type="search"], input[type="text"].ms-input, .ms-input, .ai-compose textarea, #fq-q, #fr-q, #mx-q {
+  background: #fff !important; color: #000 !important; caret-color: #000; border: 1.5px solid #4a5a52 !important; -webkit-text-fill-color: #000;
+}
+input[type="search"]::placeholder, .ms-input::placeholder, .ai-compose textarea::placeholder { color: #4a4a4a !important; opacity: 1; -webkit-text-fill-color: #4a4a4a; }
+/* surah headers and their frames on the mushaf: black on the light page, near-white on the dark page */
+.mp-suraframe { color: #000 !important; border-top-color: rgba(0,0,0,.35) !important; }
+.mp-suraframe-in { border: 2px solid #000 !important; background: rgba(201,162,75,.16); }
+.mp-suraframe-in:before { border-color: #000 !important; opacity: .75; }
+.mp-sura-name { color: #000 !important; font-weight: 700; }
+.mp-head, .mp-head-sura { color: #000; opacity: 1; }
+.mp-sura { color: #000; border-top-color: #000; border-bottom-color: #000; }
+[data-theme="dark"] .mp-suraframe { color: #F7F1DF !important; border-top-color: rgba(247,241,223,.35) !important; }
+[data-theme="dark"] .mp-suraframe-in { border-color: #E6C879 !important; background: rgba(230,200,121,.12); }
+[data-theme="dark"] .mp-suraframe-in:before { border-color: #E6C879 !important; }
+[data-theme="dark"] .mp-sura-name { color: #FFF8E1 !important; }
+[data-theme="dark"] .mp-head, [data-theme="dark"] .mp-head-sura, [data-theme="dark"] .mp-sura { color: #F7F1DF; border-color: #E6C879; }
+/* variables that were used with a light fallback but never defined, so panels stayed white in the dark theme */
+:root, [data-theme] { --card: var(--surface); --text-2: var(--ink-2); --border: var(--line); }
+#ay-player, .ayp-t, .ayp-l, .ayp-x, .ayp-btns button, .ayp-opts .chip { color: var(--ink); }
+[data-theme="dark"] #ay-player { background: #0D211A; border-color: rgba(230,200,121,.5); }
+.ayp-l select { background: var(--surface); color: var(--ink); border-color: var(--line); }
+.ayp-l select option { background: var(--surface); color: var(--ink); }
+select option { background: var(--surface); color: var(--ink); }
+
+/* v99 contrast fixes (found by test/contrast.test.js) */
+.badge-gold, .prayer-time { color: #6F5210 !important; }
+[data-theme="dark"] .badge-gold, [data-theme="dark"] .prayer-time { color: #F0D58C !important; }
+[data-theme="dark"] .nm-num, [data-theme="dark"] .rm-yes, [data-theme="dark"] sup, [data-theme="dark"] .SUP { color: #8FE0B5 !important; opacity: 1 !important; }
+[data-theme="dark"] .rm-no { color: #FF9B8F !important; }
+.nm-num { opacity: 1 !important; }
+[data-theme="dark"] .prayer-pill.on { color: #FFFFFF !important; }
+[data-theme="dark"] .hero-label { color: #F0D58C !important; }
+[data-theme="dark"] .mp-juzbox { color: #F0D58C !important; }
+.az-ev-none { opacity: 1 !important; color: #4A5A52 !important; }
+[data-theme="dark"] .az-ev-none { color: #B8C7BE !important; }
+.az-nav-b { opacity: .85 !important; }
+.az-nav-b:disabled { opacity: .6 !important; }
+[data-theme="dark"] .mp-mark b { color: #F0D58C; }
+.az-nav-b:disabled, .az-nav-b[disabled] { opacity: .8 !important; }
+[data-theme="dark"] .hifz-state { color: #8FE0B5 !important; }
+[data-theme="dark"] .nm-ar { color: #F7F1DF !important; }
+.quick-btn span { opacity: .92 !important; }
+/* splash */
+#splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(circle at 50% 38%,#14513C 0%,#0B2E23 62%,#071E17 100%);color:#F7F1DF;transition:opacity .5s ease;cursor:pointer}
+#splash.out{opacity:0;pointer-events:none}
+#splash .sp-logo{width:96px;height:96px;color:#E6C879;animation:spIn .9s cubic-bezier(.2,.8,.2,1) both}
+#splash .sp-name{font-size:34px;font-weight:700;letter-spacing:.5px;animation:spUp .8s .25s ease both}
+#splash .sp-sub{font-size:12px;letter-spacing:4px;color:#E6C879;animation:spUp .8s .4s ease both}
+#splash .sp-by{margin-top:18px;font-size:16px;color:#F0E6C8;animation:spUp .8s .7s ease both}
+#splash .sp-line{width:56px;height:2px;background:#E6C879;border-radius:2px;animation:spLine .9s .55s ease both}
+@keyframes spIn{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:none}}
+@keyframes spUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes spLine{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){#splash .sp-logo,#splash .sp-name,#splash .sp-sub,#splash .sp-by,#splash .sp-line{animation:none}#splash{transition:none}}
+#splash .sp-by{display:flex;align-items:center;gap:10px}#splash .sp-mark{width:34px;height:34px;flex:none}
+.by-mark{display:inline-block;width:20px;height:20px;vertical-align:middle;margin-inline-end:6px}
+
 </style>
 </head>
 <body>
@@ -2978,7 +3044,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
   /* the build the device is actually running, shown on About and Credits so a stale
      copy is easy to spot */
-  MIH.VERSION = 'v98';
+  MIH.VERSION = 'v99';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -5279,7 +5345,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     ];
     return '<div class="view">' +
       '<div class="section-head" style="margin-top:14px"><div><h1 class="h1">' + esc(t('about')) + '</h1>' +
-      '<p class="sub">' + esc(t('aboutSub')) + '</p></div><span class="badge badge-green num" id="app-version">' + esc(MIH.VERSION || '') + '</span></div>' +
+      '<p class="sub">' + esc(t('aboutSub')) + '</p><p class="sub">' + (MIH.isAr() ? 'بواسطة أحمد سعد سالم' : 'Made by Ahmed Saad Salem') + '</p></div><span class="badge badge-green num" id="app-version">' + esc(MIH.VERSION || '') + '</span></div>' +
       '<div class="section-head"><h2 class="h2">' + esc(t('works')) + '</h2><span class="badge badge-green num">' + works.length + '</span></div>' +
       '<div class="card" style="padding:6px 16px">' +
         works.map(function (w) {
@@ -8857,7 +8923,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   var KEY = 'mihrabi.ai.v1';
   /* the deployed worker (Cloudflare free plan, Workers AI). A user can change it
      on the setup card; this is only the default so the screen works out of the box. */
-  MIH.AI_DEFAULT_WORKER = 'https://mihrabi-ai.medosaad22111.workers.dev';
+  MIH.AI_DEFAULT_WORKER = ''; /* no server: the assistant is a local search */
   var MAX_TURNS = 12;
 
   var T = {
@@ -8953,7 +9019,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     var s = null;
     try { s = JSON.parse(window.localStorage.getItem(KEY) || 'null'); } catch (e) { s = null; }
     if (!s || typeof s !== 'object') s = {};
-    if (!s.worker) s.worker = MIH.AI_DEFAULT_WORKER || '';
+
     if (!Array.isArray(s.convs)) s.convs = [];
     return s;
   }
@@ -9001,35 +9067,24 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   /* ---------- the screen ---------- */
   MIH.views.ai = function () {
     var s = load();
-    var head = '<div class="page-head"><div class="ph-t">' + esc(t('aiTitle')) + '</div>' +
-      '<div class="ph-s">' + esc(t('aiSub')) + '</div></div>' +
-      '<div class="ai-disc">' + esc(t('aiDisc')) + '</div>';
-
-    if (!s.worker) return '<div id="ai-root">' + head + setupCard('') + '</div>';
-
+    var head = '<div class="page-head"><div class="ph-t">مِحراب AI</div>' +
+      '<div class="ph-s">بحث في المصادر المرفقة، لا إجابات مولَّدة</div></div>' +
+      '<div class="ai-disc"><b>ليس فتوى.</b> هذه الشاشة تبحث محليًا في فهرس كتاب «الفقه الميسر» (مجمع الملك فهد) وفي نص «منهاج الطالبين» وتعرض لك الصفحة أو الفقرة كما هي. لا تُصدر حكمًا ولا تتصل بأي خادم. إن لم تجد شيئًا تقول ذلك. راجع عالمًا في مسألتك.</div>';
     var c = conv(s);
     var msgs = (c && c.msgs) || [];
     var thread = msgs.length ? msgs.map(msgHtml).join('') : emptyHtml();
-    /* a ruling question belongs with the official body that issues rulings. The
-       assistant does not ingest Dar al-Ifta's archive (no API, no reuse licence,
-       and their robots.txt disallows crawling the search endpoint), so this links
-       the person to their own search for the question instead of pretending. */
-    var lastQ = '';
-    for (var mi = msgs.length - 1; mi >= 0; mi--) { if (msgs[mi].r === 'u') { lastQ = msgs[mi].t || ''; break; } }
-    var darHref = 'https://www.dar-alifta.org/ar/fatwa' + (lastQ ? '?search=' + encodeURIComponent(lastQ.slice(0, 140)) : '');
     return '<div id="ai-root">' + head +
       '<div class="ai-bar">' +
       '<button class="chip" data-ai="new">＋ ' + esc(t('aiNew')) + '</button>' +
       '<button class="chip" data-ai="hist">' + esc(t('aiHist')) + ' (' + s.convs.length + ')</button>' +
       '<button class="chip" data-ai="export">' + esc(t('aiExport')) + '</button>' +
+      '<button class="chip' + (MIH.state.aiTalk ? ' on' : '') + '" data-ai="talk" id="ai-talk">🎙 ' + esc(MIH.isAr() ? 'محادثة صوتية' : 'Voice chat') + '</button>' +
       '</div>' +
       '<div id="ai-hist" class="ai-hist" hidden></div>' +
       '<div id="ai-thread" class="ai-thread">' + thread + '</div>' +
-      '<div class="ai-compose"><textarea id="ai-in" rows="1" placeholder="' + esc(t('aiPh')) + '"></textarea>' +
+      '<div class="ai-vnote" id="ai-vnote" hidden></div><div class="ai-compose"><textarea id="ai-in" rows="1" placeholder="اكتب أو انطق كلمات المسألة، مثل: نواقض الوضوء"></textarea>' +
       '<button id="ai-send" class="ai-send" data-ai="send">' + esc(t('aiSend')) + '</button></div>' +
-      '<div class="ai-dar"><a class="chip ai-dar-link" id="ai-dar-link" href="' + esc(darHref) + '" target="_blank" rel="noopener noreferrer">' +
-        '⚖ ' + esc(MIH.isAr() ? 'فتاوى دار الإفتاء المصرية' : 'Egypt Dar al-Ifta fatwas') + '</a></div>' +
-      '<div class="ai-foot">' + esc(t('aiLocal')) + ' · <button class="linky" data-ai="cfg">' + esc(t('aiSettings')) + '</button></div>' +
+      '<div class="ai-foot">المحادثات محفوظة على جهازك فقط. البحث يعمل دون إنترنت ما عدا فتح صفحات الكتاب.</div>' +
       '</div>';
   };
 
@@ -9045,18 +9100,19 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   }
 
   function emptyHtml() {
-    var p = t('aiPrompts') || [];
-    return '<div class="ai-empty"><div>' + esc(t('aiEmpty')) + '</div><div class="ai-prompts">' +
+    var p = ['نواقض الوضوء', 'زكاة الفطر', 'حكم القتل', 'شروط الصلاة'];
+    return '<div class="ai-empty"><div>اكتب كلمات مسألتك أو اضغط 🎤 وانطقها. سأعرض لك الصفحة في الكتاب أو الفقرة من المنهاج.</div><div class="ai-prompts">' +
       p.map(function (x) { return '<button class="chip ai-prompt" data-ai="prompt">' + esc(x) + '</button>'; }).join('') +
       '</div></div>';
   }
 
   function msgHtml(m) {
     if (m.r === 'u') return '<div class="ai-m ai-u">' + esc(m.t).replace(/\n/g, '<br>') + '</div>';
+    if (m.q != null) return '<div class="ai-m ai-a" data-q="' + esc(m.q) + '"><div class="ai-body">' + localHtml(m.q) + '</div><div class="ai-acts"><button class="ai-act" data-ai="speak" title="استمع">🔊</button></div></div>';
     var vote = m.v === 'up' ? ' on' : '';
     var vote2 = m.v === 'down' ? ' on' : '';
     return '<div class="ai-m ai-a"><div class="ai-body">' + MIH.aiFmt(m.t) + '</div>' +
-      '<div class="ai-acts"><button class="ai-act" data-ai="copy" title="' + esc(t('aiCopy')) + '">⧉</button>' +
+      '<div class="ai-acts"><button class="ai-act" data-ai="speak" title="' + esc(MIH.isAr() ? 'استمع' : 'Listen') + '">🔊</button><button class="ai-act" data-ai="copy" title="' + esc(t('aiCopy')) + '">⧉</button>' +
       '<button class="ai-act" data-ai="regen" title="' + esc(t('aiRegen')) + '">↻</button>' +
       '<button class="ai-act' + vote + '" data-ai="up" title="' + esc(t('aiUp')) + '">👍</button>' +
       '<button class="ai-act' + vote2 + '" data-ai="down" title="' + esc(t('aiDown2')) + '">👎</button></div></div>';
@@ -9091,6 +9147,8 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       if (a === 'hist') { toggleHist(); return; }
       if (a === 'export') { exportChat(); return; }
       if (a === 'cfg') { changeWorker(); return; }
+      if (a === 'speak') { var bd = b.closest('.ai-a'); if (bd && MIH.voice) MIH.voice.speakAnswer(bd.hasAttribute('data-q') ? localSpeech(bd.getAttribute('data-q')) : bd.querySelector('.ai-body').innerText); return; }
+      if (a === 'talk') { if (MIH.voice) MIH.voice.toggleTalk(b); return; }
       if (a === 'copy') { copyMsg(b); return; }
       if (a === 'regen') { regen(); return; }
       if (a === 'up' || a === 'down') { vote(b, a); return; }
@@ -9223,7 +9281,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   function send() {
     if (busy) return;
     var s = load();
-    if (!s.worker) { MIH.toast(t('aiNoWorker')); return; }
+
     var input = document.getElementById('ai-in');
     var text = input ? String(input.value || '').trim() : '';
     if (!text) return;
@@ -9247,61 +9305,40 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     ask(s.worker, true);
   }
 
-  function ask(worker, isRegen) {
-    var s = load(), c = conv(s);
-    if (!c) return;
-    var el = threadEl();
-    if (!el) return;
-    busy = true;
-    var bubble = document.createElement('div');
-    bubble.className = 'ai-m ai-a streaming';
-    bubble.innerHTML = '<div class="ai-body"><span class="ai-typing">' + esc(t('aiThink')) + '</span></div>';
-    el.appendChild(bubble);
-    var body = bubble.querySelector('.ai-body');
-    var stopBtn = document.getElementById('ai-send');
-    if (stopBtn) { stopBtn.textContent = t('aiStop'); }
-
-    var history = c.msgs.filter(function (m) { return m.r === 'u' || m.r === 'a'; })
-      .slice(-MAX_TURNS).map(function (m) { return { role: m.r === 'u' ? 'user' : 'assistant', content: m.t }; });
-
-    var got = '';
-    ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-
-    function done(errText) {
-      busy = false;
-      bubble.classList.remove('streaming');
-      if (stopBtn) { stopBtn.textContent = t('aiSend'); }
-      if (errText) {
-        body.innerHTML = MIH.aiFmt(errText);
-        return;
-      }
-      if (!got) { body.innerHTML = MIH.aiFmt(t('aiErrBusy')); return; }
-      push('a', got);
-      var s2 = load(), c2 = conv(s2);
-      if (c2) { c2.msgs[c2.msgs.length - 1].v = ''; save(s2); }
-      paintThread();
-    }
-
-    function onDelta(tok) {
-      got += tok;
-      body.innerHTML = MIH.aiFmt(got);
-      try { el.scrollTop = el.scrollHeight; } catch (e) { }
-    }
-
-    fetch(worker + '/chat', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ messages: history, lang: MIH.lang() }),
-      signal: ctl ? ctl.signal : undefined
-    }).then(function (res) {
-      if (res.status === 429) { done(t('aiErrLimit')); return; }
-      if (!res.ok) { done(t('aiErrNet')); return; }
-      return readStream(res, onDelta).then(function () { done(''); });
-    }).catch(function (e) {
-      if (e && e.name === 'AbortError') { done(got ? '' : t('aiErrNet')); return; }
-      done(t('aiErrNet'));
-    });
+  /* ---------- the local answer: pointers and exact passages, nothing generated ---------- */
+  function localHits(q) {
+    var res = (MIH.fiqhSearch ? MIH.fiqhSearch(q) : []) || [];
+    return res.slice(0, 2);
   }
+  function localHtml(q) {
+    var book = MIH.fiqhBookHtml ? MIH.fiqhBookHtml(q) : '';
+    var hits = localHits(q);
+    var hasBook = MIH.fiqhBookSearch && MIH.fiqhBookSearch(q).length;
+    var out = '<div class="card fq-warn" role="note"><b>ليست فتوى.</b> هذا مؤشر إلى مصدر أو نص كما ورد، وليس جوابًا من التطبيق.</div>';
+    if (!hasBook && !hits.length) out += '<div class="card fq-none"><b>لم أجد في المصادر المرفقة ما يطابق سؤالك.</b><div class="sub">لا أملك جوابًا لهذه المسألة. اسأل عالمًا أو جهة إفتاء معتمدة في بلدك.</div></div>';
+    if (hasBook) out += book;
+    if (hits.length) out += '<div class="sub" style="margin:8px 0 4px"><b>منهاج الطالبين</b> (فقه شافعي، نص غير مراجَع):</div>' + hits.map(function (r) { return MIH.fiqhCardLite(r.i, q); }).join('');
+    var d = document.createElement('div'); d.innerHTML = out; /* re-serialise so every tag is closed */
+    return d.innerHTML;
+  }
+  function localSpeech(q) {
+    var sp = MIH.fiqhBookSpeech ? MIH.fiqhBookSpeech(q) : '';
+    var hits = localHits(q);
+    if (!sp && !hits.length) return 'لم أجد في المصادر المرفقة ما يطابق سؤالك. لا أملك جوابًا لهذه المسألة. اسأل عالمًا.';
+    var hasBook = MIH.fiqhBookSearch && MIH.fiqhBookSearch(q).length;
+    return (hasBook ? sp : 'هذا ليس فتوى.') + (hits.length ? ' ومن منهاج الطالبين: ' + String(MIH.fiqhPassageText(hits[0].i)).slice(0, 500) : '');
+  }
+  function ask(worker, isRegen) {
+    var s = load(), c = conv(s); if (!c) return;
+    var q = '';
+    for (var i = c.msgs.length - 1; i >= 0; i--) { if (c.msgs[i].r === 'u') { q = c.msgs[i].t; break; } }
+    if (isRegen) { var l = c.msgs[c.msgs.length - 1]; if (l && l.r === 'a') c.msgs.pop(); }
+    c.msgs.push({ r: 'a', t: localSpeech(q), q: q });
+    save(s);
+    paintThread();
+    if (MIH.voice && MIH.state.aiTalk) MIH.voice.speakAnswer(localSpeech(q), true);
+  }
+
 
   function readStream(res, onDelta) {
     var ct = (res.headers.get('content-type') || '');
@@ -10496,6 +10533,9 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       '<div class="rowflex" style="gap:8px;margin-top:8px"><button class="chip" data-action="fq-prev" data-i="' + i + '">' + esc('الفقرة السابقة') + '</button>' +
       '<button class="chip" data-action="fq-next" data-i="' + i + '">' + esc('الفقرة التالية') + '</button></div></div>';
   }
+  /* the same passage without the prev/next buttons, for the Mihrab AI answer */
+  MIH.fiqhCardLite = function (i, q) { var p = D.passages[i]; return '<div class="card fq-card"><div class="fq-meta"><b>' + esc(bookOf(p)) + '</b> · منهاج الطالبين · ص ' + MIH.arNum(p.p) + '</div><div class="fq-text">' + hl(p.t, q) + '</div></div>'; };
+  MIH.fiqhPassageText = function (i) { var p = D.passages[i]; return p ? bookOf(p) + '، صفحة ' + p.p + ': ' + p.t : ''; };
   /* الموسوعة الفقهية الكويتية: روابط فقط إلى IslamHouse. لا يُخزَّن ولا يُضمَّن أي نص منها في التطبيق
      (IslamHouse لم تذكر ترخيصًا لهذا الكتاب، وأذن أحمد بالتنزيل فقط). */
   function kuwaitCard() {
@@ -10598,35 +10638,258 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   var OFFSET = 19; /* PDF page = printed page + 19 (checked at pages 3, 64, 121, 163, 223, 281) */
   function norm(s) { return String(s || '').replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي'); }
   function stem(w) { var r = w; ['وبال', 'وال', 'بال', 'كال', 'فال', 'لل', 'ال'].some(function (p) { if (r.indexOf(p) === 0 && r.length - p.length >= 3) { r = r.slice(p.length); return true; } }); return r; }
-  var STOP = { 'في': 1, 'من': 1, 'هل': 1, 'ما': 1, 'ماذا': 1, 'على': 1, 'عن': 1, 'الى': 1, 'هو': 1, 'هي': 1, 'حكم': 1, 'كيف': 1, 'لا': 1, 'او': 1, 'ان': 1 };
+  var STOP = { 'حلال': 1, 'حرام': 1, 'ولا': 1, 'او': 1, 'مش': 1, 'ليها': 1, 'فيه': 1, 'كده': 1, 'دي': 1, 'ده': 1, 'عاوز': 1, 'عايز': 1, 'اعرف': 1, 'لو': 1, 'انا': 1, 'اي': 1, 'ايه': 1, 'ازاي': 1, 'واحد': 1, 'حد': 1, 'يجوز': 1, 'ينفع': 1, 'الحكم': 1, 'اريد': 1, 'ابغي': 1, 'في': 1, 'من': 1, 'هل': 1, 'ما': 1, 'ماذا': 1, 'على': 1, 'عن': 1, 'الى': 1, 'هو': 1, 'هي': 1, 'حكم': 1, 'كيف': 1, 'لا': 1, 'او': 1, 'ان': 1 };
   function url(printed, isBookStart) { return BASE + (printed + OFFSET - (isBookStart ? 0 : 0)); }
   /* topic -> pages. Searches chapter/topic titles of the book's own table of contents. */
-  MIH.fiqhBookSearch = function (q) {
-    var toks = norm(q).split(/\s+/).filter(function (w) { return w && !STOP[w]; }).map(stem).filter(function (w) { return w.length >= 2; });
-    if (!toks.length) return [];
+  /* everyday and colloquial words -> words of the book's own chapter titles.
+     A navigation aid only: it points at a chapter, it never states a ruling. */
+  var ALIAS = {};
+  function al(keys, vals) { keys.split(' ').forEach(function (k) { ALIAS[norm(k)] = (ALIAS[norm(k)] ? ALIAS[norm(k)] + '|' : '') + norm(vals); }); }
+  al('وضوء نواقض توضا توضأ', 'الوضوء'); al('ماء مياه طهاره طاهر', 'الطهاره والمياه'); al('نجاسه نجس نجاسات بول براز قيء', 'النجاسات'); al('غسل جنابه احتلام جنب', 'الغسل');
+  al('تيمم', 'التيمم'); al('حيض دوره طمث نفاس حائض نفساء', 'الحيض والنفاس'); al('خف خفين جبيره جبس جورب جوارب عمامه', 'المسح'); al('حمام خلاء حاجه', 'قضاء الحاجه');
+  al('سواك اسنان ختان فطره ظفر', 'السواك سنن الفطره'); al('انيه اواني', 'الانيه');
+  al('صلاه صلي صليت', 'الصلاه'); al('اذان اقامه', 'الاذان والاقامه'); al('وقت مواقيت فجر ظهر عصر مغرب عشاء', 'مواقيت'); al('شروط اركان', 'شروط الصلاه واركانها'); al('تارك تركت', 'تارك الصلاه');
+  al('تطوع نافله سنن رواتب ضحي تهجد قيام تراويح', 'تطوع'); al('سهو نسيت سجود', 'سجود السهو'); al('جماعه مسجد', 'صلاه الجماعه'); al('امام ائتم', 'الامامه');
+  al('مريض عذر سفر مسافر', 'اعذار المريض والمسافر'); al('قصر', 'قصر الصلاه الرباعيه في السفر'); al('جمع', 'الجمع بين الصلاتين'); al('جمعه خطبه', 'صلاه الجمعه'); al('خوف', 'صلاه الخوف');
+  al('عيد عيدين', 'صلاه العيدين'); al('استسقاء مطر', 'الاستسقاء'); al('كسوف خسوف', 'الكسوف'); al('جنازه ميت موت وفاه دفن تكفين', 'الجنازه|غسل الميت'); al('عزاء تعزيه', 'التعزيه'); al('وتر', 'الوتر');
+  al('زكاه', 'مقدمات الزكاه'); al('ذهب فضه نقود فلوس مال', 'زكاه الذهب والفضه'); al('زرع ثمار محصول حبوب', 'زكاه الخارج من الارض'); al('ابل بقر غنم ماشيه ابقار', 'زكاه بهيمه الانعام');
+  al('فطره صدقه', 'زكاه الفطر'); al('مصارف مستحق فقير مسكين فقراء', 'اهل الزكاه مصارف'); al('تجاره عروض', 'زكاه عروض التجاره'); al('حلي مصوغات ذهب', 'زكاه الحلي'); al('دين ديون', 'زكاه الدين');
+  al('صيام صوم رمضان صائم', 'مقدمات الصيام'); al('فطر افطار مفطرات اكل شرب ناسيا', 'مفطرات الصائم|الاعذار المبيحه للفطر'); al('اعتكاف', 'الاعتكاف'); al('هلال رؤيه', 'ثبوت دخول شهر رمضان');
+  al('مستحبات مكروهات', 'مستحبات الصيام'); al('قضاء', 'القضاء والصيام المستحب');
+  al('حج عمره حاج', 'مقدمات الحج'); al('احرام طواف سعي عرفه عرفات مزدلفه منى', 'اركان الحج|صفه الحج والعمره'); al('محظورات فديه هدي', 'المحظورات والفديه والهدي'); al('مدينه زياره', 'الاماكن التي تشرع زيارتها في المدينه');
+  al('اضحيه اضحي ذبح اضاحي اضحى', 'الاضحيه'); al('عقيقه مولود مولوده', 'العقيقه');
+  al('جهاد حرب قتال', 'الجهاد'); al('اسير اسرى غنيمه غنائم', 'الاسرى والغنائم'); al('هدنه ذمه امان معاهد ذمي', 'الهدنه والذمه والامان');
+  al('بيع بيع شراء اشتري بعت تجاره سوق', 'البيوع'); al('ربا فوائد فايده فائده بنك بنوك فوايد', 'الربا|انواع الربا'); al('قرض سلف سلفه استلاف اقتراض', 'القرض'); al('رهن مرهون', 'الرهن'); al('سلم', 'السلم');
+  al('حواله', 'الحواله'); al('وكاله توكيل وكيل', 'الوكاله'); al('كفاله ضمان كفيل ضامن', 'الكفاله والضمان'); al('حجر سفيه', 'الحجر'); al('شركه شريك شركاء', 'الشركه');
+  al('اجاره ايجار تاجير كراء عامل اجير', 'الاجاره'); al('مزارعه مساقاه', 'المزارعه والمساقاه'); al('شفعه جار', 'الشفعه والجوار'); al('وديعه امانه اتلاف تلف', 'الوديعه والاتلافات'); al('غصب اغتصاب', 'الغصب');
+  al('صلح', 'الصلح'); al('مسابقه سباق رهان', 'المسابقه'); al('عاريه استعاره', 'العاريه'); al('احياء موات ارض', 'احياء الموات'); al('جعاله', 'الجعاله'); al('لقطه لقيط ضايع ضائع لقيت', 'اللقطه واللقيط');
+  al('وقف اوقاف', 'الوقف'); al('هبه هديه عطيه عطيه هدايا', 'الهبه والعطيه'); al('خيار', 'الخيار في البيع'); al('غش غرر احتكار نجش', 'البيوع المنهي عنها'); al('تقسيط قسط اقساط بالاجل', 'البيع بالتقسيط');
+  al('ميراث ارث توريث وارث ورثه تركه فرائض مواريث ورث', 'الفرائض والمواريث|اقسام الورثه'); al('وصيه اوصي وصي', 'الوصيه'); al('عتق تحرير مكاتبه رقبه', 'العتق والكتابه والتدبير'); al('تعصيب عصبه', 'التعصيب'); al('حجب', 'الحجب');
+  al('ارحام', 'ذوو الارحام'); al('مرض الموت', 'تصرفات المريض');
+  al('زواج نكاح تزوج اتجوز جواز عروسه عريس', 'النكاح'); al('خطبه خطوبه مخطوبه', 'الخطبه وآدابها'); al('نظر', 'حكم النظر الي المخطوبه'); al('مهر صداق وليمه عرس شبكه قائمه', 'الصداق وحقوق الزواج وواجباته ووليمه العرس');
+  al('خلع', 'الخلع'); al('طلاق طلقت طلقني مطلقه انفصال', 'الطلاق'); al('ايلاء', 'الايلاء'); al('ظهار', 'الظهار'); al('لعان', 'اللعان'); al('عده احداد ارمله ترمل', 'العده والاحداد'); al('رضاع رضعه رضاعه', 'الرضاع');
+  al('حضانه طفل اطفال ولد اولاد', 'الحضانه'); al('نفقه مصروف مصاريف', 'النفقات'); al('محرمات', 'المحرمات في النكاح'); al('رجعه ارجاع راجع', 'الرجعه'); al('بدعي', 'طلاق السنه والطلاق البدعي');
+  al('قتل قتلت قاتل قصاص ضرب ضربت جرح جرحت اعتداء اصابه جنايه جريمه مقتول عمد خطا', 'الجنايات'); al('ديه ديات دفع', 'الديات'); al('قسامه', 'القسامه');
+  al('حد حدود', 'تعريف الحدود ومشروعيتها'); al('زنا زني زانيه زاني', 'حد الزني'); al('قذف اتهام اتهمت', 'حد القذف'); al('خمر سكر مسكر كحول شرب شارب خمور', 'حد شارب الخمر'); al('سرقه سرق سرقت لص نشل نشال حرامي', 'حد السرقه');
+  al('تعزير', 'التعزير'); al('حرابه قطع طريق سطو بلطجه', 'حد الحرابه'); al('ردد ردة ارتد مرتد', 'الرده'); al('مخدر مخدرات حشيش ترامادول ادمان بانجو', 'حكم المخدرات والاتجار بها');
+  al('يمين حلف حلفت قسم اقسم', 'الايمان|كفاره اليمين'); al('نذر نذرت', 'النذور'); al('كفاره', 'كفاره اليمين');
+  al('طعام اكل', 'الاطعمه'); al('ذبيحه ذبح ذكاه ذبائح', 'الذبائح'); al('صيد قنص', 'احكام الصيد'); al('خنزير ميته ميتة لحم محرمات', 'ما نص الشارع علي تحريمه من الاطعمه'); al('ذبائح كتاب نصراني يهودي', 'حكم ذبائح اهل الكتاب');
+  al('قاضي محكمه قضاء قضايا', 'القضاء'); al('شهاده شاهد شهود', 'الشهادات');
+  function lev1(a, b) { /* edit distance <= 1 */
+    if (a === b) return true; var la = a.length, lb = b.length; if (Math.abs(la - lb) > 1) return false;
+    var i = 0; while (i < la && i < lb && a[i] === b[i]) i++;
+    if (la === lb) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+    return la > lb ? a.slice(i + 1) === b.slice(i) : b.slice(i + 1) === a.slice(i);
+  }
+  function tokMatch(t, h) { return h === t || (t.length >= 3 && h.indexOf(t) === 0) || (t.length >= 4 && h.length >= 4 && lev1(t, h)); }
+  function keyMatch(t, k) { return t === k || (k.length >= 3 && t.indexOf(k) === 0) || (t.length >= 4 && k.length >= 4 && lev1(t, k)); }
+  function tokens(q) {
     var out = [];
-    B.items.forEach(function (it, i) {
-      var hay = norm(it[1] + ' ' + B.books[it[0]].t).split(/\s+/).map(stem), hit = 0;
-      toks.forEach(function (t) { if (hay.some(function (h) { return h === t || (t.length >= 3 && h.indexOf(t) === 0); })) hit++; });
-      if (hit >= (toks.length <= 2 ? 1 : Math.ceil(toks.length * 0.5))) out.push({ i: i, hit: hit });
+    norm(q).split(/\s+/).forEach(function (w) {
+      if (!w) return;
+      var v = (w.length > 3 && w.charAt(0) === 'و') ? w.slice(1) : null;
+      if (STOP[w] || (v && STOP[v]) || (w.length >= 4 && /حكم$/.test(w) && w.length <= 6)) return;
+      var st = stem(w); if (st.length < 2) return;
+      out.push(v ? [st, stem(v)] : [st]);
     });
-    out.sort(function (a, b) { return b.hit - a.hit || a.i - b.i; });
+    return out;
+  }
+  /* a token stands for itself or for whole alias phrases; a phrase counts only if all its words are in the same title */
+  function alts(tv) {
+    var a = tv.map(function (t) { return [t]; });
+    tv.forEach(function (t) { Object.keys(ALIAS).forEach(function (k) { if (keyMatch(t, k)) ALIAS[k].split('|').forEach(function (ph) { a.push(ph.split(' ').filter(function (x) { return x && x !== 'و'; }).map(stem)); }); }); });
+    return a;
+  }
+  MIH.fiqhBookSearch = function (q) {
+    var toks = tokens(q);
+    if (!toks.length) return [];
+    var out = [], cnt = 0, rows = [];
+    B.items.forEach(function (it, i) {
+      var hay = norm(it[1] + ' ' + B.books[it[0]].t).split(/\s+/).filter(function (w) { return w !== 'كتاب'; }).map(stem), hit = 0, m = [];
+      toks.forEach(function (tv, ti) { if (alts(tv).some(function (ph) { return ph.every(function (t2) { return hay.some(function (h) { return tokMatch(t2, h); }); }); })) { hit++; m.push(ti); } });
+      rows.push({ i: i, hit: hit, m: m });
+    });
+    var used = {}; rows.forEach(function (r) { r.m.forEach(function (ti) { used[ti] = 1; }); }); cnt = Object.keys(used).length;
+    var need = cnt <= 3 ? 1 : Math.ceil(cnt / 2);
+    rows.forEach(function (r) { if (r.hit >= need) out.push({ i: r.i, hit: r.hit }); });
+    out.sort(function (a, b) { return b.hit - a.hit || B.items[a.i][1].length - B.items[b.i][1].length || a.i - b.i; });
     return out.slice(0, 8);
   };
+  /* when nothing matches: the three titles that share the most letter pairs with the question (may be unrelated) */
+  function bigrams(s) { var r = {}, x = s.replace(/\s+/g, ''); for (var i = 0; i < x.length - 1; i++) r[x.substr(i, 2)] = 1; return r; }
+  MIH.fiqhBookClosest = function (q) {
+    var qb = bigrams(tokens(q).map(function (tv) { return tv[0]; }).join(' ') || norm(q)), qn = Object.keys(qb).length;
+    if (!qn) return [];
+    return B.items.map(function (it, i) {
+      var tb = bigrams(norm(it[1])), tn = Object.keys(tb).length, c = 0; Object.keys(qb).forEach(function (k) { if (tb[k]) c++; });
+      return { i: i, d: tn ? 2 * c / (qn + tn) : 0 };
+    }).filter(function (r) { return r.d > 0; }).sort(function (a, b) { return b.d - a.d || a.i - b.i; }).slice(0, 3);
+  };
   function link(label, printed) { return '<a class="btn btn-sm" target="_blank" rel="noopener" href="' + url(printed) + '">' + esc(label) + '</a>'; }
+  /* the sentence that is read aloud: only the pointer, labelled as not a fatwa */
+  MIH.fiqhBookSpeech = function (q) {
+    var rs = q && norm(q) ? MIH.fiqhBookSearch(q) : null;
+    var pre = 'هذا مؤشر إلى كتاب الفقه الميسر وليس فتوى. ';
+    if (!rs) return '';
+    if (!rs.length) return pre + 'لا يوجد عنوان مطابق في فهرس الكتاب، ولا أملك جوابًا لهذه المسألة.';
+    return pre + rs.slice(0, 3).map(function (r) { var it = B.items[r.i]; return it[1] + '، في ' + B.books[it[0]].t + '، صفحة ' + it[2]; }).join('. ') + '. راجع عالمًا في مسألتك.';
+  };
   MIH.fiqhBookHtml = function (q) {
     var head = '<div class="card fq-bk"><div class="h3">الفقه الميسر في ضوء الكتاب والسنة</div>' +
       '<div class="sub">مجمع الملك فهد لطباعة المصحف الشريف. هذا مؤشر إلى صفحات الكتاب وليس فتوى ولا جوابًا من التطبيق. الكتاب يُفتح من الإنترنت كما صدر دون تعديل.</div>';
-    var rs = q && norm(q) ? MIH.fiqhBookSearch(q) : null, body;
+    var rs = q && norm(q) ? MIH.fiqhBookSearch(q) : null, body, openToc = false;
     if (rs === null) body = '';
-    else if (!rs.length) body = '<div class="sub" style="margin-top:8px"><b>لا يوجد عنوان مطابق في فهرس الكتاب.</b> لا أملك جوابًا لهذه المسألة. تصفّح الفهرس أدناه أو اسأل عالمًا.</div>';
+    else if (!rs.length) {
+      var cl = MIH.fiqhBookClosest(q);
+      body = '<div class="sub" style="margin-top:8px"><b>لا يوجد عنوان مطابق في فهرس الكتاب.</b> لا أملك جوابًا لهذه المسألة. اسأل عالمًا.' + (cl.length ? ' هذه أقرب ثلاثة عناوين في الفهرس، وقد لا تتعلق بسؤالك:' : ' تصفّح الفهرس أدناه.') + '</div>' +
+        cl.map(function (r) { var it = B.items[r.i]; return '<div class="rowflex" style="justify-content:space-between;gap:8px;margin-top:8px;align-items:center"><div><b>' + esc(it[1]) + '</b><div class="sub">' + esc(B.books[it[0]].t) + ' · ص ' + MIH.arNum(it[2]) + '</div></div>' + link('افتح الصفحة', it[2]) + '</div>'; }).join('');
+      openToc = true;
+    }
     else body = rs.map(function (r) { var it = B.items[r.i]; return '<div class="rowflex" style="justify-content:space-between;gap:8px;margin-top:8px;align-items:center"><div><b>' + esc(it[1]) + '</b><div class="sub">' + esc(B.books[it[0]].t) + ' · ص ' + MIH.arNum(it[2]) + '</div></div>' + link('افتح الصفحة', it[2]) + '</div>'; }).join('');
-    var toc = '<details style="margin-top:10px"><summary><b>فهرس الكتاب</b></summary>' + B.books.map(function (bk, bi) {
+    var toc = '<details' + (openToc ? ' open' : '') + ' style="margin-top:10px"><summary><b>فهرس الكتاب</b></summary>' + B.books.map(function (bk, bi) {
       return '<div style="margin-top:8px"><div class="rowflex" style="justify-content:space-between;gap:8px;align-items:center"><b>' + esc(bk.t) + '</b>' + link('ص ' + MIH.arNum(bk.p), bk.p) + '</div>' +
         '<div class="rowflex" style="flex-wrap:wrap;gap:6px;margin-top:4px">' + B.items.filter(function (x) { return x[0] === bi; }).map(function (x) { return '<a class="chip" target="_blank" rel="noopener" href="' + url(x[2]) + '">' + esc(x[1]) + ' · ' + MIH.arNum(x[2]) + '</a>'; }).join('') + '</div></div>';
     }).join('') + '</div>' + '</details>';
     return head + body + toc + '<div class="sub" style="margin-top:8px">المصدر: <span dir="ltr">http://publications-img.qurancomplex.gov.sa</span>. الحقوق محفوظة لمجمع الملك فهد لطباعة المصحف الشريف. للاستخدام الإلكتروني فقط وبلا غرض تجاري.</div></div>';
   };
+})();
+
+/* voice.js */
+/* MIHRABI - voice in and out, free browser/OS features only.
+   In: Web Speech API (Chrome, Edge, Safari) or, in the Android app, the phone's own speech recogniser
+   (RecognizerIntent). Out: speechSynthesis with an Arabic voice already installed on the device.
+   Nothing is sent to any server by the app itself; the recogniser belongs to the browser or the phone.
+   If a device lacks either, the button says so. */
+(function () {
+  'use strict';
+  var MIH = window.MIH; if (!MIH) return;
+  var native = function () { return window.MihrabiNative && typeof window.MihrabiNative.startVoice === 'function'; };
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var ar = function () { return MIH.isAr ? MIH.isAr() : true; };
+  var V = MIH.voice = {};
+  var cur = null, nativeCb = null, talking = false;
+
+  function lang() { return ar() ? 'ar-EG' : 'en-US'; }
+  V.canListen = function () { return !!(native() || SR); };
+  V.canSpeak = function () { return !!(window.speechSynthesis && window.SpeechSynthesisUtterance); };
+  V.arabicVoice = function () {
+    if (!V.canSpeak()) return null;
+    var vs = speechSynthesis.getVoices() || [], want = lang().toLowerCase();
+    var best = null;
+    vs.forEach(function (v) { var l = String(v.lang || '').toLowerCase().replace('_', '-'); if (!best && l === want) best = v; });
+    vs.forEach(function (v) { var l = String(v.lang || '').toLowerCase(); if (!best && l.indexOf(ar() ? 'ar' : 'en') === 0) best = v; });
+    return best;
+  };
+  if (window.speechSynthesis) { try { speechSynthesis.getVoices(); speechSynthesis.addEventListener && speechSynthesis.addEventListener('voiceschanged', function () { }); } catch (e) { } }
+
+  function note(msg) { var n = document.getElementById('ai-vnote'); if (n && msg) { n.textContent = msg; n.hidden = false; } else if (n) n.hidden = true; if (msg) MIH.toast(msg); }
+  var MSG = {
+    noListen: 'التعرف على الصوت غير متاح على هذا المتصفح أو الجهاز (مثل Firefox أو بعض إصدارات iOS). اكتب سؤالك.',
+    noVoice: 'لا يوجد صوت عربي مثبّت على جهازك للقراءة. ثبّت صوتًا عربيًا من إعدادات النظام (تحويل النص إلى كلام) ثم أعد المحاولة.',
+    denied: 'لم يُسمح بالميكروفون. اسمح به من إعدادات المتصفح أو الجهاز.',
+    nospeech: 'لم أسمع شيئًا. حاول مرة أخرى.',
+    err: 'تعذّر التعرف على الصوت. حاول مرة أخرى أو اكتب سؤالك.'
+  };
+  V.msg = MSG;
+
+  /* ---- listen ---- */
+  V.listen = function (cb) {
+    if (!V.canListen()) { note(MSG.noListen); cb(null, 'unsupported'); return; }
+    V.stop();
+    if (native()) {
+      nativeCb = cb;
+      try { window.MihrabiNative.startVoice(lang()); } catch (e) { nativeCb = null; cb(null, 'error'); }
+      return;
+    }
+    var r = new SR(), got = '', fin = false;
+    cur = r; r.lang = lang(); r.interimResults = true; r.maxAlternatives = 1; r.continuous = false;
+    r.onresult = function (e) { got = ''; for (var i = 0; i < e.results.length; i++) got += e.results[i][0].transcript; MIH._voiceInterim && MIH._voiceInterim(got); };
+    r.onerror = function (e) { fin = true; cur = null; var c = e && e.error; cb(null, c === 'not-allowed' || c === 'service-not-allowed' ? 'denied' : c === 'no-speech' ? 'nospeech' : 'error'); };
+    r.onend = function () { if (fin) return; fin = true; cur = null; cb(got.trim() || null, got.trim() ? '' : 'nospeech'); };
+    try { r.start(); } catch (e) { cur = null; cb(null, 'error'); }
+  };
+  /* the Android app calls this with the phone recogniser's answer */
+  MIH.voiceResult = function (text, err) { var cb = nativeCb; nativeCb = null; if (cb) cb(text ? String(text).trim() : null, err || (text ? '' : 'nospeech')); };
+
+  /* ---- speak ---- */
+  V.speak = function (text, onend) {
+    if (!V.canSpeak()) { note(ar() ? 'القراءة الصوتية غير متاحة على هذا الجهاز.' : 'Speech output is not available on this device.'); if (onend) onend(false); return false; }
+    var v = V.arabicVoice();
+    if (!v && ar()) { note(MSG.noVoice); if (onend) onend(false); return false; }
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(String(text || '').slice(0, 3000));
+    u.lang = v ? v.lang : lang(); if (v) { try { u.voice = v; } catch (e) { } } u.rate = 0.95;
+    u.onend = function () { if (onend) onend(true); }; u.onerror = function () { if (onend) onend(false); };
+    speechSynthesis.speak(u);
+    return true;
+  };
+  V.stop = function () {
+    if (cur) { try { cur.abort(); } catch (e) { } cur = null; }
+    if (window.speechSynthesis) { try { speechSynthesis.cancel(); } catch (e) { } }
+  };
+  function clean(t) { return String(t || '').replace(/[*_`#>]+/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\s+/g, ' ').trim(); }
+  /* an answer is always read with the label that it is not a fatwa */
+  V.speakAnswer = function (text, thenListen) {
+    var full = clean(text) + (ar() ? ' . تنبيه: هذا ليس فتوى، راجع عالمًا في مسألتك.' : ' . Note: this is not a fatwa. Ask a scholar.');
+    V.speak(full, function (ok) { if (ok && thenListen && MIH.state.aiTalk && talking) setTimeout(function () { if (MIH.state.aiTalk) micFor(document.getElementById('ai-in'), true); }, 400); });
+  };
+  V.toggleTalk = function (btn) {
+    var on = !MIH.state.aiTalk;
+    if (on && !V.canListen()) { note(MSG.noListen); return; }
+    MIH.state.aiTalk = on; MIH.save(); talking = on;
+    if (btn) btn.classList.toggle('on', on);
+    if (on) { if (!V.arabicVoice() && ar()) note(MSG.noVoice); micFor(document.getElementById('ai-in'), true); }
+    else V.stop();
+  };
+
+  /* ---- mic buttons beside the search boxes and the AI box ---- */
+  function micFor(input, fromTalk) {
+    if (!input) return;
+    var btn = input.parentNode && input.parentNode.querySelector('.vmic');
+    if (btn) btn.classList.add('rec');
+    V.listen(function (txt, err) {
+      if (btn) btn.classList.remove('rec');
+      if (!txt) { if (err === 'unsupported') note(MSG.noListen); if (err && err !== 'unsupported') { note(MSG[err] || MSG.err); if (fromTalk) { MIH.state.aiTalk = false; talking = false; var tb = document.getElementById('ai-talk'); if (tb) tb.classList.remove('on'); } } return; }
+      input.value = txt;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      if (input.id === 'ai-in') { var sb = document.getElementById('ai-send'); if (sb) sb.click(); }
+      else if (input.form) { try { input.form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); } catch (e) { } }
+      if (input.id === 'fq-q' && MIH.fiqhBookSpeech) { var sp = MIH.fiqhBookSpeech(txt); if (sp) V.speak(sp); }
+    });
+  }
+  var IDS = ['ai-in', 'fq-q', 'fr-q', 'ms-search', 'mx-q'];
+  function decorate() {
+    IDS.forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el || !el.parentNode || el.parentNode.querySelector('.vmic')) return;
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'vmic'; b.setAttribute('data-vmic', id);
+      b.setAttribute('aria-label', ar() ? 'بحث صوتي' : 'Voice input'); b.title = b.getAttribute('aria-label'); b.textContent = '🎤';
+      b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); if (b.classList.contains('rec')) { V.stop(); b.classList.remove('rec'); return; } if (!V.canListen()) { note(MSG.noListen); return; } talking = false; micFor(el, false); });
+      el.parentNode.insertBefore(b, el.nextSibling);
+    });
+  }
+  MIH.voiceDecorate = decorate;
+  var mo = new MutationObserver(function () { decorate(); });
+  document.addEventListener('DOMContentLoaded', function () { var a = document.getElementById('app'); if (a) mo.observe(a, { childList: true, subtree: true }); decorate(); });
+  if (document.readyState !== 'loading') { var a0 = document.getElementById('app'); if (a0) mo.observe(a0, { childList: true, subtree: true }); decorate(); }
+})();
+
+/* splash: logo and the author line, once per app start (not when switching tabs), tap to skip */
+(function () {
+  'use strict';
+  try { if (sessionStorage.getItem('mih.splash') && !/[?&]splash=1/.test(location.search)) return; sessionStorage.setItem('mih.splash', '1'); } catch (e) { }
+  if (navigator.webdriver && !/[?&]splash=1/.test(location.search)) return; /* automated tests are not slowed down */
+  function build() {
+    if (document.getElementById('splash') || !document.body) return;
+    var d = document.createElement('div'); d.id = 'splash'; d.setAttribute('role', 'presentation');
+    d.innerHTML = '<svg class="sp-logo" aria-hidden="true"><use href="#i-logo"></use></svg><div class="sp-name">مِحرابي</div><div class="sp-sub">MIHRABI</div><div class="sp-line"></div><div class="sp-by"><svg class="sp-mark" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="#E6C879" stroke-width="1.6" stroke-linejoin="round"><rect x="9" y="9" width="30" height="30" rx="2"/><rect x="9" y="9" width="30" height="30" rx="2" transform="rotate(45 24 24)"/><circle cx="24" cy="24" r="8.5"/></g><path d="M24 17.5v13M17.5 24h13" stroke="#E6C879" stroke-width="1.6" stroke-linecap="round"/><circle cx="24" cy="24" r="2" fill="#E6C879"/></svg><span>بواسطة أحمد سعد سالم</span></div>';
+    document.body.appendChild(d);
+    var gone = false;
+    function out() { if (gone) return; gone = true; d.classList.add('out'); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 600); }
+    d.addEventListener('click', out); setTimeout(out, 1900);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
 })();
 
 /* views-sections.js */
