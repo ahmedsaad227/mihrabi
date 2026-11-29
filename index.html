@@ -1363,7 +1363,7 @@ html[dir="ltr"] .ab-fill { transform-origin: left center; }
 .mp-aya[data-mark*="b"] .mp-mark { color: var(--gold-600); font-weight: 700; }
 .mp-aya.ab-cur { background: rgba(184,145,47,.10); border-radius: 6px; }
 /* the line that travels down the page while auto-browse runs */
-.ab-line { position: absolute; left: 4px; right: 4px; height: 0; pointer-events: none;
+.ab-line { position: absolute; top: 0; will-change: transform; left: 4px; right: 4px; height: 0; pointer-events: none;
   border-top: 2px solid var(--gold-500); border-radius: 2px; }
 .mp-sheet, .mp-stage { position: relative; }
 .mp-aya[data-mark*="n"] { box-shadow: inset 0 -2px 0 var(--gold-500); }
@@ -3378,7 +3378,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
      copy is easy to spot */
   /* the app's name in one place: the splash reads it */
   MIH.BRAND = { ar: 'مِحرابي', en: 'MIHRABI', by: 'بواسطة أحمد سعد سالم' };
-  MIH.VERSION = 'v128';
+  MIH.VERSION = 'v129';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -4991,23 +4991,25 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     return line;
   }
 
+  /* the line moves with a GPU transform (fractional pixels, no layout), and the page is only scrolled when the line nears the bottom */
   function sweep(frac) {
     var host = pageHost(), area = pageArea(), line = ensureLine();
     if (!host || !area || !line) return;
     var top = area.offsetTop + area.offsetHeight * Math.max(0, Math.min(1, frac));
-    line.style.top = Math.round(top) + 'px';
-    /* if the sheet is taller than the screen, follow the line down */
     var vh = window.innerHeight;
-    var rect = line.getBoundingClientRect();
-    if (rect.top > vh - 130 && Date.now() >= userUntil) {
-      try { window.scrollBy(0, Math.round(rect.top - (vh - 130))); } catch (e) { }
+    var hostTop = host.getBoundingClientRect().top; /* read first, write after: no forced layout */
+    line.style.transform = 'translate3d(0,' + top.toFixed(2) + 'px,0)';
+    var lineTop = hostTop + top;
+    if (lineTop > vh - 130 && Date.now() >= userUntil) {
+      try { window.scrollBy(0, Math.round(lineTop - (vh - 130))); } catch (e) { }
     }
   }
 
+  var _hlCache = null, lastHl = 0;
   function readingElNearLine() {
     var host = pageHost();
     if (!host) return null;
-    var els = Array.prototype.slice.call(document.querySelectorAll('#mp-body .mp-aya'));
+    var els = (_hlCache && _hlCache.k === 'p' && _hlCache.n && document.contains(_hlCache.n[0])) ? _hlCache.n : (_hlCache = { k: 'p', n: Array.prototype.slice.call(document.querySelectorAll('#mp-body .mp-aya')) }).n;
     if (!els.length) return null;
     var line = document.getElementById('ab-line');
     var y = line ? line.getBoundingClientRect().top + 4 : window.innerHeight * 0.42;
@@ -5023,7 +5025,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   }
 
   function readerElNearLine() {
-    var els = Array.prototype.slice.call(document.querySelectorAll('#app .ayah[data-a]'));
+    var els = (_hlCache && _hlCache.k === 'r' && _hlCache.n && document.contains(_hlCache.n[0])) ? _hlCache.n : (_hlCache = { k: 'r', n: Array.prototype.slice.call(document.querySelectorAll('#app .ayah[data-a]')) }).n;
     if (!els.length) return null;
     var line = window.innerHeight * 0.42, best = null, bestD = Infinity;
     for (var i = 0; i < els.length; i++) {
@@ -5118,7 +5120,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   function resetPage(keepScroll) {
     var r = route();
     if (!keepScroll && !isReader(r)) { try { window.scrollTo(0, 0); } catch (e) { } }
-    pos = 0; elapsed = 0; lastTs = 0; curEl = null;
+    pos = 0; elapsed = 0; lastTs = 0; curEl = null; _hlCache = null;
     pageDur = pageSeconds() * 1000;
     if (isReader(r)) measureReader();
     else { baseY = Math.round(window.scrollY || 0); endY = baseY; }
@@ -5160,7 +5162,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   function tick(ts) {
     if (!MIH._abOn) return;
     if (!lastTs) lastTs = ts;
-    var dt = Math.min(120, ts - lastTs);
+    var dt = Math.min(250, ts - lastTs);
     lastTs = ts;
     if (!MIH._abPaused) {
       var r = route();
@@ -5177,11 +5179,16 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
         if (dist > 0 && rate > 0) {
           pos += rate * dt;
           if (pos >= dist) { pos = dist; }
-          try { window.scrollTo(0, Math.round(baseY + pos)); } catch (e) { }
+          /* constant velocity at physical-pixel steps: smoother than whole CSS pixels at slow speeds */
+          var want = baseY + pos, whole = Math.floor(want), rest = want - whole;
+          try { window.scrollTo(0, whole); } catch (e) { }
+          /* browsers snap scrolling to whole pixels, so the leftover fraction is drawn with a transform: motion stays even at slow speeds */
+          var vw = document.querySelector('#app .view');
+          if (vw && Math.abs((window.scrollY || 0) - whole) < 1) vw.style.transform = 'translate3d(0,' + (-rest).toFixed(3) + 'px,0)';
           if (pos >= dist) { advance(); return; }
         }
       }
-      markHighlight();
+      if (ts - lastHl > 200) { lastHl = ts; markHighlight(); }
       paintFill();
       if (ts - lastLabel > 400) { lastLabel = ts; label(); }
       if (elapsed >= pageDur) { advance(); return; }
@@ -5189,7 +5196,8 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     raf = requestAnimationFrame(tick);
   }
 
-  function stopLoop() { if (raf) { cancelAnimationFrame(raf); raf = null; } }
+  function clearShift() { var vw = document.querySelector('#app .view'); if (vw && vw.style.transform) vw.style.transform = ''; }
+  function stopLoop() { if (raf) { cancelAnimationFrame(raf); raf = null; } clearShift(); }
   function startLoop() { stopLoop(); lastTs = 0; raf = requestAnimationFrame(tick); }
 
   function advance() {
@@ -5618,6 +5626,65 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       '</div>';
   };
 
+
+  /* ---------- Hijri converter + countdown to the next Islamic date ---------- */
+  var _hf = null;
+  function hij(dt) {
+    try {
+      _hf = _hf || new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' });
+      var f = _hf.formatToParts(dt), o = {};
+      f.forEach(function (p) { if (p.type === 'day' || p.type === 'month' || p.type === 'year') o[p.type] = parseInt(p.value, 10); });
+      return o.day ? { d: o.day, m: o.month, y: o.year } : null;
+    } catch (e) { return null; }
+  }
+  MIH.hijriToGreg = function (y, m, d) {
+    if (!(y >= 1300 && y <= 1600 && m >= 1 && m <= 12 && d >= 1 && d <= 30)) return null;
+    var g0 = Date.UTC(Math.round(y * 0.970224 + 621.5774), 0, 1, 12);
+    for (var k = -430; k <= 430; k++) {
+      var dt = new Date(g0 + k * 86400000), h = hij(dt);
+      if (h && h.y === y && h.m === m && h.d === d) return { y: dt.getUTCFullYear(), m: dt.getUTCMonth() + 1, d: dt.getUTCDate() };
+    }
+    return null;
+  };
+  MIH.gregToHijri = function (y, m, d) { var h = hij(new Date(Date.UTC(y, m - 1, d, 12))); return h; };
+  function hMonths() {
+    return MIH.isAr()
+      ? ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة']
+      : ['Muharram', 'Safar', "Rabi' I", "Rabi' II", 'Jumada I', 'Jumada II', 'Rajab', "Sha'ban", 'Ramadan', 'Shawwal', "Dhul Qa'dah", 'Dhul Hijjah'];
+  }
+  function converterCard(today, hp) {
+    var ar = MIH.isAr();
+    var gIso = today.y + '-' + (today.m < 10 ? '0' : '') + today.m + '-' + (today.d < 10 ? '0' : '') + today.d;
+    var opts = hMonths().map(function (n, i) { return '<option value="' + (i + 1) + '"' + (hp && hp.m === i + 1 ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
+    return '<div class="section-head"><h2 class="h2">' + esc(ar ? 'تحويل التاريخ' : 'Date converter') + '</h2></div>' +
+      '<div class="card" id="hj-conv" style="display:grid;gap:12px">' +
+      '<div><label class="field-label" for="hj-g">' + esc(ar ? 'من الميلادي إلى الهجري' : 'Gregorian to Hijri') + '</label>' +
+      '<input id="hj-g" type="date" value="' + gIso + '" style="width:100%;margin-top:6px">' +
+      '<div class="row-sub num" id="hj-g-out" style="margin-top:6px;font-weight:600"></div></div>' +
+      '<div><label class="field-label">' + esc(ar ? 'من الهجري إلى الميلادي' : 'Hijri to Gregorian') + '</label>' +
+      '<div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">' +
+      '<input id="hj-d" type="number" min="1" max="30" value="' + (hp ? hp.d : 1) + '" aria-label="' + esc(ar ? 'اليوم' : 'Day') + '" style="width:72px">' +
+      '<select id="hj-m" aria-label="' + esc(ar ? 'الشهر' : 'Month') + '" style="flex:1;min-width:120px">' + opts + '</select>' +
+      '<input id="hj-y" type="number" min="1300" max="1600" value="' + (hp ? hp.y : 1447) + '" aria-label="' + esc(ar ? 'السنة' : 'Year') + '" style="width:92px"></div>' +
+      '<div class="row-sub num" id="hj-h-out" style="margin-top:6px;font-weight:600"></div></div></div>';
+  }
+  function convUpdate() {
+    var ar = MIH.isAr();
+    var g = document.getElementById('hj-g'), go = document.getElementById('hj-g-out');
+    if (g && go && g.value) {
+      var p = g.value.split('-').map(Number), h = MIH.gregToHijri(p[0], p[1], p[2]);
+      go.textContent = h ? h.d + ' ' + hMonths()[h.m - 1] + ' ' + h.y + (ar ? ' هـ' : ' AH') : (ar ? 'خارج النطاق' : 'Out of range');
+    }
+    var d = document.getElementById('hj-d'), m = document.getElementById('hj-m'), y = document.getElementById('hj-y'), ho = document.getElementById('hj-h-out');
+    if (d && m && y && ho) {
+      var r = MIH.hijriToGreg(parseInt(y.value, 10), parseInt(m.value, 10), parseInt(d.value, 10));
+      ho.textContent = r ? MIH.gregLabel(r) : (ar ? 'تاريخ غير صالح أو خارج النطاق (١٣٠٠ إلى ١٦٠٠ هـ)' : 'Not a valid date, or outside 1300 to 1600 AH');
+    }
+  }
+  document.addEventListener('input', function (e) { if (e.target && /^hj-/.test(e.target.id || '')) convUpdate(); });
+  document.addEventListener('change', function (e) { if (e.target && /^hj-/.test(e.target.id || '')) convUpdate(); });
+  MIH.convUpdate = convUpdate;
+
   /* ---------- hijri calendar ---------- */
   MIH.views.calendar = function () {
     var today = MIH.cityNow();
@@ -5645,9 +5712,14 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       return null;
     }).filter(Boolean).sort(function (a, b) { return a.k - b.k; });
 
+    var nx = upcoming.filter(function (u) { return u.k > 0; })[0] || upcoming[0];
+    var cd = nx ? '<div class="card" id="hj-next" style="display:flex;align-items:center;gap:14px;margin-bottom:12px">' +
+      '<div class="num" style="font-size:38px;font-weight:700;line-height:1;color:var(--gold-500);min-width:64px;text-align:center">' + nx.k + '</div>' +
+      '<div><div class="row-title">' + esc((MIH.isAr() ? 'متبقٍ على ' : 'Days until ') + (MIH.isAr() ? nx.e.ar : nx.e.en)) + '</div>' +
+      '<div class="row-sub">' + esc(MIH.hijriLabel(nx.dp)) + ' · ' + esc(MIH.gregLabel(nx.dp)) + '</div></div></div>' : '';
     return '<div class="view">' +
       '<div class="section-head" style="margin-top:14px"><div><h1 class="h1">' + esc(t('calendarTitle')) + '</h1>' +
-      '<p class="sub">' + esc(MIH.hijriLabel(today)) + '</p></div></div>' +
+      '<p class="sub">' + esc(MIH.hijriLabel(today)) + '</p></div></div>' + cd + converterCard(today, h) +
       '<div class="card">' +
         '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:11px;color:var(--muted);margin-bottom:6px">' +
           wd.map(function (w) { return '<span>' + esc(w) + '</span>'; }).join('') +
@@ -5666,6 +5738,9 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       '<div class="footer-note">' + (MIH.isAr() ? 'التقويم الهجري محسوب بتقويم أم القرى عبر نظام الجهاز؛ قد يختلف يوم أو يومين عن الرؤية المحلية.' : 'Hijri dates use the Umm al-Qura calendar from the device; local sighting may differ by a day or two.') + '</div>' +
       '</div>';
   };
+
+  var _cal = MIH.views.calendar;
+  MIH.views.calendar = function () { var h = _cal(); setTimeout(convUpdate, 30); return h; };
 
   /* ---------- settings ---------- */
   MIH.views.settings = function () {
@@ -7889,6 +7964,52 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     return esc(surahName(s)) + ' <span class="num" dir="ltr" style="unicode-bidi:isolate">' + (a1 === a2 ? a1 : a1 + '-' + a2) + '</span>';
   }
 
+
+  /* situations: each verse in the app's own dua list is filed by what the verse itself asks for.
+     Only references are kept here; the text is always read from the Quran data. A verse can sit in several groups. */
+  var SIT = [
+    { id: 'distress', ar: 'كرب وضيق', en: 'Distress and worry', v: ['21:87', '18:10'] },
+    { id: 'illness', ar: 'مرض وبلاء', en: 'Illness and hardship', v: ['21:83'] },
+    { id: 'need', ar: 'حاجة ورزق', en: 'Need and provision', v: ['28:24'] },
+    { id: 'knowledge', ar: 'علم وفهم وكلام', en: 'Knowledge, study and speech', v: ['20:25', '20:114', '26:83'] },
+    { id: 'forgive', ar: 'مغفرة وتوبة', en: 'Forgiveness and repentance', v: ['7:23', '3:16', '3:193', '23:118', '2:286', '40:7', '59:10', '66:8', '3:147'] },
+    { id: 'family', ar: 'الأهل والوالدان والذرية', en: 'Family, parents and children', v: ['25:74', '46:15', '14:40', '14:41', '71:28', '37:100'] },
+    { id: 'steadfast', ar: 'ثبات وهداية', en: 'Steadfastness and guidance', v: ['3:8', '2:250', '3:147', '2:201'] },
+    { id: 'protect', ar: 'حماية من الشر', en: 'Protection from evil', v: ['23:97', '10:85', '7:47'] },
+    { id: 'thanks', ar: 'شكر ونعمة', en: 'Gratitude', v: ['27:19', '46:15'] },
+    { id: 'travel', ar: 'بداية جديدة وسفر', en: 'New beginnings and travel', v: ['17:80'] }
+  ];
+  var curSit = '';
+  function sitChips() {
+    var ar = MIH.isAr();
+    var n = function (x) { return x.v.filter(function (r) { return D.duas.some(function (p) { return p[0] + ':' + p[1] === r; }); }).length; };
+    return '<div class="dua-sits" id="dua-sits" role="group" aria-label="' + esc(ar ? 'الدعاء حسب الحال' : 'Duas by situation') + '" style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px">' +
+      '<button class="btn btn-sm ' + (curSit ? 'btn-ghost' : '') + '" data-action="dua-sit" data-sit="" aria-pressed="' + (!curSit) + '">' + esc(ar ? 'الكل' : 'All') + '</button>' +
+      SIT.map(function (x) {
+        return '<button class="btn btn-sm ' + (curSit === x.id ? '' : 'btn-ghost') + '" data-action="dua-sit" data-sit="' + x.id + '" aria-pressed="' + (curSit === x.id) + '">' + esc(ar ? x.ar : x.en) + ' <span class="num">' + n(x) + '</span></button>';
+      }).join('') + '</div>' +
+      '<p class="row-sub" id="dua-sit-note" style="margin:0 0 10px">' + esc(ar ? 'التصنيف حسب معنى الآية نفسها، من قائمة الأدعية القرآنية في التطبيق فقط. ليس فتوى، والنص من المصحف المعتمد في التطبيق.' : 'Filed by what each verse itself asks for, from the app\'s own list of Quranic duas only. Not a fatwa; the text comes from the app\'s Quran data.') + '</p>';
+  }
+  function sitList() {
+    var cur = SIT.filter(function (x) { return x.id === curSit; })[0];
+    return D.duas.filter(function (p) { return !cur || cur.v.indexOf(p[0] + ':' + p[1]) >= 0; }).map(function (p) {
+      return '<div class="card dua-item dua-small">' +
+        '<div class="dua-ref">' + ref(p[0], p[1], p[1]) + '</div>' +
+        '<div class="dua-text">' + esc(range(p[0], p[1], p[1])) + '</div></div>';
+    }).join('');
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-action="dua-sit"]') : null;
+    if (!b) return;
+    curSit = b.getAttribute('data-sit') || '';
+    var host = document.getElementById('dua-sits'); if (!host) return;
+    var tmp = document.createElement('div'); tmp.innerHTML = sitChips();
+    host.parentNode.replaceChild(tmp.firstChild, host);
+    var note = document.getElementById('dua-sit-note'); if (note && tmp.firstChild) { /* note re-inserted with chips */ }
+    var l = document.getElementById('dua-list'); if (l) l.innerHTML = sitList();
+    var c = document.getElementById('dua-count'); if (c && !curSit) c.textContent = (D.ruqyah.length + D.duas.length);
+  });
+
   MIH.views.dua = function () {
     var t = MIH.t;
     var ruq = D.ruqyah.map(function (x, i) {
@@ -7898,11 +8019,8 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
         '<div class="dua-actions"><button class="btn btn-sm btn-ghost" data-action="nav" data-to="#/quran/' + x.s + '/' + x.a1 + '">' + esc(t('duaOpen')) + '</button></div>' +
         '</details>';
     }).join('');
-    var du = D.duas.map(function (p) {
-      return '<div class="card dua-item dua-small">' +
-        '<div class="dua-ref">' + ref(p[0], p[1], p[1]) + '</div>' +
-        '<div class="dua-text">' + esc(range(p[0], p[1], p[1])) + '</div></div>';
-    }).join('');
+    curSit = '';
+    var du = sitList();
     return '<div class="view">' +
       '<div class="section-head" style="margin-top:14px"><div><h1 class="h1">' + esc(t('duaTitle')) + '</h1>' +
       '<p class="sub">' + esc(t('duaSub')) + '</p></div>' +
@@ -7912,6 +8030,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       '<div id="dua-ruqyah">' + ruq + '</div>' +
       '<h2 class="h2" style="margin:20px 0 6px">' + esc(t('duaQuran')) + '</h2>' +
       '<p class="row-sub" style="margin:0 0 10px">' + esc(t('duaQuranSub')) + '</p>' +
+      sitChips() +
       '<div id="dua-list">' + du + '</div>' +
       '<div class="footer-note">' + esc(t('duaSource')) + '</div>' +
       '</div>';
