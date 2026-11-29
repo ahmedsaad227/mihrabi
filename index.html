@@ -2076,6 +2076,26 @@ select option { background: var(--surface); color: var(--ink); }
 .btn:active,.nav-btn:active{filter:brightness(.97)}
 @media (prefers-reduced-motion:reduce){.tap-pop{animation:none}.nav-btn svg,.icon-btn svg,.quick-btn svg,.btn svg{transition:none}.nav-btn:active svg,.icon-btn:active svg{transform:none}}
 
+/* car mode */
+body.car-on #nav,body.car-on .topbar{display:none}
+.car{padding:12px 14px 30px;min-height:100vh}
+.car-top{display:flex;align-items:center;gap:12px}
+.car-exit{width:56px;height:56px;border-radius:16px;border:2px solid currentColor;background:transparent;color:inherit;font-size:24px;cursor:pointer}
+.car-date{opacity:1;font-size:16px}
+.car-next{text-align:center;margin:18px 0}
+.car-label{font-size:18px}
+.car-name{font-size:clamp(40px,14vw,84px);font-weight:800;line-height:1.1}
+.car-time{font-size:clamp(34px,11vw,64px);color:var(--gold-600,#A67C1E);font-weight:700}
+.car-cd{font-size:clamp(34px,12vw,70px);font-variant-numeric:tabular-nums;font-weight:700;margin-top:6px}
+.car-times{display:grid;gap:8px;margin:12px 0}
+.car-row{display:flex;justify-content:space-between;padding:12px 16px;border-radius:16px;font-size:22px;border:1px solid rgba(15,61,46,.2)}
+.car-row.next{background:var(--green-700,#14513C);color:#fff;border-color:transparent}
+.car-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.car-btn{min-height:96px;border-radius:20px;border:2px solid var(--green-700,#14513C);background:var(--surface);color:inherit;font:inherit;font-size:22px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.car-btn svg{width:34px;height:34px}
+.car-note{font-size:14px;margin-top:16px;text-align:center}
+@media (orientation:landscape) and (max-height:520px){.car-grid{grid-template-columns:repeat(4,1fr)}.car-name{font-size:44px}.car-time{font-size:34px}.car-cd{font-size:38px}}
+
 </style>
 </head>
 <body>
@@ -3200,7 +3220,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
   /* the build the device is actually running, shown on About and Credits so a stale
      copy is easy to spot */
-  MIH.VERSION = 'v118';
+  MIH.VERSION = 'v119';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -5149,6 +5169,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
         ['#/tracker', 'i-check', t('trkTitle')],
         ['#/qada', 'i-ribbon', t('qadaTitle')],
         ['#/wird', 'i-check', t('wirdTitle')],
+        ['#/car', 'i-prayer', MIH.isAr() ? 'وضع السيارة' : 'Car mode'],
         ['#/qibla', 'i-compass', t('qiblaTitle')],
         ['#/mosques', 'i-compass', MIH.isAr() ? 'المساجد القريبة' : 'Nearby mosques'],
         ['#/calendar', 'i-calendar', t('calendarTitle')],
@@ -11488,6 +11509,90 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   }, { passive: true });
 })();
 
+/* carmode.js */
+/* MIHRABI — وضع السيارة: a calm, large-print screen for glancing while driving or at a desk.
+   Next prayer with a live countdown, today's five times (12-hour), and four big buttons.
+   Nothing here needs the internet. The screen is kept awake where the browser allows it
+   (Screen Wake Lock); where it does not, the page says so instead of pretending.
+   Safety note on the page: do not use the phone while driving; this is for a quick glance. */
+(function () {
+  'use strict';
+  var MIH = window.MIH; if (!MIH) return;
+  var esc = MIH.esc;
+  function ar() { return MIH.isAr(); }
+  function L(a, e) { return ar() ? a : e; }
+  var KEYS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+  var timer = null, lock = null, lockMsg = '';
+
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function cd(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+    return h + ':' + pad(m) + ':' + pad(s);
+  }
+  function snapshot() {
+    var np = MIH.nextPrayer(), now = MIH.cityNow();
+    var nowSec = now.h * 3600 + now.mi * 60 + (now.s || 0);
+    var left = np.at * 3600 - nowSec + (np.tomorrow ? 86400 : 0);
+    return { np: np, left: left, now: now };
+  }
+
+  MIH.views.car = function () {
+    var sn = snapshot(), np = sn.np, tm = MIH.times(sn.now);
+    var rows = KEYS.map(function (k) {
+      return '<div class="car-row' + (np.key === k ? ' next' : '') + '"><span>' + esc(MIH.t(k)) + '</span><b>' + esc(MIH.fmt(tm[k])) + '</b></div>';
+    }).join('');
+    var big = [
+      ['#/qibla', 'i-compass', L('القبلة', 'Qibla')],
+      ['#/azkar', 'i-azkar', L('الأذكار', 'Azkar')],
+      ['#/tasbih', 'i-beads', L('التسبيح', 'Tasbih')],
+      ['#/quran', 'i-quran', L('القرآن', 'Quran')]
+    ].map(function (b) {
+      return '<button class="car-btn" data-action="nav" data-to="' + b[0] + '"><svg><use href="#' + b[1] + '"/></svg><span>' + esc(b[2]) + '</span></button>';
+    }).join('');
+    return '<div class="view car"><div class="car-top"><button class="car-exit" data-action="nav" data-to="#/home" aria-label="' + esc(L('خروج من وضع السيارة', 'Exit car mode')) + '">✕</button>' +
+      '<div class="car-date">' + esc(MIH.hijriLabel(sn.now)) + ' · ' + esc(MIH.isAr() ? MIH.state.city.ar : MIH.state.city.en) + '</div></div>' +
+      '<div class="car-next"><div class="car-label">' + esc(L('الصلاة القادمة', 'Next prayer')) + '</div>' +
+      '<div class="car-name" id="car-name">' + esc(MIH.t(np.key)) + '</div>' +
+      '<div class="car-time" id="car-time">' + esc(MIH.fmt(np.at)) + '</div>' +
+      '<div class="car-cd" id="car-cd" dir="ltr">' + cd(sn.left) + '</div></div>' +
+      '<div class="car-times">' + rows + '</div><div class="car-grid">' + big + '</div>' +
+      '<p class="car-note" id="car-note">' + esc(L('للمحة سريعة فقط. لا تستخدم الهاتف أثناء القيادة.', 'For a quick glance only. Do not use the phone while driving.')) + ' ' + esc(lockMsg) + '</p></div>';
+  };
+
+  async function wake() {
+    try {
+      if (!navigator.wakeLock) { lockMsg = L('لا يمكن إبقاء الشاشة مضاءة في هذا المتصفح. اضبط مهلة الشاشة من إعدادات الهاتف.', 'This browser cannot keep the screen on. Set the screen timeout in the phone settings.'); return; }
+      lock = await navigator.wakeLock.request('screen');
+      lockMsg = L('الشاشة تبقى مضاءة ما دمت هنا.', 'The screen stays on while you are here.');
+    } catch (e) { lockMsg = L('تعذّر إبقاء الشاشة مضاءة.', 'Could not keep the screen on.'); }
+    var n = document.getElementById('car-note'); if (n) n.textContent = L('للمحة سريعة فقط. لا تستخدم الهاتف أثناء القيادة.', 'For a quick glance only. Do not use the phone while driving.') + ' ' + lockMsg;
+  }
+  function release() { try { if (lock) lock.release(); } catch (e) { } lock = null; }
+  function tick() {
+    if (!/^#\/car/.test(window.location.hash)) { stop(); return; }
+    var el = document.getElementById('car-cd'); if (!el) return;
+    var sn = snapshot();
+    el.textContent = cd(sn.left);
+    var nm = document.getElementById('car-name');
+    if (nm && nm.textContent !== MIH.t(sn.np.key)) MIH.render();
+  }
+  function start() {
+    document.body.classList.add('car-on');
+    if (!timer) timer = setInterval(tick, 1000);
+    if (!lock) wake();
+  }
+  function stop() {
+    document.body.classList.remove('car-on');
+    if (timer) { clearInterval(timer); timer = null; }
+    release();
+  }
+  function sync() { if (/^#\/car/.test(window.location.hash)) start(); else stop(); }
+  window.addEventListener('hashchange', sync);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && /^#\/car/.test(window.location.hash) && !lock) wake(); });
+  if (document.readyState !== 'loading') setTimeout(sync, 0); else document.addEventListener('DOMContentLoaded', sync);
+})();
+
 /* faraid.js */
 /* MIHRABI faraid engine (Shafi'i textbook rules). Exact fractions (BigInt), no floats.
    Status: UNREVIEWED by a scholar. Rule names only, no evidence text is written here.
@@ -12891,6 +12996,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     else if (parts[0] === 'ai') { view = 'ai'; html = MIH.views.ai(); }
     else if (parts[0] === 'zikr-set') { view = 'zikrSet'; html = MIH.views.zikrSet(); }
     else if (parts[0] === 'reminder') { view = 'reminder'; html = MIH.views.reminder(); }
+    else if (parts[0] === 'car') { view = 'car'; html = MIH.views.car(); }
     else if (parts[0] === 'plan') { view = 'plan'; html = MIH.views.plan(); }
     else if (parts[0] === 'tasmee') { view = 'tasmee'; html = MIH.views.tasmee(); }
     else if (parts[0] === 'mosques') { view = 'mosques'; html = MIH.views.mosques(); }
