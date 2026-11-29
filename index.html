@@ -3378,7 +3378,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
      copy is easy to spot */
   /* the app's name in one place: the splash reads it */
   MIH.BRAND = { ar: 'مِحرابي', en: 'MIHRABI', by: 'بواسطة أحمد سعد سالم' };
-  MIH.VERSION = 'v129';
+  MIH.VERSION = 'v130';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -5383,6 +5383,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       { k: 'secQuran', items: [
         ['#/tasmee', 'i-check', MIH.isAr() ? 'التسميع' : 'Tasmee\u02BF (recite from memory)'],
         ['#/quran', 'i-quran', t('quran')],
+        ['#/tajweed', 'i-book', MIH.isAr() ? 'موسوعة التجويد (مسودة)' : 'Tajweed encyclopedia (draft)'],
         ['#/notes', 'i-note', MIH.tx('mpNotesTitle')],
         ['#/plan', 'i-bookmark', MIH.isAr() ? 'خطة الختمة والورد' : 'Khatma & wird plan'],
         ['#/khatma', 'i-bookmark', t('khatmaTitle')],
@@ -6054,6 +6055,8 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     { whatAr: 'الترجمة الفرنسية', whatEn: 'French translation', who: 'Noor International Center (Montada), via quranenc.com (french_montada). Footnotes included as received.', lic: 'QuranEnc states its content is free to copy and republish for all. No separate licence file. Text unedited, not reviewed here.', url: 'https://quranenc.com/en/browse/french_montada' },
     { whatAr: 'الأذكار', whatEn: 'Azkar', who: 'حصن المسلم — سعيد بن علي بن وهف القحطاني', lic: 'نص متاح، يُنصح بمراجعة شرعية', url: 'https://github.com/rn0x/Adhkar-json' },
     { whatAr: 'تخريج الأذكار (الدليل)', whatEn: 'Azkar citations (evidence)', who: 'حواشي حصن المسلم — سعيد بن علي بن وهف القحطاني، من نسخة تطبيق حصن المسلم (MuslimPack)', lic: 'نصوص الإحالات فقط؛ التطبيق المصدري بترخيص GPL-3.0، والكتاب متاح للتوزيع المجاني. راجعها شيخ قبل الاعتماد.', url: 'https://github.com/muslimpack/HisnElmoslem_App' },
+    { whatAr: 'موسوعة التجويد: مؤشرات الصفحات', whatEn: 'Tajweed encyclopedia: page pointers', who: 'التجويد الميسر، مجمع الملك فهد لطباعة المصحف الشريف، ط4، 1442هـ/2020م، ردمك 978-603-8311-00-4. أرقام الصفحات فقط، لا نصّ منسوخ، والشروح المبسطة كتبها التطبيق وهي مسودة', lic: 'Page numbers only; the book text is not copied. Drafts, not reviewed by a scholar', url: 'https://qurancomplex.gov.sa' },
+    { whatAr: 'متن تحفة الأطفال', whatEn: 'Tuhfat al-Atfal (matn)', who: 'سليمان الجمزوري (نظم 1198هـ)، النص من ويكي مصدر ولم يُقابل بنسخة مطبوعة', lic: 'Old poem; transcription on Wikisource (CC BY-SA)', url: 'https://ar.wikisource.org/wiki/%D8%AA%D8%AD%D9%81%D8%A9_%D8%A7%D9%84%D8%A3%D8%B7%D9%81%D8%A7%D9%84' },
     { whatAr: 'ألوان التجويد (اختيارية)', whatEn: 'Tajweed colours (optional)', who: 'cpfair/quran-tajweed (rules from ReciteQuran.com and Dar al-Maarifah mushafs; text offsets mapped to Tanzil). Not reviewed by a scholar', lic: 'CC BY 4.0', url: 'https://github.com/cpfair/quran-tajweed' },
     { whatAr: 'صوت الأطفال (المعلّم)', whatEn: 'Kids mode audio (Muallim)', who: 'Mahmoud Khalil Al-Husary, Muallim, streamed from EveryAyah.com', lic: 'No licence stated by the site; used as streamed audio, not copied', url: 'https://everyayah.com' },
     { whatAr: 'فواصل صفحات المصحف (٦٠٤)', whatEn: 'Mushaf page boundaries (604)', who: 'Tanzil metadata via Mushaf-Learning/quran-text', lic: 'MIT (file), Tanzil attribution for the metadata', url: 'https://github.com/Mushaf-Learning/quran-text' },
@@ -8034,6 +8037,216 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       '<div id="dua-list">' + du + '</div>' +
       '<div class="footer-note">' + esc(t('duaSource')) + '</div>' +
       '</div>';
+  };
+})();
+
+/* views-tajweed.js */
+/* MIHRABI - view: Tajweed encyclopedia (DRAFT)
+   Nothing religious is typed here. Verses are read from the app's Quran data by surah/ayah (window.MIH_Quran via MIH.quran).
+   Rules, matn and book pointers come from data/tjw.js (built from tajweed/db and tajweed/matn), which is loaded on first use.
+   Every rule carries its review status. Until a named reviewer approves a rule, the card says it is a draft. */
+(function () {
+  'use strict';
+  var MIH = window.MIH;
+  var esc = MIH.esc;
+  var NOANS = 'لا توجد إجابة معتمدة في الموسوعة حاليًا';
+  var STATUS = { draft: 'مسودة لم تُراجَع', under_review: 'قيد المراجعة', approved: 'معتمد علميًا' };
+  var loading = false, failed = false, quiz = null, lastQ = '';
+
+  function D() { return window.MIH_TJW; }
+  function load() {
+    if (D() || loading) return;
+    loading = true; failed = false;
+    var sc = document.createElement('script'); sc.src = 'data/tjw.js';
+    sc.onload = function () { loading = false; if (MIH.render) MIH.render(); };
+    sc.onerror = function () { loading = false; failed = true; if (MIH.render) MIH.render(); };
+    document.head.appendChild(sc);
+  }
+  function ayah(s, a) {
+    var q = (MIH.quran && MIH.quran.a) ? MIH.quran.a : [];
+    for (var i = 0; i < q.length; i++) { if (q[i][1] === s && q[i][2] === a) return q[i][0]; }
+    return '';
+  }
+  function surahName(s) { var l = (MIH.quran && MIH.quran.s) ? MIH.quran.s : []; return l[s - 1] ? l[s - 1][0] : ''; }
+  function num(n) { return '<span class="num" dir="ltr" style="unicode-bidi:isolate">' + esc(String(n)) + '</span>'; }
+  function norm(s) {
+    s = String(s || '').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '');
+    s = s.replace(/[ٱأإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
+    return s.replace(/[^\u0621-\u064a0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function srcById(id) { var l = D().sources; for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
+  function chById(id) { var l = D().chapters; for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
+  function rulesOf(ch) { return D().rules.filter(function (r) { return r.ch === ch; }); }
+  function badge(st) {
+    var bg = st === 'approved' ? '#DCEBD2' : '#FAE9D1';
+    return '<span class="badge" style="background:' + bg + ';color:#4a3a14;border:1px solid #E3CCA9">' + esc(STATUS[st] || STATUS.draft) + '</span>';
+  }
+  function banner() {
+    return '<div class="card" style="background:#FAE9D1;border:1px solid #E3CCA9;color:#4a3a14;margin:0 0 12px">' +
+      '<b>مسودة قيد البناء.</b> هذه الموسوعة لم تُراجَع من متخصص بعد، ولا تُعد مرجعًا نهائيًا. كل بطاقة تحمل حالتها، والصفحة المذكورة للكتاب لا تظهر إلا إذا تحققتُ منها في الملف نفسه. ' +
+      'ما لم يُكتب بعد يظهر فارغًا بوضوح بدل أن يُخمَّن.</div>';
+  }
+  function srcLine(s) {
+    var b = srcById(s.id), name = b ? b.title : s.id;
+    if (s.ok && s.p) return esc(name) + '، ص ' + num(s.p) + (s.sec ? ' <small>(' + esc(s.sec) + ')</small>' : '');
+    return esc(name) + ': <i>الصفحة لم تُحدَّد بعد</i>';
+  }
+  function exBlock(e) {
+    var t = ayah(e.s, e.a);
+    return '<div class="dua-item" style="margin:6px 0;padding:8px;border:1px solid #E3CCA9;border-radius:10px">' +
+      '<div><b>' + esc(e.t) + '</b> <small>' + esc(surahName(e.s)) + ' ' + num(e.a) + '</small></div>' +
+      (t ? '<div class="dua-text" style="margin-top:4px">' + esc(t) + '</div>' : '') +
+      '<div style="margin-top:4px"><button class="btn btn-sm btn-ghost" data-action="nav" data-to="#/quran/' + e.s + '/' + e.a + '">افتح في المصحف</button></div></div>';
+  }
+  function ruleCard(r, open) {
+    var h = '<details class="card dua-item"' + (open ? ' open' : '') + '><summary><span class="dua-name">' + esc(r.name) + '</span> ' + badge(r.status) + '</summary>';
+    h += r.simple ? '<p><b>شرح مبسّط (مسودة):</b> ' + esc(r.simple) + '</p>' : '<p><i>لا شرح مبسّط بعد.</i></p>';
+    h += '<p><b>التعريف (من مسودة صاحب التطبيق):</b> ' + esc(r.sci) + '</p>';
+    if (r.letters && r.letters.length) h += '<p><b>الحروف:</b> ' + r.letters.map(function (x) { return '<span class="badge" style="margin:2px">' + esc(x) + '</span>'; }).join('') + '</p>';
+    if (r.measure) h += '<p><b>المقدار:</b> ' + esc(r.measure) + (r.flags.indexOf('validation_required') >= 0 ? ' <small>(يحتاج تحققًا من متخصص قبل الاعتماد)</small>' : '') + '</p>';
+    if (r.exc) h += '<p><b>استثناء:</b> ' + esc(r.exc) + '</p>';
+    if (r.ex.length) h += '<div><b>أمثلة من القرآن (النص من مصحف التطبيق):</b>' + r.ex.map(exBlock).join('') + '</div>';
+    else h += '<p><i>لا أمثلة قرآنية مُثبتة بعد.</i></p>';
+    if (r.ex_pending) h += '<p><small>' + num(r.ex_pending) + ' مثال لم يُعثر على موضعه في نص المصحف، وينتظر تحديدًا.</small></p>';
+    h += '<p><b>المرجع:</b> ' + r.src.map(srcLine).join('؛ ') + '</p>';
+    h += '<p><small>' + esc(r.note || '') + (r.reviewer ? '' : ' المراجع: بانتظار التعيين.') + '</small></p></details>';
+    return h;
+  }
+  function shell(inner) { return '<div class="view">' + inner + '</div>'; }
+  function head(title, sub) { return '<div class="section-head" style="margin-top:14px"><div><h1 class="h1">' + esc(title) + '</h1>' + (sub ? '<p class="sub">' + esc(sub) + '</p>' : '') + '</div></div>'; }
+
+  /* ---- the teacher: search over the stored rules and the matn. No model, no server. ---- */
+  var STOP = { ما: 1, هو: 1, هي: 1, في: 1, من: 1, عند: 1, حكم: 1, حرف: 1, بعد: 1, هل: 1, اذا: 1, الى: 1, على: 1, ماذا: 1, كيف: 1, متى: 1, لماذا: 1, اي: 1, عن: 1, مع: 1, ال: 1 };
+  function ask(q) {
+    var n = norm(q), toks = n.split(' ').filter(Boolean);
+    if (!n) return [];
+    var words = toks.filter(function (t) { return t.length > 1 && !STOP[t]; });
+    var letters = toks.filter(function (t) { return t.length === 1; });
+    var res = [];
+    D().rules.forEach(function (r) {
+      var nm = norm(r.name), sc = 0;
+      var chn = chById(r.ch); var cn = chn ? norm(chn.title) : '';
+      words.forEach(function (w) {
+        var w2 = w.replace(/^ال/, ''); if (w2.length < 2) w2 = w;
+        if (nm.indexOf(w2) >= 0) sc += 3; else if (cn.indexOf(w2) >= 0) sc += 1;
+        else if (norm(r.sci).indexOf(w2) >= 0) sc += 1;
+      });
+      if (r.letters && /^(N|M|Q)/.test(r.id)) letters.forEach(function (l) {
+        if (r.letters.map(norm).indexOf(l) >= 0) sc += 4;
+      });
+      if (sc >= 3) res.push({ r: r, sc: sc });
+    });
+    res.sort(function (a, b) { return b.sc - a.sc; });
+    return res.slice(0, 3).map(function (x) { return x.r; });
+  }
+  function askMatn(q) {
+    var words = norm(q).split(' ').filter(function (t) { return t.length > 2 && !STOP[t]; });
+    if (!words.length) return [];
+    var out = [];
+    D().matn.forEach(function (m) {
+      m.verses.forEach(function (v) {
+        var t = norm(v.h.join(' '));
+        if (words.every(function (w) { return t.indexOf(w) >= 0; })) out.push({ m: m, v: v });
+      });
+    });
+    return out.slice(0, 3);
+  }
+  function answerHtml(q) {
+    if (!norm(q)) return '';
+    var rs = ask(q), ms = askMatn(q);
+    if (!rs.length && !ms.length) return '<div class="card" id="tj-none"><b>' + esc(NOANS) + '</b><p class="row-sub">لم أجد في المسودة الحالية ما يطابق سؤالك. لا أخمّن حكمًا. اسأل معلّمًا متقنًا، فبعض المسائل تختلف فيها الرواية والطريق.</p></div>';
+    return '<p class="row-sub">النتائج من بطاقات المسودة المخزنة في التطبيق فقط، وكلها غير معتمدة علميًا بعد.</p>' +
+      rs.map(function (r) { return ruleCard(r, true); }).join('') +
+      ms.map(function (x) { return '<div class="card"><b>من متن ' + esc(x.m.title) + '، البيت ' + num(x.v.n) + ':</b><div class="dua-text">' + esc(x.v.h[0]) + ' ... ' + esc(x.v.h[1]) + '</div></div>'; }).join('');
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-action^="tj-"]') : null; if (!b) return;
+    var a = b.getAttribute('data-action');
+    if (a === 'tj-ask') {
+      var i = document.getElementById('tj-q'); lastQ = i ? i.value : '';
+      var o = document.getElementById('tj-ans'); if (o) o.innerHTML = answerHtml(lastQ);
+    } else if (a === 'tj-quiz-new') { quiz = newQuiz(); redo(); }
+    else if (a === 'tj-pick' && quiz) {
+      var qi = quiz.i, cur = quiz.q[qi]; if (cur.done) return;
+      cur.done = true; cur.pick = +b.getAttribute('data-i'); if (cur.pick === cur.ans) quiz.score++;
+      redo();
+    } else if (a === 'tj-next' && quiz) { quiz.i++; redo(); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target && e.target.id === 'tj-q') { lastQ = e.target.value; var o = document.getElementById('tj-ans'); if (o) o.innerHTML = answerHtml(lastQ); }
+  });
+  function redo() { var h = document.getElementById('tj-quizbox'); if (h) h.innerHTML = quizHtml(); }
+
+  /* ---- quiz: built only from the letters stored with the noon and meem rules (draft data) ---- */
+  function newQuiz() {
+    var rs = D().rules.filter(function (r) { return /^(N0[1-5])$/.test(r.id) && r.letters && r.letters.length; });
+    var seen = {}, pool = [];
+    rs.forEach(function (r, ri) { r.letters.forEach(function (l) { (seen[l] = seen[l] || []).push(ri); }); });
+    Object.keys(seen).forEach(function (l) { if (seen[l].length === 1) pool.push({ l: l, ri: seen[l][0] }); });
+    for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+    var qs = pool.slice(0, 10).map(function (p) { return { l: p.l, ans: p.ri, opts: rs.map(function (r) { return r.name; }) }; });
+    return { q: qs, i: 0, score: 0 };
+  }
+  function quizHtml() {
+    if (!quiz) return '<button class="btn" data-action="tj-quiz-new">ابدأ اختبار النون الساكنة والتنوين</button><p class="row-sub">عشرة أسئلة: أي حكم يأتي إذا وقع هذا الحرف بعد النون الساكنة أو التنوين؟ مفتاح الإجابة من حروف مسودة الأحكام، وهي غير معتمدة علميًا بعد.</p>';
+    if (quiz.i >= quiz.q.length) return '<div class="card"><b>النتيجة: ' + num(quiz.score) + ' من ' + num(quiz.q.length) + '</b></div><button class="btn" data-action="tj-quiz-new">اختبار جديد</button>';
+    var c = quiz.q[quiz.i];
+    var h = '<div class="card"><div class="row-sub">سؤال ' + num(quiz.i + 1) + ' من ' + num(quiz.q.length) + '</div><div class="h2" style="margin:6px 0">ما حكم النون الساكنة أو التنوين إذا جاء بعدهما حرف «' + esc(c.l) + '»؟</div>';
+    c.opts.forEach(function (o, i) {
+      var st = '';
+      if (c.done) st = i === c.ans ? ' style="background:#DCEBD2"' : (i === c.pick ? ' style="background:#F6D9D2"' : '');
+      h += '<button class="btn btn-ghost" data-action="tj-pick" data-i="' + i + '"' + st + ' style="display:block;margin:6px 0;width:100%">' + esc(o) + '</button>';
+    });
+    if (c.done) h += '<p class="row-sub">' + (c.pick === c.ans ? 'صحيح.' : 'الصحيح: ' + esc(c.opts[c.ans]) + '.') + '</p><button class="btn" data-action="tj-next">' + (quiz.i + 1 >= quiz.q.length ? 'النتيجة' : 'التالي') + '</button>';
+    return h + '</div>';
+  }
+
+  /* ---- pages ---- */
+  function home() {
+    var d = D();
+    var chs = d.chapters.map(function (c) {
+      var n = rulesOf(c.id).length, pg = (c.book_sections || []).length;
+      return '<button class="card row" data-action="nav" data-to="#/tajweed/c/' + c.id + '" style="display:flex;justify-content:space-between;width:100%;text-align:inherit;margin:6px 0">' +
+        '<span><b>' + esc(c.title) + '</b><br><small>' + (n ? num(n) + ' حكم (مسودة)' : 'لا أحكام مكتوبة بعد') + (pg ? ' · ' + num(pg) + ' مؤشر كتاب' : '') + '</small></span><span>‹</span></button>';
+    }).join('');
+    var m = d.matn[0];
+    return shell(head('موسوعة التجويد', 'مسودة · رواية حفص عن عاصم من طريق الشاطبية') + banner() +
+      '<div class="card"><div class="h2">اسأل المعلّم</div><p class="row-sub">بحث داخل الأحكام المخزنة في التطبيق فقط، بلا ذكاء اصطناعي ولا إنترنت. إن لم يجد جوابًا يقول ذلك.</p>' +
+      '<div style="display:flex;gap:8px"><input id="tj-q" class="input" type="search" style="flex:1" placeholder="مثال: ما حكم حرف الباء بعد النون الساكنة" value="' + esc(lastQ) + '" aria-label="سؤال في التجويد"><button class="btn" data-action="tj-ask">اسأل</button></div>' +
+      '<div id="tj-ans" style="margin-top:10px">' + answerHtml(lastQ) + '</div></div>' +
+      '<h2 class="h2" style="margin:18px 0 6px">الأبواب</h2>' + chs +
+      '<h2 class="h2" style="margin:18px 0 6px">المتون</h2>' +
+      '<button class="card row" data-action="nav" data-to="#/tajweed/matn/tuhfa" style="display:block;width:100%;text-align:inherit"><b>' + esc(m.title) + '</b><br><small>' + esc(m.author) + ' · ' + num(m.verses.length) + ' بيتًا</small></button>' +
+      '<div class="card" style="margin-top:6px"><b>المقدمة الجزرية:</b> لم تُضف بعد. النسخة الإلكترونية المفتوحة التي وصلتُ إليها ناقصة، وأنتظر نسخة كاملة موثقة.</div>' +
+      '<h2 class="h2" style="margin:18px 0 6px">اختبار</h2><div id="tj-quizbox">' + quizHtml() + '</div>' +
+      '<div class="footer-note">المراجع: ' + d.sources.filter(function (s) { return s.pages_known || s.file; }).map(function (s) { return esc(s.title); }).join('، ') + '. التفاصيل في الإعدادات > المصادر. لا يُنسخ نص الكتب المحمية؛ نذكر الصفحات فقط.</div>');
+  }
+  function chapter(id) {
+    var c = chById(id); if (!c) return shell(head('الباب غير موجود') + '<button class="btn" data-action="nav" data-to="#/tajweed">رجوع</button>');
+    var rs = rulesOf(id);
+    var h = head(c.title, 'مسودة') + '<p><button class="btn btn-sm btn-ghost" data-action="nav" data-to="#/tajweed">‹ الموسوعة</button></p>' + banner();
+    h += rs.length ? rs.map(function (r, i) { return ruleCard(r, i === 0); }).join('') : '<div class="card"><b>لم تُكتب أحكام هذا الباب بعد.</b><p class="row-sub">لن أضع فيه شيئًا قبل أن يكون له مرجع.</p></div>';
+    if (c.topics && c.topics.length) h += '<h2 class="h2" style="margin:16px 0 6px">محاور الباب (من مخطط صاحب التطبيق، لم تُكتب بعد)</h2><div class="card"><ul style="margin:0;padding-inline-start:18px">' + c.topics.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>';
+    if (c.book_sections && c.book_sections.length) h += '<h2 class="h2" style="margin:16px 0 6px">أين يُقرأ في «التجويد الميسر»</h2><div class="card"><p class="row-sub">الصفحات المطبوعة (ط4، 1442هـ). تحققتُ من العناوين في فهرس الكتاب. للاطلاع فقط، دون نسخ نصه.</p><ul style="margin:0;padding-inline-start:18px">' +
+      c.book_sections.map(function (s) { return '<li>' + esc(s.title) + ': ص ' + num(s.page) + '</li>'; }).join('') + '</ul></div>';
+    return shell(h);
+  }
+  function matn(id) {
+    var m = D().matn.filter(function (x) { return x.id === id; })[0]; if (!m) return shell(head('المتن غير موجود'));
+    var sec = '', h = '';
+    m.verses.forEach(function (v) {
+      if (v.sec !== sec) { sec = v.sec; h += '<h2 class="h2" style="margin:14px 0 6px">' + esc(sec) + '</h2>'; }
+      h += '<div class="card dua-item"><div class="row-sub">' + num(v.n) + '</div><div class="dua-text">' + esc(v.h[0]) + '<br>' + esc(v.h[1]) + '</div></div>';
+    });
+    return shell(head(m.title, m.author) + '<p><button class="btn btn-sm btn-ghost" data-action="nav" data-to="#/tajweed">‹ الموسوعة</button></p>' +
+      '<div class="card" style="background:#FAE9D1;border:1px solid #E3CCA9;color:#4a3a14">النص منقول كما هو من ويكي مصدر ولم يُقابَل بنسخة مطبوعة محققة بعد، فقد تكون فيه أخطاء نسخ. ' + esc(m.note) + '. <a href="' + esc(m.source_url) + '" target="_blank" rel="noopener">المصدر</a></div>' + h);
+  }
+  MIH.views.tajweed = function (parts) {
+    if (!D()) { load(); return shell(head('موسوعة التجويد') + '<div class="card">' + (failed ? 'تعذّر تحميل بيانات الموسوعة. تأكد من الإنترنت مرة واحدة ثم أعد المحاولة.' : 'جارٍ التحميل...') + '</div>'); }
+    parts = parts || [];
+    if (parts[0] === 'c') return chapter(parts[1]);
+    if (parts[0] === 'matn') return matn(parts[1]);
+    return home();
   };
 })();
 
@@ -13459,7 +13672,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
 
   function renderNav(active) {
     nav.innerHTML = NAV.map(function (n) {
-      var on = active === n[0].slice(2) || ((active === 'reader' || active === 'mushafPage' || active === 'mushafFlow') && n[0] === '#/quran') || ((active === 'azkarOne' || active === 'azkarCat' || active === 'list' || active === 'listAdd') && n[0] === '#/azkar') || (active === 'qibla' && n[0] === '#/more') || (active === 'wird' && n[0] === '#/more') || (active === 'khatma' && n[0] === '#/more') || (active === 'names' && n[0] === '#/more') || (active === 'dua' && n[0] === '#/more') || (active === 'hadith' && n[0] === '#/more') || ((active === 'hifz' || active === 'mawarith' || active === 'fiqh' || active === 'fiqhref' || active === 'deeds' || active === 'sadaqat' || active === 'imsakiyya' || active === 'progress' || active === 'khushu' || active === 'review' || active === 'nawafil') && n[0] === '#/more') || (active === 'tasmi' && n[0] === '#/more') || (active === 'library' && n[0] === '#/more') || (active === 'audio' && n[0] === '#/more') || (active === 'credits' && n[0] === '#/more');
+      var on = active === n[0].slice(2) || ((active === 'reader' || active === 'mushafPage' || active === 'mushafFlow') && n[0] === '#/quran') || ((active === 'azkarOne' || active === 'azkarCat' || active === 'list' || active === 'listAdd') && n[0] === '#/azkar') || (active === 'qibla' && n[0] === '#/more') || (active === 'wird' && n[0] === '#/more') || (active === 'khatma' && n[0] === '#/more') || (active === 'names' && n[0] === '#/more') || (active === 'dua' && n[0] === '#/more') || (active === 'tajweed' && n[0] === '#/more') || (active === 'hadith' && n[0] === '#/more') || ((active === 'hifz' || active === 'mawarith' || active === 'fiqh' || active === 'fiqhref' || active === 'deeds' || active === 'sadaqat' || active === 'imsakiyya' || active === 'progress' || active === 'khushu' || active === 'review' || active === 'nawafil') && n[0] === '#/more') || (active === 'tasmi' && n[0] === '#/more') || (active === 'library' && n[0] === '#/more') || (active === 'audio' && n[0] === '#/more') || (active === 'credits' && n[0] === '#/more');
       return '<button class="nav-btn" data-action="nav" data-to="' + n[0] + '"' + (on ? ' aria-current="page"' : '') + '>' +
         '<svg><use href="#' + n[1] + '"/></svg><span>' + MIH.esc(t(n[2])) + '</span></button>';
     }).join('');
@@ -13569,6 +13782,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     else if (parts[0] === 'khatma') { view = 'khatma'; html = MIH.views.khatma(); }
     else if (parts[0] === 'names') { view = 'names'; html = MIH.views.names(); }
     else if (parts[0] === 'dua') { view = 'dua'; html = MIH.views.dua(); }
+    else if (parts[0] === 'tajweed') { view = 'tajweed'; html = MIH.views.tajweed(parts.slice(1)); }
     else if (parts[0] === 'hadith') { view = 'hadith'; html = MIH.views.hadith(); }
     else if (parts[0] === 'library') { view = 'library'; html = MIH.views.library(); }
     else if (parts[0] === 'reciters') {
