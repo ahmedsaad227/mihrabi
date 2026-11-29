@@ -2245,6 +2245,10 @@ body.car-on #nav,body.car-on .topbar{display:none}
 .mp-zoom button:active{background:#F5D8A6}
 [data-theme="dark"] .mp-zoom button{background:#10281F;border-color:#43381A;color:#F0E3B4}
 
+.prayer-row.current .prayer-now{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#2E7D4F;color:#fff;font-size:12px;line-height:1;font-weight:700;box-shadow:0 0 0 4px rgba(46,125,79,.18);flex:none}
+.prayer-row.current .prayer-name{font-weight:700}
+[data-theme="light"] .prayer-row.current .prayer-name,:root:not([data-theme="dark"]) .prayer-row.current .prayer-name{color:#1f5c38}
+
 </style>
 </head>
 <body>
@@ -3383,7 +3387,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
      copy is easy to spot */
   /* the app's name in one place: the splash reads it */
   MIH.BRAND = { ar: 'مِحرابي', en: 'MIHRABI', by: 'بواسطة أحمد سعد سالم' };
-  MIH.VERSION = 'v139';
+  MIH.VERSION = 'v140';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -3553,11 +3557,33 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     return t('greetingNight');
   }
 
+  /* the prayer whose time is running now (sunrise is not a prayer, so none between sunrise and dhuhr) */
+  function curKey() {
+    var now = MIH.cityNow(), nm = now.h * 60 + now.mi, t = MIH.times(now), k = null;
+    ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].forEach(function (x) { if (t[x] * 60 <= nm) k = x; });
+    if (k === 'fajr' && t.sunrise * 60 <= nm) k = null;
+    if (!k && nm < t.fajr * 60) k = 'isha';
+    return k;
+  }
+  /* keep the green check in step with the clock while the page stays open */
+  function refreshCur() {
+    var rows = document.querySelectorAll('.prayer-row[data-k]'); if (!rows.length) return;
+    var k = curKey();
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i], want = r.getAttribute('data-k') === k, has = r.classList.contains('current');
+      if (want === has) continue;
+      r.classList.toggle('current', want);
+      var m = r.querySelector('.prayer-now,.prayer-dot');
+      if (m) m.outerHTML = want ? '<span class="prayer-now" role="img" aria-label="' + (MIH.isAr() ? 'وقت هذه الصلاة الآن' : 'Current prayer') + '">✓</span>' : '<span class="prayer-dot"></span>';
+    }
+  }
+  setInterval(refreshCur, 15000);
   function prayerRow(key, at, isNext, small) {
+    var isCur = curKey() === key;
     var label = t(key);
     var latin = MIH.isAr() ? '<small>' + esc(t(key + '_l')) + '</small>' : '';
-    return '<div class="prayer-row' + (isNext ? ' next' : '') + '">' +
-      '<span class="prayer-dot"></span>' +
+    return '<div class="prayer-row' + (isNext ? ' next' : '') + (isCur ? ' current' : '') + '" data-k="' + key + '">' +
+      (isCur ? '<span class="prayer-now" role="img" aria-label="' + esc(MIH.isAr() ? 'وقت هذه الصلاة الآن' : 'Current prayer') + '">✓</span>' : '<span class="prayer-dot"></span>') +
       '<span class="prayer-name">' + esc(label) + latin + '</span>' +
       '<span class="prayer-time num">' + MIH.fmt(at) + '</span>' +
       '</div>';
@@ -10745,6 +10771,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       '<div class="ai-bar">' +
       '<button class="chip" data-ai="new">＋ ' + esc(t('aiNew')) + '</button>' +
       '<button class="chip" data-ai="hist">' + esc(t('aiHist')) + ' (' + s.convs.length + ')</button>' +
+      '<button class="chip" data-ai="log">سجل التحقق</button>' +
       '<button class="chip" data-ai="export">' + esc(t('aiExport')) + '</button>' +
       '<button class="chip' + (MIH.state.aiTalk ? ' on' : '') + '" data-ai="talk" id="ai-talk">🎙 ' + esc(MIH.isAr() ? 'محادثة صوتية' : 'Voice chat') + '</button>' +
       '</div>' +
@@ -10794,13 +10821,37 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   /* the app re-checks every point itself: the passage must be one we sent and the quote must really be inside it */
   MIH.aiCheckPoints = function (points, sent) {
     var by = {}; sent.forEach(function (p) { by[p.id] = nz(p.text); });
-    var ok = [], dropped = 0;
+    var ok = [], dropped = 0, rej = [];
     (Array.isArray(points) ? points : []).forEach(function (pt) {
-      var q = nz(pt && pt.quote);
-      if (pt && typeof pt.claim === 'string' && by[pt.passage_id] && q.split(' ').length >= 6 && by[pt.passage_id].indexOf(q) >= 0) ok.push(pt); else dropped++;
+      var q = nz(pt && pt.quote), why = '';
+      if (!pt || typeof pt.claim !== 'string') why = 'نقطة غير مكتملة';
+      else if (!by[pt.passage_id]) why = 'المصدر المذكور ليس من الفقرات المرسلة';
+      else if (q.split(' ').length < 6) why = 'الاقتباس قصير جدًا';
+      else if (by[pt.passage_id].indexOf(q) < 0) why = 'الاقتباس غير موجود حرفيًا في الفقرة';
+      if (why) { dropped++; rej.push({ id: pt && pt.passage_id, claim: pt && String(pt.claim || '').slice(0, 120), why: why }); } else ok.push(pt);
     });
-    return { ok: ok, dropped: dropped };
+    return { ok: ok, dropped: dropped, rej: rej };
   };
+  /* verification log: kept on this device only, deletable, switchable off */
+  var LOGKEY = 'mih_ailog', LOGOFF = 'mih_ailog_off';
+  function logRead() { try { return JSON.parse(localStorage.getItem(LOGKEY) || '[]'); } catch (e) { return []; } }
+  function logAdd(e) { try { if (localStorage.getItem(LOGOFF) === '1') return; var a = logRead(); a.unshift(e); localStorage.setItem(LOGKEY, JSON.stringify(a.slice(0, 30))); } catch (x) { } }
+  function logHtml() {
+    var a = logRead(), off = false; try { off = localStorage.getItem(LOGOFF) === '1'; } catch (e) { }
+    var h = '<div class="card" id="ai-log"><b>سجل التحقق العلمي</b><div class="sub">لكل سؤال: الفقرات المرسلة ومصدرها، وما قُبل من نقاط التحليل وما حُذف وسبب الحذف. يُحفظ على جهازك فقط.</div>' +
+      '<div style="margin:6px 0;display:flex;gap:8px;flex-wrap:wrap"><button class="chip" data-ai="log-del">حذف السجل</button><button class="chip" data-ai="log-off">' + (off ? 'تشغيل حفظ السجل' : 'إيقاف حفظ السجل') + '</button><button class="chip" data-ai="log-close">إغلاق</button></div>';
+    if (!a.length) h += '<div class="sub">' + (off ? 'حفظ السجل متوقف.' : 'لا توجد سجلات بعد.') + '</div>';
+    a.forEach(function (e) {
+      h += '<div class="card" style="margin:6px 0"><div><b>' + esc(e.q) + '</b> <span class="sub">' + esc(new Date(e.ts).toLocaleString('ar-EG')) + '</span></div>' +
+        '<div class="sub">النتيجة: ' + esc(e.result) + '</div>' +
+        '<div class="sub"><b>الفقرات المرسلة:</b> ' + e.sent.map(function (x) { return esc(x.id + ' (' + x.src + ')'); }).join('، ') + '</div>' +
+        (e.ok.length ? '<div class="sub"><b>مقبول:</b></div>' + e.ok.map(function (x) { return '<div class="sub">✓ ' + esc(x.id) + ': «' + esc(x.quote) + '»</div>'; }).join('') : '') +
+        (e.rej.length ? '<div class="sub"><b>محذوف:</b></div>' + e.rej.map(function (x) { return '<div class="sub">✗ ' + esc(x.id || '?') + ': ' + esc(x.why) + '</div>'; }).join('') : '') +
+        (e.srv ? '<div class="sub">حُذف ' + e.srv + ' نقطة قبل وصولها للتطبيق.</div>' : '') + '</div>';
+    });
+    return h + '</div>';
+  }
+  function showLog() { var box = document.getElementById('ai-hist'); if (!box) return; box.hidden = false; box.innerHTML = logHtml(); box.scrollIntoView({ block: 'start' }); }
   function gHtml(m) {
     var g = m.g, h = '<div class="ai-m ai-a ai-g"><div class="ai-body"><div class="card" style="border-color:#C9A45C"><b>تحليل مِحراب AI</b> <span class="sub">(ليس نصًا أصليًا وليس فتوى)</span>';
     if (g.state === 'pending') h += '<div class="sub" style="margin-top:6px">جارٍ التحليل من المصادر…</div>';
@@ -10833,10 +10884,12 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); })
       .then(function (x) {
         clearTimeout(to);
+        if (x.s === 429) logAdd({ ts: Date.now(), q: q.slice(0, 120), sent: sent.map(function (p) { return { id: p.id, src: p.source }; }), ok: [], rej: [], srv: 0, result: 'لم يُنفَّذ التحليل: بلغ الحد' });
         if (x.s === 429) return finish({ state: 'err', msg: 'مِحراب AI مشغول الآن أو بلغ حدّه اليومي. النتائج المحلية أعلاه تبقى متاحة.' });
         if (!x.j || !x.j.ok) return finish({ state: 'err', msg: 'تعذّر التحليل الآن. النتائج المحلية أعلاه تبقى متاحة.' });
         var v = MIH.aiCheckPoints(x.j.points, sent);
         var by = {}; sent.forEach(function (p) { by[p.id] = p.source; });
+        logAdd({ ts: Date.now(), q: q.slice(0, 120), sent: sent.map(function (p) { return { id: p.id, src: p.source }; }), ok: v.ok.map(function (p) { return { id: p.passage_id, quote: p.quote }; }), rej: v.rej, srv: x.j.dropped || 0, result: v.ok.length ? 'قُبلت ' + v.ok.length + ' نقطة' : 'لا مصدر موثق: ظهرت جملة عدم التوفر' });
         if (!v.ok.length) return finish({ state: 'none' });
         finish({ state: 'ok', dropped: v.dropped, points: v.ok.map(function (p) { return { claim: p.claim, quote: p.quote, passage_id: p.passage_id, source: by[p.passage_id] }; }) });
       })
@@ -10870,6 +10923,10 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       if (a === 'prompt') { var i = document.getElementById('ai-in'); if (i) { i.value = b.textContent; i.focus(); } return; }
       if (a === 'new') { newChat(); return; }
       if (a === 'hist') { toggleHist(); return; }
+      if (a === 'log') { showLog(); return; }
+      if (a === 'log-del') { try { localStorage.removeItem(LOGKEY); } catch (x) { } showLog(); return; }
+      if (a === 'log-off') { try { localStorage.setItem(LOGOFF, localStorage.getItem(LOGOFF) === '1' ? '0' : '1'); } catch (x) { } showLog(); return; }
+      if (a === 'log-close') { var hb = document.getElementById('ai-hist'); if (hb) hb.hidden = true; return; }
       if (a === 'export') { exportChat(); return; }
       if (a === 'cfg') { changeWorker(); return; }
       if (a === 'speak') { var bd = b.closest('.ai-a'); if (bd && MIH.voice) MIH.voice.speakAnswer(bd.hasAttribute('data-q') ? localSpeech(bd.getAttribute('data-q')) : bd.querySelector('.ai-body').innerText); return; }
