@@ -1963,6 +1963,43 @@ select option { background: var(--surface); color: var(--ink); }
 [data-theme=dark] .tj-g,.dark .tj-g{color:#5FE0A0}[data-theme=dark] .tj-i,.dark .tj-i{color:#B8C4CF}[data-theme=dark] .tj-k,.dark .tj-k{color:#FF8FB8}[data-theme=dark] .tj-q,.dark .tj-q{color:#7FBBFF}[data-theme=dark] .tj-c,.dark .tj-c{color:#D79BF0}[data-theme=dark] .tj-m,.dark .tj-m{color:#FFA860}[data-theme=dark] .tj-x,.dark .tj-x{color:#AEB8C2}
 .tj-legend{display:flex;flex-wrap:wrap;gap:6px 12px;padding:8px 4px;font-size:13px;color:var(--ink,#12241E)}.tj-legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-inline-end:4px;vertical-align:middle}.tj-legend small{flex-basis:100%;opacity:.8}
 
+/* ornate surah frame */
+.mp-orn{display:flex;align-items:center;gap:2px}
+.mp-orn .mp-fl{display:none}
+.mp-orn .mp-med{width:54px;height:54px;flex:0 0 54px;color:#9a7b3c}
+.mp-orn .mp-scroll{width:26px;height:16px;flex:0 0 26px;color:#9a7b3c}
+.mp-orn .mp-med-l.mp-scroll{transform:scaleX(-1)}
+.mp-orn>.mp-med-l.mp-med{order:1}.mp-orn>.mp-med-l.mp-scroll{order:2}.mp-orn>.mp-suraframe-in{order:3}.mp-orn>.mp-med-r.mp-scroll{order:4}.mp-orn>.mp-med-r.mp-med{order:5}
+.mp-orn>.mp-med-r.mp-scroll{transform:none}.mp-orn>.mp-med-l.mp-scroll{transform:scaleX(-1)}
+.mp-orn .mp-suraframe-in{border:1.8px solid #9a7b3c;border-radius:10px;background:linear-gradient(180deg,rgba(201,162,75,.18),rgba(201,162,75,.06));padding:12px 18px}
+.mp-orn .mp-suraframe-in:before{inset:4px;border:1px solid #b89352;border-radius:7px;opacity:.8}
+.mp-cn{position:absolute;width:14px;height:14px;color:#9a7b3c;background:var(--mp-paper,#f4ecd6);border-radius:50%}
+.mp-cn.tl{top:-8px;left:-8px}.mp-cn.tr{top:-8px;right:-8px}.mp-cn.bl{bottom:-8px;left:-8px}.mp-cn.br{bottom:-8px;right:-8px}
+[data-theme="dark"] .mp-orn .mp-med,[data-theme="dark"] .mp-orn .mp-scroll,[data-theme="dark"] .mp-cn{color:#E6C879}
+[data-theme="dark"] .mp-cn{background:#14231d}
+[data-theme="dark"] .mp-orn .mp-suraframe-in{border-color:#E6C879!important;background:linear-gradient(180deg,rgba(230,200,121,.14),rgba(230,200,121,.04))!important}
+[data-theme="dark"] .mp-orn .mp-suraframe-in:before{border-color:#E6C879!important}
+.acc-by{display:flex;align-items:center;justify-content:center;gap:10px;margin:18px 0 8px;color:#8a6a2f;font-size:16px}[data-theme="dark"] .acc-by{color:#E6C879}
+.mp-orn .mp-med{width:42px;height:42px;flex:0 0 42px}
+.mp-orn .mp-scroll{width:20px;height:14px;flex:0 0 20px}
+.mp-orn .mp-suraframe-in{padding:10px 10px;white-space:nowrap;border-width:2px!important;border-color:#7a5a1c!important;min-width:0}
+.mp-orn .mp-suraframe-in:before{border-color:#9a7b3c!important}
+.mp-orn .mp-sura-name{font-size:1.12em;white-space:nowrap}
+.mp-orn .mp-med,.mp-orn .mp-scroll,.mp-cn{color:#7a5a1c}
+[data-theme="dark"] .mp-orn .mp-med,[data-theme="dark"] .mp-orn .mp-scroll,[data-theme="dark"] .mp-cn{color:#E6C879}
+[data-theme="dark"] .mp-orn .mp-suraframe-in{border-color:#E6C879!important}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:12px;min-height:44px;padding:10px 12px;background:#fff;color:#1f1f1f;border:1px solid #747775;border-radius:8px;font:500 15px/1 inherit;font-family:inherit;cursor:pointer}.gbtn:active{background:#f1f3f4}
+
+/* v104 rounded, delicate frame */
+.mp-orn .mp-suraframe-in{border-width:1.2px!important;border-radius:26px!important;padding:12px 22px;background:linear-gradient(180deg,rgba(201,162,75,.14),rgba(201,162,75,.04))}
+.mp-orn .mp-suraframe-in:before{inset:5px;border-width:.8px;border-radius:21px;opacity:.7}
+.mp-cn{width:22px;height:22px;background:none!important;border-radius:0;opacity:.9}
+.mp-cn.tl{top:-3px;left:-3px}
+.mp-cn.tr{top:-3px;right:-3px;transform:scaleX(-1)}
+.mp-cn.bl{bottom:-3px;left:-3px;transform:scaleY(-1)}
+.mp-cn.br{bottom:-3px;right:-3px;transform:scale(-1,-1)}
+.mp-orn .mp-med{width:40px;height:40px;flex:0 0 40px}
+
 </style>
 </head>
 <body>
@@ -1986,6 +2023,7 @@ select option { background: var(--surface); color: var(--ink); }
   <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></symbol>
   <symbol id="i-power" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v8"/><path d="M7.2 6.3a7.5 7.5 0 1 0 9.6 0"/></symbol>
   <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></symbol>
@@ -2635,6 +2673,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     showTranslation: true,
     translation: 'pickthall',
     adhan: { sound: 'makkah', on: true, per: {} },
+    alertsBeta: { on: false, pre: 10, post: 0, vib: true, from: '', to: '' },
     onboarded: false,
     notes: {},
     qada: { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 },
@@ -3082,7 +3121,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
   };
   /* the build the device is actually running, shown on About and Credits so a stale
      copy is easy to spot */
-  MIH.VERSION = 'v103';
+  MIH.VERSION = 'v104';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -3439,6 +3478,22 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     return '<div class="table-wrap"><table class="times"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>';
   }
 
+  /* beta: reminders before/after prayer, vibration, do-not-disturb. Off by default; the Android app is the only place it can fire. */
+  function alertsBetaCard() {
+    var ab = MIH.state.alertsBeta || {}, on = !!ab.on;
+    function sel(k, vals, unit) {
+      return '<select data-action="ab-set" data-k="' + k + '"' + (on ? '' : ' disabled') + '>' + vals.map(function (v) {
+        return '<option value="' + v + '"' + (ab[k] === v ? ' selected' : '') + '>' + (v === 0 ? 'إيقاف' : v + ' ' + unit) + '</option>'; }).join('') + '</select>';
+    }
+    return '<div class="section-head"><h2 class="h2">تنبيهات الصلاة (تجريبي)</h2></div><div class="card" id="ab-card">' +
+      '<div class="field"><span class="field-label">تفعيل التنبيهات التجريبية</span><label class="switch"><input type="checkbox" id="ab-on" data-action="ab-switch"' + (on ? ' checked' : '') + '><span></span></label></div>' +
+      '<div class="field"><span class="field-label">تنبيه قبل الصلاة</span>' + sel('pre', [0, 5, 10, 15, 20, 30], 'د') + '</div>' +
+      '<div class="field"><span class="field-label">تنبيه بعد الصلاة (للأذكار)</span>' + sel('post', [0, 10, 15, 20, 30], 'د') + '</div>' +
+      '<div class="field"><span class="field-label">اهتزاز</span><label class="switch"><input type="checkbox" data-action="ab-set" data-k="vib"' + (ab.vib ? ' checked' : '') + (on ? '' : ' disabled') + '><span></span></label></div>' +
+      '<div class="field"><span class="field-label">عدم الإزعاج من</span><input type="time" dir="ltr" data-action="ab-set" data-k="from" value="' + esc(ab.from || '') + '"' + (on ? '' : ' disabled') + '></div>' +
+      '<div class="field"><span class="field-label">إلى</span><input type="time" dir="ltr" data-action="ab-set" data-k="to" value="' + esc(ab.to || '') + '"' + (on ? '' : ' disabled') + '></div>' +
+      '<p class="sub" style="margin:8px 4px 0">تجريبي ومغلق افتراضيًا. يعمل في تطبيق أندرويد فقط ولم يُجرَّب على جهاز حقيقي بعد. في وقت عدم الإزعاج يتحول الأذان إلى تنبيه صامت. لا يغيّر شيئًا في الأذان وهو مغلق.</p></div>';
+  }
   MIH.views.prayer = function () {
     var mode = MIH.state._prayerTab || 'today';
     var now = MIH.cityNow();
@@ -3518,6 +3573,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
           '<label class="switch"><input type="checkbox" data-action="notif" data-key="wird"' + (MIH.state.notif.wird ? ' checked' : '') + '><span></span></label></div>' +
       '</div>' +
       '<div class="note mt-16"><svg><use href="#i-bell"/></svg><span>' + esc(t('notifNote')) + '</span></div>' +
+      alertsBetaCard() +
       '<div class="section-head"><h2 class="h2">' + esc(t('adhanTitle')) + '</h2>' +
         '<button class="btn btn-sm btn-ghost" data-action="nav" data-to="#/audio">' + esc(t('audioLibrary')) + '</button></div>' +
       '<div class="card">' +
@@ -4270,12 +4326,33 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
 
   /* the surah cartouche: our own drawing (two ornaments + a double-ruled panel),
      not any app's asset. The name comes from the app's surah table. */
+  /* original ornamental drawing: an eight-point star (two interlaced squares) medallion with leaf scrolls,
+     and a double-ruled panel with corner rosettes. All strokes use currentColor so it follows the theme. */
+  function medallion(cls) {
+    return '<svg class="mp-med ' + cls + '" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">' +
+      '<circle cx="32" cy="32" r="29" stroke-width="1.2" opacity=".55"/>' +
+      '<rect x="12" y="12" width="40" height="40" rx="2" stroke-width="1.1"/>' +
+      '<rect x="12" y="12" width="40" height="40" rx="2" stroke-width="1.1" transform="rotate(45 32 32)"/>' +
+      '<circle cx="32" cy="32" r="12" stroke-width="1"/>' +
+      '<path d="M32 22c3 3 3 7 0 10c-3-3-3-7 0-10zM42 32c-3 3-7 3-10 0c3-3 7-3 10 0zM32 42c-3-3-3-7 0-10c3 3 3 7 0 10zM22 32c3-3 7-3 10 0c-3 3-7 3-10 0z" stroke-width="1" fill="currentColor" fill-opacity=".28"/>' +
+      '<circle cx="32" cy="32" r="2.4" fill="currentColor" stroke="none"/>' +
+      '<circle cx="32" cy="3" r="1.8" fill="currentColor" stroke="none"/><circle cx="32" cy="61" r="1.8" fill="currentColor" stroke="none"/>' +
+      '</g></svg>' +
+      '<svg class="mp-scroll ' + cls + '" viewBox="0 0 40 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round">' +
+      '<path d="M0 12H22c6 0 8-6 13-6M22 12c6 0 8 6 13 6"/><path d="M35 6c3 0 4 2 3 4M35 18c3 0 4-2 3-4"/>' +
+      '<path d="M12 12c2-4 5-5 7-4c-1 2-4 3-7 4zM12 12c2 4 5 5 7 4c-1-2-4-3-7-4z" fill="currentColor" fill-opacity=".3" stroke-width="1"/></g></svg>';
+  }
+  function corner(pos) {
+    /* a thin curl that follows the rounded corner, with a small bud at its tip */
+    return '<svg class="mp-cn ' + pos + '" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round">' +
+      '<path d="M2 14C2 7.4 7.4 2 14 2"/><path d="M6 14c0-4.4 3.6-8 8-8" opacity=".7"/>' +
+      '<path d="M14 2c3 0 5 2 5 4.2c0 1.7-1.3 2.8-2.8 2.8"/><circle cx="19.6" cy="9.4" r="1.2" fill="currentColor" stroke="none"/></g></svg>';
+  }
   MIH.mpSuraFrame = function (s) {
-    return '<div class="mp-suraframe">' +
-      '<svg class="mp-fl" viewBox="0 0 20 40" aria-hidden="true"><use href="#i-mp-fl"/></svg>' +
-      '<div class="mp-suraframe-in"><span class="mp-sura-name">' + esc(t('suraWord')) + ' ' + esc(surahName(s)) + '</span></div>' +
-      '<svg class="mp-fl mp-fl-r" viewBox="0 0 20 40" aria-hidden="true"><use href="#i-mp-fl"/></svg>' +
-      '</div>';
+    return '<div class="mp-suraframe mp-orn">' + medallion('mp-med-l') +
+      '<div class="mp-suraframe-in">' + corner('tl') + corner('tr') + corner('bl') + corner('br') +
+      '<span class="mp-sura-name">' + esc(t('suraWord')) + ' ' + esc(surahName(s)) + '</span></div>' +
+      medallion('mp-med-r') + '</div>';
   };
 
   /* the ayah ornament: a rosette drawn once as a symbol, the number set as text */
@@ -6793,12 +6870,13 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
         '<button class="btn" style="width:100%" data-acc="' + (acc.mode === 'up' ? 'signup' : 'signin') + '"' + (acc.busy ? ' disabled' : '') + '>' + (acc.mode === 'up' ? 'إنشاء الحساب' : 'دخول') + '</button>' +
         (acc.mode === 'in' ? '<button class="btn btn-ghost" style="width:100%;margin-top:8px" data-acc="reset">نسيت كلمة السر؟</button>' : '') +
         (isApk() ? '<p class="sub" style="margin:12px 0 0">الدخول بجوجل مش متاح جوه التطبيق دلوقتي (جوجل بتمنعه في الـ WebView). استخدم الإيميل، أو افتح الموقع في المتصفح.</p>'
-          : '<button class="btn btn-ghost" style="width:100%;margin-top:12px" data-acc="google">الدخول بجوجل</button>') +
+          : '<button type="button" class="gbtn" data-acc="google"><svg width="20" height="20" viewBox="10 10 20 20" aria-hidden="true" style="flex:none"><path d="M29.6 20.2273C29.6 19.5182 29.5364 18.8364 29.4182 18.1818H20V22.05H25.3818C25.15 23.3 24.4455 24.3591 23.3864 25.0682V27.5773H26.6182C28.5091 25.8364 29.6 23.2727 29.6 20.2273Z" fill="#4285F4"/><path d="M20 30C22.7 30 24.9636 29.1045 26.6181 27.5773L23.3863 25.0682C22.4909 25.6682 21.3454 26.0227 20 26.0227C17.3954 26.0227 15.1909 24.2636 14.4045 21.9H11.0636V24.4909C12.7091 27.7591 16.0909 30 20 30Z" fill="#34A853"/><path d="M14.4045 21.9C14.2045 21.3 14.0909 20.6591 14.0909 20C14.0909 19.3409 14.2045 18.7 14.4045 18.1V15.5091H11.0636C10.3864 16.8591 10 18.3864 10 20C10 21.6136 10.3864 23.1409 11.0636 24.4909L14.4045 21.9Z" fill="#FBBC04"/><path d="M20 13.9773C21.4681 13.9773 22.7863 14.4818 23.8227 15.4727L26.6909 12.6045C24.9591 10.9909 22.6954 10 20 10C16.0909 10 12.7091 12.2409 11.0636 15.5091L14.4045 18.1C15.1909 15.7364 17.3954 13.9773 20 13.9773Z" fill="#E94235"/></svg><span>المتابعة باستخدام Google</span></button>') +
         '</div>';
     }
     if (acc.msg) h += '<p class="sub" role="status" style="margin:10px 2px;color:var(--text,#0F3D2E)">' + esc(acc.msg) + '</p>';
     if (acc.err) h += '<p role="alert" style="margin:10px 2px;color:#8a1c1c;font-weight:700">' + esc(acc.err) + '</p>';
     h += '<div class="footer-note">بياناتك بتتخزن في حسابك على Firebase (جوجل) ومحدش غيرك يقدر يقراها. لو مفيش حساب، كل حاجة بتفضل على جهازك بس. النسخة الاحتياطية بملف شغالة في كل الأحوال.</div></div>';
+    h += '<div class="acc-by"><svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="9" y="9" width="30" height="30" rx="2"/><rect x="9" y="9" width="30" height="30" rx="2" transform="rotate(45 24 24)"/><circle cx="24" cy="24" r="8.5"/></g><path d="M24 17.5v13M17.5 24h13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="24" cy="24" r="2" fill="currentColor"/></svg><span>بواسطة أحمد سعد سالم</span></div>';
     return h;
   };
 
@@ -11631,6 +11709,31 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     for (var i = 0; i < 400; i++) { var h = MIH.hijriParts(d); if (h.m === 9 && h.d === 1) return d; if (h.m === 9) { var j = i; var p = d; for (var k = 0; k < h.d - 1; k++) p = MIH.addDays(p, -1); return p; } d = MIH.addDays(d, 1); }
     return null;
   }
+  /* fasting clock: between imsak and maghrib it counts down to iftar; otherwise to the next imsak.
+     Pure function of the city time, so it is tested with injected times. */
+  MIH.fastClock = function (now, adj) {
+    var nowS = now.h * 3600 + now.mi * 60 + (now.s || 0), tm = MIH.times(now);
+    var imsakS = Math.round((tm.fajr - adj / 60) * 3600), iftarS = Math.round(tm.maghrib * 3600);
+    if (nowS < imsakS) return { phase: 'before', left: imsakS - nowS, label: 'الإمساك بعد' };
+    if (nowS < iftarS) return { phase: 'fasting', left: iftarS - nowS, label: 'الإفطار بعد' };
+    var t = new Date(Date.UTC(now.y, now.m - 1, now.d, 12) + 86400000), tn = MIH.cityNow(t), tt = MIH.times(tn);
+    return { phase: 'after', left: 86400 - nowS + Math.round((tt.fajr - adj / 60) * 3600), label: 'الإمساك القادم بعد' };
+  };
+  function hms(n) { var h = Math.floor(n / 3600), m = Math.floor(n % 3600 / 60), x = n % 60; return MIH.arNum(h + ':' + (m < 10 ? '0' : '') + m + ':' + (x < 10 ? '0' : '') + x); }
+  var cdTimer = null;
+  function cdPaint() {
+    var el = document.getElementById('sc-cd');
+    if (!el) { clearInterval(cdTimer); cdTimer = null; return; }
+    var r = MIH.fastClock(MIH.cityNow(), load().imsak);
+    el.innerHTML = '<div class="sub">' + esc(r.label) + '</div><div class="num" style="font-size:34px;font-weight:700;text-align:center;direction:ltr" id="sc-cdv">' + hms(r.left) + '</div>';
+  }
+  function cdCard() {
+    var h = MIH.hijriParts(MIH.cityNow());
+    if (cdTimer) clearInterval(cdTimer);
+    cdTimer = setInterval(cdPaint, 1000); setTimeout(cdPaint, 0);
+    return '<div class="card" id="sc-cd" role="timer" aria-live="off"></div>' +
+      (h.m === 9 ? '' : '<div class="card sub">الآن ليس رمضان بحسب تقويم التطبيق؛ العدّاد أعلاه يحسب للإمساك والمغرب لليوم، يمكن استخدامه في أيام الصيام.</div>');
+  }
   MIH.views.imsakiyya = function () {
     var s = load(), st = nextRamadanStart();
     if (!st) return '<div class="view">' + head('إمساكية رمضان', '') + '<div class="card">تعذّر تحديد بداية رمضان.</div></div>';
@@ -11643,6 +11746,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     }
     var c = MIH.state.city;
     return '<div class="view">' + head('إمساكية رمضان', (MIH.isAr() ? c.ar : c.en) + ' · ' + MIH.arNum(st.d + '/' + st.m + '/' + st.y)) +
+      cdCard() +
       '<div class="card"><div class="rowflex" style="gap:8px;align-items:center"><span>الإمساك قبل الفجر بـ</span><button class="chip" data-action="sc-imsak" data-v="-1">−</button><b class="num" id="sc-imv">' + MIH.arNum(adj) + '</b><button class="chip" data-action="sc-imsak" data-v="1">+</button><span>دقيقة</span></div></div>' +
       '<div class="card"><div class="md-row sc-im sc-imh"><b>اليوم</b><b>التاريخ</b><b>الإمساك</b><b>الفجر</b><b>المغرب</b></div>' + rows + '</div>' +
       '<div class="card sub">الأوقات محسوبة فلكيًا على جهازك بطريقة الحساب التي اخترتها في الإعدادات. تاريخ أول رمضان يحسبه تقويم التطبيق وقد يختلف يومًا عن الرؤية الرسمية. وقت «الإمساك» اصطلاح بمدة قبل الفجر تضبطها أنت، والفجر هو الحد الشرعي.</div></div>';
@@ -11858,6 +11962,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       (isHome ? '<button class="icon-btn lang-btn" data-action="lang-open" aria-label="' + MIH.esc(t('lang')) + '"><svg><use href="#i-globe"/></svg><b class="lang-code">' + MIH.esc(MIH.lang().toUpperCase()) + '</b></button>' : '<button class="icon-btn" data-action="nav" data-to="#/settings" aria-label="' + MIH.esc(t('city')) + '"><svg><use href="#i-pin"/></svg></button>') +
       '<button class="icon-btn" data-action="nav" data-to="#/search" aria-label="' + MIH.esc(MIH.tx('mxSearch')) + '"><svg><use href="#i-search"/></svg></button>' +
       '<button class="icon-btn" data-action="toggle-theme" aria-label="' + MIH.esc(t('theme')) + '"><svg><use href="#' + (dark ? 'i-sun' : 'i-moon') + '"/></svg></button>' +
+      (isHome ? '<button class="icon-btn" data-action="nav" data-to="#/account" aria-label="حسابي"><svg><use href="#i-user"/></svg></button>' : '') +
       '<button class="icon-btn" data-action="nav" data-to="#/settings" aria-label="' + MIH.esc(t('settings')) + '"><svg><use href="#i-settings"/></svg></button>' +
       '</div>';
   }
@@ -12445,6 +12550,8 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     if (a === 'set') { MIH.state[el.getAttribute('data-key')] = el.value; saveAndRender(); }
     if (a === 'adhan-per-sound') { MIH.adhanSetPerSound(el.getAttribute('data-p'), el.value); }
     if (a === 'lang-sel') { MIH.state.lang = el.value; saveAndRender(); }
+    if (a === 'ab-switch') { var ab3 = MIH.state.alertsBeta = MIH.state.alertsBeta || {}; ab3.on = el.checked; MIH.save(); MIH.writePlan && MIH.writePlan(); render(); return; }
+    if (a === 'ab-set') { var ab4 = MIH.state.alertsBeta = MIH.state.alertsBeta || {}; var kk = el.getAttribute('data-k'); ab4[kk] = (kk === 'pre' || kk === 'post') ? (parseInt(el.value, 10) || 0) : (kk === 'vib' ? !!el.checked : String(el.value || '')); MIH.save(); MIH.writePlan && MIH.writePlan(); return; }
     if (a === 'adhan-on') { MIH.state.adhan.on = el.checked; MIH.save(); MIH.syncAdhanNative(); if (el.checked && !MIH.isNative) MIH.play(MIH.audioById(MIH.state.adhan.sound)); }
     if (a === 'set-translation') { MIH.state.translation = el.value; MIH.state.showTranslation = true; saveAndRender(); }
     if (a === 'city') {
@@ -12879,6 +12986,11 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
         var naive = Date.UTC(d.y, d.m - 1, d.d, hh, mm);
         var at = naive - MIH.tzOffsetHours(new Date(naive), MIH.state.city.tz) * 3600000;
         out.push({ date: d.y + '-' + d.m + '-' + d.d, key: k, label: t(k), timeLabel: MIH.fmt(tm[k]), at: at });
+        var ab = MIH.state.alertsBeta; /* beta: only when the switch is on, so the normal plan is unchanged otherwise */
+        if (ab && ab.on) {
+          if (ab.pre > 0) out.push({ date: d.y + '-' + d.m + '-' + d.d, key: 'pre_' + k, label: t(k), timeLabel: MIH.fmt(tm[k]), at: at - ab.pre * 60000 });
+          if (ab.post > 0) out.push({ date: d.y + '-' + d.m + '-' + d.d, key: 'post_' + k, label: t(k), timeLabel: MIH.fmt(tm[k]), at: at + ab.post * 60000 });
+        }
       });
     }
     return out;
@@ -12892,6 +13004,10 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       try {
         window.MihrabiNative.setPlan(times.map(function (p) { return p.at + '|' + p.key + '|' + p.label; }).join(';'));
         MIH.syncAdhanNative();
+        if (typeof window.MihrabiNative.setAlertCfg === 'function') {
+          var ab2 = MIH.state.alertsBeta;
+          window.MihrabiNative.setAlertCfg(ab2 && ab2.on ? 'vib=' + (ab2.vib ? 1 : 0) + ';from=' + (ab2.from || '') + ';to=' + (ab2.to || '') : '');
+        }
       } catch (e) {}
     }
 
