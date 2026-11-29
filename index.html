@@ -2249,6 +2249,8 @@ body.car-on #nav,body.car-on .topbar{display:none}
 .prayer-row.current .prayer-name{font-weight:700}
 [data-theme="light"] .prayer-row.current .prayer-name,:root:not([data-theme="dark"]) .prayer-row.current .prayer-name{color:#1f5c38}
 
+.prayer-row.next:not(.current) .prayer-dot{background:var(--line);box-shadow:none}
+
 </style>
 </head>
 <body>
@@ -3387,7 +3389,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
      copy is easy to spot */
   /* the app's name in one place: the splash reads it */
   MIH.BRAND = { ar: 'مِحرابي', en: 'MIHRABI', by: 'بواسطة أحمد سعد سالم' };
-  MIH.VERSION = 'v141';
+  MIH.VERSION = 'v142';
   /* a dhikr from the app's own Hisn al-Muslim data, with the book's chapter title and its
      own source line. No explanation is written here: the data has none, so none is shown. */
   MIH.zikrFacts = function (cIdx, iIdx) {
@@ -3557,13 +3559,11 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     return t('greetingNight');
   }
 
-  /* the prayer whose time is running now (sunrise is not a prayer, so none between sunrise and dhuhr) */
+  /* the NEXT prayer (sunrise is not a prayer; after Isha it is tomorrow's Fajr) */
   function curKey() {
-    var now = MIH.cityNow(), nm = now.h * 60 + now.mi, t = MIH.times(now), k = null;
-    ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].forEach(function (x) { if (t[x] * 60 <= nm) k = x; });
-    if (k === 'fajr' && t.sunrise * 60 <= nm) k = null;
-    if (!k && nm < t.fajr * 60) k = 'isha';
-    return k;
+    var now = MIH.cityNow(), nm = now.h * 60 + now.mi + now.s / 60, t = MIH.times(now), L = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+    for (var i = 0; i < L.length; i++) if (t[L[i]] * 60 > nm) return L[i];
+    return 'fajr';
   }
   /* keep the green check in step with the clock while the page stays open */
   function refreshCur() {
@@ -3574,7 +3574,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       if (want === has) continue;
       r.classList.toggle('current', want);
       var m = r.querySelector('.prayer-now,.prayer-dot');
-      if (m) m.outerHTML = want ? '<span class="prayer-now" role="img" aria-label="' + (MIH.isAr() ? 'وقت هذه الصلاة الآن' : 'Current prayer') + '">✓</span>' : '<span class="prayer-dot"></span>';
+      if (m) m.outerHTML = want ? '<span class="prayer-now" role="img" aria-label="' + (MIH.isAr() ? 'الصلاة القادمة' : 'Next prayer') + '">✓</span>' : '<span class="prayer-dot"></span>';
     }
   }
   setInterval(refreshCur, 15000);
@@ -3583,7 +3583,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
     var label = t(key);
     var latin = MIH.isAr() ? '<small>' + esc(t(key + '_l')) + '</small>' : '';
     return '<div class="prayer-row' + (isNext ? ' next' : '') + (isCur ? ' current' : '') + '" data-k="' + key + '">' +
-      (isCur ? '<span class="prayer-now" role="img" aria-label="' + esc(MIH.isAr() ? 'وقت هذه الصلاة الآن' : 'Current prayer') + '">✓</span>' : '<span class="prayer-dot"></span>') +
+      (isCur ? '<span class="prayer-now" role="img" aria-label="' + esc(MIH.isAr() ? 'الصلاة القادمة' : 'Next prayer') + '">✓</span>' : '<span class="prayer-dot"></span>') +
       '<span class="prayer-name">' + esc(label) + latin + '</span>' +
       '<span class="prayer-time num">' + MIH.fmt(at) + '</span>' +
       '</div>';
