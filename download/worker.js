@@ -296,6 +296,31 @@ export default {
       return json({ ok: true, model: env.MODEL || DEFAULT_MODEL, ai: !!env.AI, gemini: !!env.GEMINI_API_KEY, rag: true, ask: true, groq: !!env.GROQ_API_KEY, extra: !!env.EXTRA_CHAIN }, 200, h);
     }
 
+    /* TEMPORARY Quran Foundation connection self-test. 404 unless the secret SELFTEST_TOKEN exists and the request carries it.
+       Returns only PASS/FAIL and HTTP status per step: never tokens, ids, secrets or content. Remove or delete SELFTEST_TOKEN after use. */
+    if (url.pathname === '/qf-selftest') {
+      if (!env.SELFTEST_TOKEN || request.headers.get('x-selftest') !== env.SELFTEST_TOKEN) return json({ error: 'not_found' }, 404, h);
+      const prod = url.searchParams.get('env') === 'production';
+      const id = prod ? env.QF_CLIENT_ID_PROD : env.QF_CLIENT_ID, sec = prod ? env.QF_CLIENT_SECRET_PROD : env.QF_CLIENT_SECRET;
+      const A = prod ? 'https://oauth2.quran.foundation' : 'https://prelive-oauth2.quran.foundation', B = prod ? 'https://apis.quran.foundation' : 'https://apis-prelive.quran.foundation';
+      const UA = { 'User-Agent': 'MIHRABI-check/1.0' }, out = { env: prod ? 'production' : 'prelive', steps: {} };
+      const step = (k, ok, status) => { out.steps[k] = { result: ok ? 'PASS' : 'FAIL', status: status }; };
+      if (!id || !sec) return json({ error: 'qf_secrets_missing', env: out.env }, 200, h);
+      let token = '';
+      for (const scope of ['content.quran.read', 'content']) {
+        try {
+          const r = await fetch(A + '/oauth2/token', { method: 'POST', headers: Object.assign({ authorization: 'Basic ' + btoa(id + ':' + sec), 'content-type': 'application/x-www-form-urlencoded' }, UA), body: 'grant_type=client_credentials&scope=' + scope });
+          const j = await r.json().catch(() => ({})); if (r.status === 200 && j.access_token) { token = j.access_token; step('token', true, 200); break; } else step('token', false, r.status);
+        } catch (e) { step('token', false, 0); }
+      }
+      const get = async (path, t) => { try { const r = await fetch(B + path, { headers: Object.assign({ 'x-auth-token': t, 'x-client-id': id }, UA) }); const j = await r.json().catch(() => null); return { s: r.status, j: j }; } catch (e) { return { s: 0, j: null }; } };
+      if (token) {
+        const c = await get('/content/api/v4/chapters', token); step('chapters', c.s === 200 && !!(c.j && c.j.chapters && c.j.chapters.length), c.s);
+        const v = await get('/content/api/v4/verses/by_key/1:1?fields=text_uthmani', token); const tx = v.j && v.j.verse && v.j.verse.text_uthmani || ''; step('verse_1_1', v.s === 200 && /[\u0600-\u06FF]{3,}/.test(tx) && tx.split(/\s+/).length >= 4, v.s);
+      }
+      const bad = await get('/content/api/v4/chapters', 'invalid'); step('bad_token_rejected', bad.s === 401 || bad.s === 403, bad.s);
+      return json(out, 200, h);
+    }
     if (url.pathname === '/rag') return rag(request, env, h);
     if (url.pathname === '/ask') return ask(request, env, h);
     if (url.pathname === '/groq-models' && env.GROQ_API_KEY) {
