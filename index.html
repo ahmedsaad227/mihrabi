@@ -3254,7 +3254,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       recNote: 'التلاوات بتتّبث من مكتبات القرآن المجانية: quranicaudio.com (شروط الاستخدام الشخصي غير التجاري) و mp3quran.net (واجهة عامة للمطورين). دوس ↓ على أي سورة تنزّلها على جهازك وتشتغل بدون نت، والباقي بيتّبث ويحتاج إنترنت.',
       hadithTitle: 'الحديث النبوي', hadithSub: 'الأربعون النووية والأحاديث القدسية، كاملة بنصها وترجمتها',
       hadithNawawi: 'الأربعون النووية', hadithQudsi: 'الأحاديث القدسية الأربعون', hadithNum: 'الحديث',
-      hadithSource: 'المصدر: مشروع hadith-json (AhmedBaset) بترخيص The Unlicense، مجموعتا nawawi40 وqudsi40 كاملتين بدون تعديل. النص والترجمة لم يُراجَعا بعد من متخصص.',
+      hadithSource: 'المصدر: مشروع hadith-json (AhmedBaset)، مجموعتا nawawi40 وqudsi40. لا يحتوي مستودعه ملف ترخيص ولم نتحقق من إذن إعادة النشر؛ النصوص معروضة بمسؤولية صاحب التطبيق، ولا ندّعي لها ترخيصًا. النص الإنجليزي المتداول هو ترجمة إبراهيم وجونسون-ديفيز (دار النشر الإسلامية، 1997) وهي محمية بحقوق نشر. هذه ليست مراجعة علمية.',
       duaTitle: 'الدعاء والرقية الشرعية', duaSub: 'آيات الرقية وأدعية من القرآن، بنص المصحف نفسه',
       duaRuqyah: 'الرقية الشرعية', duaRuqyahSub: 'تُقرأ على الماء أو الزيت أو على المريض. افتح أي مقطع في المصحف بزر تحته.',
       duaQuran: 'أدعية من القرآن', duaQuranSub: 'كل دعاء هنا آية بنصها كما في شاشة القراءة.',
@@ -3359,7 +3359,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       recNote: 'Recitations stream from free Quran libraries: quranicaudio.com (personal, non-commercial use) and mp3quran.net (public developer API). Tap down-arrow on any surah to keep it on your device and play it offline; the rest streams and needs internet.',
       hadithTitle: 'Hadith', hadithSub: 'The forty of al-Nawawi and the forty sacred hadith, complete with translation',
       hadithNawawi: 'Al-Nawawi forty', hadithQudsi: 'Forty sacred hadith', hadithNum: 'Hadith',
-      hadithSource: 'Source: the hadith-json project (AhmedBaset), The Unlicense, collections nawawi40 and qudsi40 complete and unedited. Neither the text nor the translation has been reviewed by a specialist yet.',
+      hadithSource: 'Source: the hadith-json project (AhmedBaset), collections nawawi40 and qudsi40. That repository carries no licence file and we have not verified permission to republish; the texts are shown on the app owner\'s responsibility and we claim no licence for them. The circulating English is the Ibrahim / Johnson-Davies translation (Islamic Texts Society, 1997), which is in copyright. This is not a scholarly review.',
       duaTitle: 'Dua and ruqyah', duaSub: 'Ruqyah verses and Quranic duas, in the text of the mushaf itself',
       duaRuqyah: 'Ruqyah', duaRuqyahSub: 'Recited over water, oil or the person. Each passage has a button to open it in the reader.',
       duaQuran: 'Duas from the Quran', duaQuranSub: 'Every dua here is a verse, in the same text the reader shows.',
@@ -8742,7 +8742,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
 
 /* views-hadith.js */
 /* MIHRABI - view: hadith
-   Text comes from the hadith-json dataset (AhmedBaset/hadith-json, The Unlicense),
+   Text comes from the hadith-json dataset (AhmedBaset/hadith-json; no licence file; shown on the app owner's responsibility),
    collections nawawi40 and qudsi40, complete and unedited. Source is stated on the page. */
 (function () {
   'use strict';
@@ -9197,7 +9197,7 @@ window.MIH_TR_INDONESIAN=["Dengan menyebut nama Allah Yang Maha Pemurah lagi Mah
       ['libSrcTafsir', t('libTafsirRemoved'), '—'],
       ['libSrcAzkar', 'Hisn al-Muslim', t('libPublic')],
       ['libSrcNames', 'divinenamesofallah (Forhad Khan)', 'MIT'],
-      ['libSrcHadith', 'hadith-json (AhmedBaset)', 'The Unlicense'],
+      ['libSrcHadith', 'hadith-json (AhmedBaset)', MIH.isAr() ? 'بمسؤولية صاحب التطبيق، لم يُتحقَّق من الترخيص' : 'Shown on the app owner\'s responsibility; licence not verified'],
       ['libSrcAudio', t('libAudioNames'), 'CC BY-SA 4.0 / 3.0 / CC BY 4.0'],
       ['libSrcFonts', 'Cairo · Amiri · IBM Plex Sans Arabic · Inter · Reem Kufi (wordmark)', 'SIL OFL 1.1']
     ];
