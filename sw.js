@@ -1,5 +1,5 @@
 /* MIHRABI service worker — offline app shell + prayer plan for background sync */
-const CACHE = 'mihrabi-v149';
+const CACHE = 'mihrabi-v153'; /* keep in step with MIH.VERSION in index.html */
 const PLAN = 'mihrabi-plan';
 const SHELL = 'mihrabi-shell'; /* the page itself: kept across versions so an update never leaves a blank wait */
 const ASSETS = [
@@ -34,8 +34,17 @@ async function audioResponse(req) {
   /* Safari asks for byte ranges: answer them from the cached file */
   const buf = await hit.clone().arrayBuffer();
   const m = /bytes=(\d*)-(\d*)/.exec(range) || [];
-  const start = m[1] ? parseInt(m[1], 10) : 0;
-  const end = m[2] ? Math.min(parseInt(m[2], 10), buf.byteLength - 1) : buf.byteLength - 1;
+  let start, end;
+  if (!m[1] && m[2]) { /* suffix range: last N bytes */
+    const suffix = Math.min(parseInt(m[2], 10), buf.byteLength);
+    start = buf.byteLength - suffix; end = buf.byteLength - 1;
+  } else {
+    start = m[1] ? parseInt(m[1], 10) : 0;
+    end = m[2] ? Math.min(parseInt(m[2], 10), buf.byteLength - 1) : buf.byteLength - 1;
+  }
+  if (start > end || start >= buf.byteLength) {
+    return new Response('', { status: 416, headers: { 'Content-Range': 'bytes */' + buf.byteLength } });
+  }
   return new Response(buf.slice(start, end + 1), { status: 206, headers: { 'Content-Type': 'audio/mpeg', 'Content-Range': 'bytes ' + start + '-' + end + '/' + buf.byteLength, 'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes' } });
 }
 /* the page asks for one adhan to be kept offline when the reader chooses it; nothing is downloaded in the background otherwise */
@@ -47,7 +56,9 @@ self.addEventListener('message', e => {
     try { if (!(await c.match(u))) await c.add(u); } catch (x) { }
   }));
 });
-const PAGES_MAX = 150;
+/* mushaf pages live in their own permanent cache: never evicted here and never
+   deleted on app-cache updates (see activate). Pages are cached as they are
+   viewed; the reader can also download all 604 (~100 MB) from the mushaf screen. */
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
@@ -56,13 +67,7 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.open(PAGES_CACHE).then(c => c.match(e.request).then(hit => {
       if (hit) return hit;
       return fetch(e.request).then(res => {
-        if (res && res.ok) {
-          c.put(e.request, res.clone()).then(() => c.keys()).then(keys => {
-            if (keys.length > PAGES_MAX) {
-              return Promise.all(keys.slice(0, keys.length - PAGES_MAX).map(k => c.delete(k)));
-            }
-          }).catch(() => {});
-        }
+        if (res && res.ok) c.put(e.request, res.clone()).catch(() => {});
         return res;
       }).catch(() => new Response('', { status: 504, statusText: 'offline' }));
     })));
@@ -70,7 +75,8 @@ self.addEventListener('fetch', e => {
   }
   /* the page itself is network-first: a new deploy must be picked up on the next open,
      even for someone who has the app installed. Offline still falls back to the cache. */
-  const isPage = e.request.mode === 'navigate' || /\/(index\.html)?$/.test(u.pathname);
+  const scopePath = new URL(self.registration.scope).pathname;
+  const isPage = e.request.mode === 'navigate' ? (u.pathname === scopePath || u.pathname === scopePath + 'index.html') : (u.pathname === scopePath + 'index.html');
   /* a surah the reader downloaded lives in the audio cache: play it from there first */
   const isAudio = /\.mp3($|\?)/.test(u.pathname);
   if (isAudio) { e.respondWith(audioResponse(e.request)); return; }
@@ -108,10 +114,13 @@ self.addEventListener('fetch', e => {
     }));
     return;
   }
+  if (u.origin !== self.location.origin || /\.apk$/i.test(u.pathname) || e.request.headers.get('range')) return;
   e.respondWith(
     caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
-      const copy = res.clone();
-      caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
+      if (res && res.ok) {
+        const copy = res.clone();
+        caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
+      }
       return res;
     }).catch(() => (e.request.mode === 'navigate' ? caches.match('./index.html') : new Response('', { status: 504, statusText: 'offline' }))))
   );
@@ -124,11 +133,11 @@ self.addEventListener('periodicsync', e => {
 
 async function checkPrayers() {
   const cache = await caches.open(PLAN);
-  const res = await cache.match('/plan.json');
+  const res = await cache.match('./plan.json');
   if (!res) return;
   const plan = await res.json();
   const now = Date.now();
-  const metaRes = await cache.match('/meta.json');
+  const metaRes = await cache.match('./meta.json');
   const meta = metaRes ? await metaRes.json() : { fired: [] };
   const fired = new Set(meta.fired || []);
   let changed = false;
@@ -147,14 +156,14 @@ async function checkPrayers() {
     });
   }
   if (changed) {
-    await cache.put('/meta.json', new Response(JSON.stringify({ fired: [...fired].slice(-60) })));
+    await cache.put('./meta.json', new Response(JSON.stringify({ fired: [...fired].slice(-60) })));
   }
 }
 
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  e.waitUntil(clients.matchAll({ type: 'window' }).then(list => {
-    for (const c of list) if ('focus' in c) return c.focus();
+  e.waitUntil(clients.matchAll({ type: 'window' }).then(async list => {
+    for (const c of list) if ('focus' in c) { try { if (c.navigate) await c.navigate('./#/prayer'); } catch (x) { } return c.focus(); }
     return clients.openWindow('./#/prayer');
   }));
 });

@@ -2,6 +2,7 @@
  "name": "مِحرابي | MIHRABI",
  "short_name": "محرابي",
  "description": "رفيقك في كل صلاة.. وكل يوم",
+ "id": "./index.html",
  "start_url": "./index.html",
  "scope": "./",
  "display": "standalone",
