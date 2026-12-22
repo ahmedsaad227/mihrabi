@@ -1500,21 +1500,13 @@ html[dir="ltr"] .ab-fill { transform-origin: left center; }
 .mp-offline .sub { margin: 4px 0 8px; }
 .mp-offline .dl-bar { margin: 8px 0; }
 .mp-offline-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.mp-pageimg { aspect-ratio: 1000 / 1594; }
 .mp-offline-missing { max-width: 520px; margin: 0 auto; padding: 28px 16px; text-align: center; border: 1px dashed var(--gold-300, #D9C48A); border-radius: 12px; background: var(--gold-50, #FBF6E9); color: var(--gold-700, #7A5C18); }
 /* v153: safe side margins so line ends are never clipped, portrait or landscape */
-.mp-view{padding-inline:max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-right));box-sizing:border-box}
-.mp-stage{width:min(520px,100%);max-width:100%;box-sizing:border-box}
-.mp-pageimg{width:100%;max-width:100%;height:auto;object-fit:contain;margin-inline:auto}
-.mp-body{padding-inline:14px}
 .mp-side{width:26px;opacity:.85}
 .mp-side-next{left:2px}.mp-side-prev{right:2px}
 .ab-bar{z-index:80}
 .ab-stop{width:34px;height:38px;flex:0 0 34px;border-radius:12px;border:1px solid var(--line);background:var(--bg-2);color:inherit;cursor:pointer;font-size:13px}
 @media (orientation:landscape){
-  .mp-view{padding-inline:max(40px,env(safe-area-inset-left)) max(40px,env(safe-area-inset-right))}
-  .mp-stage{width:min(560px,calc(100vw - 96px),calc((100dvh - 150px)*.627))}
-  .mp-body{padding-inline:20px}
   .ab-bar{width:min(640px,calc(100vw - 32px));bottom:calc(8px + env(safe-area-inset-bottom));padding:6px 10px}
   .ab-resume{bottom:calc(66px + env(safe-area-inset-bottom))}
   .mp-bar{padding-block:4px}
